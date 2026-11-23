@@ -84,7 +84,7 @@ test('trip date labels advance with an offline snapshot', () => {
 test('KST day rollover recalculates once, retains failed refresh work and avoids disturbing active input', async () => {
   let day = '2026-10-25', paused = true, applications = 0, refreshes = 0;
   const state = { home: {}, homeDateKey: day, homeFromSnapshot: true, autoRefreshFailures: 0 };
-  const c = run(['refreshDateContext', 'checkForUpdates'], {
+  const c = run(['syncComposerDate', 'refreshDateContext', 'checkForUpdates'], {
     state, today: () => day, AUTO_REFRESH_MS: 30000,
     el: () => ({ classList: { contains: () => true } }),
     applyHome(home, options) {

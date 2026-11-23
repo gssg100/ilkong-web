@@ -11,7 +11,7 @@ function signed(exp=Math.floor(Date.now()/1000)+3600,origin=host){return origin+
 function source(name){const line=html.match(new RegExp('^      function '+name+'\\([^\\n]*','m'));assert.ok(line,'missing '+name);if(line[0].trimEnd().endsWith('}'))return line[0];const found=html.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'));assert.ok(found,'missing body '+name);return found[0];}
 function execute(names,dependencies={}){
   const context=vm.createContext({Promise,JSON,Date,URL,atob,Blob,File,setTimeout,clearTimeout,console,...dependencies});
-  for(const name of names)vm.runInContext(source(name),context);
+  for(const name of ['syncComposerDate','restoreComposerDate',...names])vm.runInContext(source(name),context);
   return context;
 }
 const validators=['isPersistentImageDataUrl','approvedSignedImageUrl','looksLikeImageUrl'];
@@ -21,7 +21,7 @@ function composerDeps(extra={}){
   const nodes={postBody:{value:'본문'},postTitle:{value:'제목'},recordDate:{value:'2026-10-10'},category:{value:'일상'},composer:{classList:{contains:()=>false}},savePost:{},saveProgress:{},saveMessage:{},progressBar:{style:{}},saveProgressBar:{setAttribute(){}}};
   const calls=[],toasts=[];
   const state={saving:false,composerClosing:false,composerMode:'create',session:{token:'token'},images:[image('A')],selectedMood:'',saveAttempt:null,editExistingImages:[],editExpectedImageIds:[],editingPostId:'post'};
-  return {nodes,calls,toasts,state,el:id=>nodes[id],SUPABASE_API_EXEC:host+'/functions/v1/ilkong-api',isImeComposing:()=>false,composerDraftLocked:()=>false,applyComposerDraftLock(){},cancelDraftSave(){},invalidateHomeResponses(){},setSaving(){},uuid:()=> 'request-id',unwrap:value=>value,toast:value=>toasts.push(value),hide(){},show(){},renderOfflineBanner(){},restoreDialogFocus(){},clearPendingSave:()=>Promise.resolve(),clearComposer(){state.images=[];},restoreCreateComposer(){state.composerMode='create';},persistPendingSave:()=>Promise.resolve(true),loadHome:()=>Promise.resolve(),looksOffline:()=>false,errorMessage:error=>error.message||String(error),...extra};
+  return {nodes,calls,toasts,state,today:()=> '2026-10-10',el:id=>nodes[id],SUPABASE_API_EXEC:host+'/functions/v1/ilkong-api',isImeComposing:()=>false,composerDraftLocked:()=>false,applyComposerDraftLock(){},cancelDraftSave(){},invalidateHomeResponses(){},setSaving(){},uuid:()=> 'request-id',unwrap:value=>value,toast:value=>toasts.push(value),hide(){},show(){},renderOfflineBanner(){},restoreDialogFocus(){},clearPendingSave:()=>Promise.resolve(),clearComposer(){state.images=[];},restoreCreateComposer(){state.composerMode='create';},persistPendingSave:()=>Promise.resolve(true),loadHome:()=>Promise.resolve(),looksOffline:()=>false,errorMessage:error=>error.message||String(error),...extra};
 }
 
 test('display allows only raster data URLs and fresh signed Storage URLs on the configured HTTPS host',()=>{
@@ -196,4 +196,49 @@ test('queued image display eagerly loads a detached image before awaiting onload
   const box={isConnected:true,appendChild(){appended++;},setAttribute(){},removeAttribute(){}};
   const c=execute(['displayImage'],{Image:FakeImage,looksLikeImageUrl:()=>true,cacheImageUrl(){cached++;},invalidateImageCache:()=>Promise.resolve()});
   assert.equal(await c.displayImage(box,pixels,'one','thumbnail',0),true);assert.equal(appended,1);assert.equal(cached,1);
+});
+
+test('a resumed composer and a save across midnight each use the current KST date', async () => {
+  let day = '2026-11-23', submitted;
+  const deps = composerDeps({today: () => day});
+  const c = execute([...validators, 'openComposer', 'refreshDateContext', 'savePost', 'prepareCreateSaveAttempt', 'validClientRequestId'], {
+    ...deps, document: {}, configureComposerMode(){}, syncComposerViewport(){}, focusTextEntryForDesktop(){},
+    requirePendingSave: () => Promise.resolve(), uploadImagesSequential: () => Promise.resolve(),
+    callApi: () => Promise.resolve({}),
+    startPostSafely(payload) { submitted = payload.recordDate; return Promise.resolve({postId: 'post'}); },
+  });
+  c.openComposer();
+  assert.equal(deps.nodes.recordDate.value, day);
+  day = '2026-11-24';
+  c.refreshDateContext();
+  assert.equal(deps.nodes.recordDate.value, day);
+  day = '2026-11-25';
+  c.savePost();
+  await tick();
+  assert.equal(submitted, day);
+  assert.deepEqual(deps.toasts, ['기록을 저장했어 🌿']);
+});
+
+test('restored dates respect manual choices, historical edits and queued submissions', () => {
+  const day = '2026-11-23', old = '2026-11-18';
+  const deps = composerDeps({today: () => day});
+  const c = execute(['pendingSnapshot'], {...deps, currentUserId: () => 'USER_A'});
+  for (const [draft, expected] of [
+    [{date: old, body: 'draft', recordDateManual: false}, day],
+    [{date: old, recordDateManual: true}, old],
+    [{date: old, category: '일상'}, day],
+    [{date: old, body: 'legacy draft'}, old],
+  ]) {
+    c.restoreComposerDate(draft);
+    assert.equal(deps.nodes.recordDate.value, expected);
+    const snapshot = c.pendingSnapshot();
+    assert.equal(snapshot.recordDateManual, expected === old);
+    c.restoreComposerDate(snapshot);
+    assert.equal(deps.nodes.recordDate.value, expected);
+  }
+  for (const state of [{composerMode: 'edit'}, {composerMode: 'create', saveAttempt: {requestId: 'retry'}}]) {
+    Object.assign(deps.state, state);
+    c.restoreComposerDate({date: old, recordDateManual: false});
+    assert.equal(deps.nodes.recordDate.value, old);
+  }
 });

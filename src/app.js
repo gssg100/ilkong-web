@@ -4,17 +4,21 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '5.0.0';
+      var VERSION = '5.0.1';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-11-16',
+        date: '2026-11-23',
         timezone: 'Asia/Seoul',
         notes: [
+          '앱을 다시 열거나 자정을 지나 저장해도 새 기록은 한국시간 오늘 날짜로 저장',
+          '직접 고른 날짜는 초안을 이어 쓸 때도 유지'
+        ],
+        history: [
+          {version:'5.0.0',date:'2026-11-16',notes:[
           '출산 전 필수품 중심으로 보유·당근·새 제품·산후·보류 상태와 수량을 관리',
           '준비물 수정 이력과 동시 수정 보호, 미확인 금액·무료 나눔 구분',
           '산후도우미 상담·계약·예산과 출산 일정·할 일을 한 화면으로 연결'
-        ],
-        history: [
+          ]},
           {version:'4.9.12',date:'2026-10-27',notes:[
           '홈 다음 검진에서 일정·질문·검진 결과를 한 화면으로 연결',
           '같은 날짜의 노트를 이어 쓰고 결과·지난 노트는 필요할 때 펼쳐 보기',
@@ -143,7 +147,7 @@
         imageCache:{}, imageCacheOrder:[], imageInFlight:{}, imageObserver:null, dialogReturnFocus:null, viewerReturnFocus:null,
         imagePersistentReads:{},remoteThumbFetching:{}, imagePersistentKnown:{}, imagePersistChain:Promise.resolve(), homeSnapshotPersistChain:Promise.resolve(), pendingPersistChain:Promise.resolve(), logoutBusy:false, imageCacheReady:false,
         imageLoadQueue:[], imageLoadActive:0, imageLoadSerial:0, imageFallbackTimers:{},
-        imageQueueRunning:false, imageBatchSupport:null, imageDataApiName:'', composerMode:'create', editingPostId:'', editExistingPhotoCount:0, offlineQueued:false, offlineFlushTimer:null, pendingRestored:false, composerMutationGeneration:0, composerClosing:false,
+        imageQueueRunning:false, imageBatchSupport:null, imageDataApiName:'', composerMode:'create', recordDateManual:false, editingPostId:'', editExistingPhotoCount:0, offlineQueued:false, offlineFlushTimer:null, pendingRestored:false, composerMutationGeneration:0, composerClosing:false,
         searchQuery:'', viewFilter:'ALL', monthFilter:'', rangeFrom:'', rangeTo:'', activeTab:'home', tabViews:{}, recordSegment:'ALL', catFilter:'', viewerImages:[], viewerIndex:0, viewerTouchX:0, composerBackup:null, editAttempt:null, weekGuideOpen:false, birthBusy:false, kick:null, kickTimer:null, checkupBusy:false,
         checkinMood:'', checkinCondition:'', checkinAttempt:null, checkinBusy:false, homeSummaryChecklist:[], homeSummaryChecklistAt:0, homeSummaryChecklistLoading:false, memoryMonth:'', memoryVisibleLimit:36, loadingMemoryPosts:false, heroExpanded:false, lastSyncAt:0, lastSyncError:''
       };
@@ -751,13 +755,14 @@
         }
         window.addEventListener('resize',syncComposerViewport);
         el('postTitle').addEventListener('input',function(e){ state.lastInteractionAt=Date.now(); markComposerMutation(); if(!e.isComposing&&!isImeComposing(this)) scheduleDraftSave(); });
-        el('recordDate').addEventListener('change',function(){ markComposerMutation(); saveDraft(); });
+        el('recordDate').addEventListener('change',function(){ state.recordDateManual=!!this.value; syncComposerDate(); markComposerMutation(); saveDraft(); });
         el('category').addEventListener('change',function(){ markComposerMutation(); saveDraft(); });
         // 작성 화면 기분 버튼만 연결한다. 체크인 버튼도 .mood-btn 클래스를 쓰기 때문에
         // 전체 선택자를 쓰면 체크인 기분을 누를 때 작성 중 초안의 기분이 같이 바뀔 수 있다.
         var moodButtons=document.querySelectorAll('#moodChoices .mood-btn');
         for(var m=0;m<moodButtons.length;m++) moodButtons[m].addEventListener('click',function(){ selectMood(this.getAttribute('data-mood')); });
         initPullRefresh();
+        window.addEventListener('pageshow',syncComposerDate);
         document.addEventListener('visibilitychange',function(){
           if(!document.hidden&&state.session) refreshDateContext();
           if(!document.hidden && state.session && (state.dateRefreshNeeded||Date.now()-state.lastRefreshAt>=AUTO_REFRESH_MS)){
@@ -1521,6 +1526,7 @@
       }
 
       function refreshDateContext(){
+        syncComposerDate();
         if(!state.home||state.homeDateKey===today()) return false;
         state.dateRefreshNeeded=true;
         applyHome(state.home,{fromSnapshot:state.homeFromSnapshot,dateOnly:true,preserveScroll:true});
@@ -4017,8 +4023,25 @@
         return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>'+htmlEscape((data&&data.babyName)||'일콩')+' 기록 책</title><style>body{max-width:760px;margin:0 auto;padding:32px;font-family:system-ui,-apple-system,sans-serif;color:#312c27;line-height:1.65}.cover{text-align:center;padding:54px 0;border-bottom:1px solid #ddd}.cover h1{font-size:32px;margin:0 0 10px}article{padding:28px 0;border-bottom:1px solid #e8e1d8}.meta{color:#746b60;font-size:14px}h2{font-size:22px;margin:8px 0}.body{white-space:normal}.photos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.photos img{width:100%;max-height:360px;object-fit:contain;border-radius:8px;background:#f5f2ed}@media print{body{max-width:none;padding:0}.cover{page-break-after:always}article{break-inside:avoid}}</style></head><body><section class="cover"><h1>우리 둘과 '+htmlEscape((data&&data.babyName)||'일콩')+'의 기록</h1><p>'+htmlEscape((data&&data.from)||'')+' ~ '+htmlEscape((data&&data.to)||'')+'</p><p>인쇄 메뉴에서 PDF로 저장할 수 있어요.</p></section>'+sections.join('')+'</body></html>';
       }
 
+      function syncComposerDate(){
+        if(state.composerMode!=='create'||state.recordDateManual||state.saving||state.saveAttempt) return;
+        var field=el('recordDate'), date=today();
+        if(field.value!==date) field.value=date;
+      }
+
+      function restoreComposerDate(draft){
+        // Older drafts did not distinguish a chosen date from the automatic default.
+        // Keep dates on existing work, but let an empty legacy composer start on today.
+        var hasLegacyContent=draft.title||draft.body||draft.mood||(draft.category&&draft.category!=='일상')||(draft.images&&draft.images.length);
+        state.recordDateManual=!!draft.date&&(draft.recordDateManual===true||
+          (draft.recordDateManual===undefined&&!!hasLegacyContent));
+        el('recordDate').value=draft.date||today();
+        syncComposerDate();
+      }
+
       function openComposer(){
         if(state.saving) return;
+        syncComposerDate();
         configureComposerMode();
         state.dialogReturnFocus=document.activeElement;
         show(el('composer'));
@@ -4042,13 +4065,13 @@
 
       function backupCreateComposer(){
         cancelDraftSave();
-        var userId=currentUserId(),backup={title:el('postTitle').value,body:el('postBody').value,date:el('recordDate').value,category:el('category').value,mood:state.selectedMood,images:state.images,saveAttempt:state.saveAttempt};
-        if(!userId||!storageSet(draftKey(userId),JSON.stringify({title:backup.title,body:backup.body,date:backup.date,category:backup.category,mood:backup.mood})))return false;
+        var userId=currentUserId(),backup={title:el('postTitle').value,body:el('postBody').value,date:el('recordDate').value,recordDateManual:state.recordDateManual,category:el('category').value,mood:state.selectedMood,images:state.images,saveAttempt:state.saveAttempt};
+        if(!userId||!storageSet(draftKey(userId),JSON.stringify({title:backup.title,body:backup.body,date:backup.date,recordDateManual:backup.recordDateManual,category:backup.category,mood:backup.mood})))return false;
         state.composerBackup=backup;return true;
       }
       function restoreCreateComposer(){
         var b=state.composerBackup; state.composerBackup=null; state.composerMode='create'; state.editingPostId=''; state.editAttempt=null;
-        if(b){ el('postTitle').value=b.title||''; el('postBody').value=b.body||''; el('recordDate').value=b.date||today(); el('category').value=b.category||'일상'; state.selectedMood=b.mood||''; state.images=b.images||[]; state.saveAttempt=b.saveAttempt||null; }
+        if(b){ el('postTitle').value=b.title||''; el('postBody').value=b.body||''; el('category').value=b.category||'일상'; state.selectedMood=b.mood||''; state.images=b.images||[]; state.saveAttempt=b.saveAttempt||null; restoreComposerDate(b); }
         else { resetComposerView(); }
         hide(el('editNote')); show(el('photoField')); text(el('composerTitle'),'기록 남기기'); text(el('savePost'),'저장'); renderMoodChoices(); renderPreviews();renderExistingPreviews();
       }
@@ -4265,6 +4288,7 @@
         var editing=state.composerMode==='edit',existing=editing?(state.editExistingImages||[]).length:0;
         if(!body&&!title&&!existing&&!state.images.length){toast('글이나 사진을 하나는 남겨 줘.');return;}
         cancelDraftSave();
+        syncComposerDate();
         var operation={mode:state.composerMode,postId:state.editingPostId,payload:{recordDate:el('recordDate').value,title:title,body:body,category:el('category').value,mood:state.selectedMood},images:state.images.map(function(item){return Object.assign({},item);})};
         state.images=operation.images;state.activeSaveOperation=operation;
         invalidateHomeResponses();state.saving=true;setSaving(true,editing?'수정 내용을 준비하는 중…':'기록을 준비하는 중…',5);
@@ -4455,6 +4479,7 @@
         el('postTitle').value='';
         el('postBody').value='';
         el('category').value='일상';
+        state.recordDateManual=false;
         el('recordDate').value=today();
         state.images=[];
         state.selectedMood='';
@@ -4504,6 +4529,7 @@
           title:el('postTitle').value,
           body:el('postBody').value,
           date:el('recordDate').value,
+          recordDateManual:state.recordDateManual,
           category:el('category').value,
           mood:state.selectedMood
         };
@@ -4530,7 +4556,7 @@
           var d=JSON.parse(raw);
           el('postTitle').value=d.title||'';
           el('postBody').value=d.body||'';
-          el('recordDate').value=d.date||today();
+          restoreComposerDate(d);
           el('category').value=d.category||'일상';
           state.selectedMood=d.mood||'';
           renderMoodChoices();
@@ -4546,7 +4572,7 @@
       function pendingSnapshot(status){
         function savedImage(item){return {id:item.id,dataUrl:item.dataUrl,thumbnailDataUrl:item.thumbnailDataUrl,name:item.name,status:item.status==='processing'||item.status==='queued'?'error':item.status,error:item.status==='processing'||item.status==='queued'?'앱이 닫혀 압축이 중단됐어. 이 사진만 다시 선택해 줘.':item.error||'',width:item.width||0,height:item.height||0,uploadedPostId:item.uploadedPostId||'',uploadedImageId:item.uploadedImageId||'',replaceImageId:item.replaceImageId||''};}
         var backup=state.composerBackup?Object.assign({},state.composerBackup,{images:(state.composerBackup.images||[]).map(savedImage)}):null;
-        return {userId:currentUserId(),mode:state.composerMode,editingPostId:state.editingPostId||'',editAttempt:state.editAttempt||null,editExistingImages:state.editExistingImages||[],editExpectedImageIds:state.editExpectedImageIds||[],composerBackup:backup,status:status||'draft',savedAt:Date.now(),title:el('postTitle').value,body:el('postBody').value,date:el('recordDate').value,category:el('category').value,mood:state.selectedMood,saveAttempt:state.saveAttempt,images:state.images.map(savedImage)};
+        return {userId:currentUserId(),mode:state.composerMode,editingPostId:state.editingPostId||'',editAttempt:state.editAttempt||null,editExistingImages:state.editExistingImages||[],editExpectedImageIds:state.editExpectedImageIds||[],composerBackup:backup,status:status||'draft',savedAt:Date.now(),title:el('postTitle').value,body:el('postBody').value,date:el('recordDate').value,recordDateManual:state.recordDateManual,category:el('category').value,mood:state.selectedMood,saveAttempt:state.saveAttempt,images:state.images.map(savedImage)};
       }
       function persistPendingSave(status){
         var userId=currentUserId();
@@ -4573,7 +4599,7 @@
           state.composerMode=data.mode==='edit'?'edit':'create'; state.editingPostId=state.composerMode==='edit'?String(data.editingPostId||''):'';state.editAttempt=data.editAttempt||null;state.editExistingImages=Array.isArray(data.editExistingImages)?data.editExistingImages:[];state.editExpectedImageIds=Array.isArray(data.editExpectedImageIds)?data.editExpectedImageIds:state.editExistingImages.map(function(photo){return photo.id;});state.editExistingPhotoCount=state.editExistingImages.length;state.composerBackup=data.composerBackup||null;configureComposerMode();
           el('postTitle').value=data.title||'';
           el('postBody').value=data.body||'';
-          el('recordDate').value=data.date||today();
+          restoreComposerDate(data);
           el('category').value=data.category||'일상';
           state.selectedMood=data.mood||'';
           renderMoodChoices(); renderPreviews(); state.pendingRestored=true;
@@ -4616,6 +4642,7 @@
         el('postTitle').value='';
         el('postBody').value='';
         el('category').value='일상';
+        state.recordDateManual=false;
         el('recordDate').value=today();
         state.images=[];
         state.selectedMood='';
