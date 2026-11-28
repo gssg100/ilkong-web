@@ -14,10 +14,11 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve
 function fixture(kind='records'){
   const state={session:{token:'session-a',user:{id:'JISU'}},activeTab:kind,revision:'r1',homeApplyGeneration:0,recordSegment:'ALL'};
   const requests=[],renders=[];
+  let question='우리 가족의 꿈?';
   const c=run(['libraryFilters','pagedSignature','pagedCache','pagedResponseIsCurrent','fetchPagedFeed'],{
-    state,weeklyQuestion:()=> '우리 가족의 꿈?',questionKey:q=>q,pagedRequest(op,args){const d=deferred();requests.push({op,args,...d});return d.promise;},
+    state,weeklyQuestion:()=>question,questionKey:q=>q,pagedRequest(op,args){const d=deferred();requests.push({op,args,...d});return d.promise;},
     errorMessage:e=>e.message,renderPosts:()=>renders.push(true),
-  });return {c,state,requests,renders};
+  });return {c,state,requests,renders,setQuestion:value=>{question=value;}};
 }
 test('server search sends combined filters and appends only a requested result page',async()=>{
   const f=fixture();Object.assign(f.state,{recordSegment:'JISU',catFilter:'MOOD:🥰',searchQuery:'별빛',monthFilter:'2026-10'});
@@ -59,6 +60,77 @@ test('question pages include a separately checked current weekly question with m
   f.requests[0].resolve({groups:[],partners:[],total:30,nextOffset:10,hasMore:true,revision:'r1'});
   f.requests[1].resolve({groups:[{questionKey:'weekly',authors:[]}],revision:'r1'});await pending;
   assert.equal(f.state.pagedFeeds.question.weekly.questionKey,'weekly');assert.equal(f.state.pagedFeeds.question.total,30);
+});
+test('the same unique question lasts through Sunday in Korea and advances on Monday',()=>{
+  let now=Date.parse('2026-11-29T14:59:59.999Z');
+  class Clock extends Date {
+    constructor(...args){ super(...(args.length?args:[now])); }
+  }
+  const c=run(['calendarDay','toKst','pad2','kstDateString','today','weeklyQuestion'],{Date:Clock,KST_OFFSET_MIN:540});
+  vm.runInContext(html.match(/^      var WEEKLY_QUESTIONS_START=[^]*?^      \];/m)[0],c);
+  const questions=Array.from(c.WEEKLY_QUESTIONS);
+  assert.equal(questions.length,52);
+  assert.equal(new Set(questions.map(q=>q.trim().replace(/\s+/g,' ').toLowerCase())).size,52);
+  assert.equal(c.today(),'2026-11-29');
+  assert.equal(c.weeklyQuestion(),questions[0]);
+  now++;
+  assert.equal(c.today(),'2026-11-30');
+  assert.equal(c.weeklyQuestion(),questions[1]);
+
+  const firstMonday=Date.parse('2026-11-22T15:00:00Z');
+  const weekMs=7*24*60*60*1000;
+  now=firstMonday-1;
+  assert.equal(c.weeklyQuestion(),'');
+  questions.forEach((question,index)=>{
+    now=firstMonday+index*weekMs;
+    assert.equal(c.weeklyQuestion(),question);
+    now+=weekMs-1;
+    assert.equal(c.weeklyQuestion(),question);
+  });
+  now++;
+  assert.equal(c.weeklyQuestion(),'');
+});
+test('the home prompt and question tab show the same prompt and hide its actions when none is scheduled',()=>{
+  let question='새 질문?';
+  const buttons={answerQuestionBtn:{addEventListener(){}},refreshQuestions:{addEventListener(){}}};
+  const home={hidden:true};
+  const head={querySelector:id=>buttons[id.slice(1)],insertAdjacentHTML(position,markup){this.innerHTML+=markup;}};
+  const c=run(['renderWeeklyPrompt','renderQuestionHead'],{
+    el:id=>id==='weeklyPrompt'?home:head,weeklyQuestion:()=>question,
+    show:node=>{node.hidden=false;},hide:node=>{node.hidden=true;},
+    pagedCache:()=>({signature:'old',weekly:{authors:[]}}),pagedSignature:()=>'new',escapeHtml:value=>value,
+    refreshPagedFeed(){}
+  });
+  c.renderWeeklyPrompt({phase:'BORN'});
+  c.renderQuestionHead();
+  assert.equal(home.hidden,false);
+  assert.equal(home.__ilkongQuestion,question);
+  assert.ok(head.innerHTML.includes(question));
+  assert.equal(buttons.answerQuestionBtn.disabled,true,'an earlier week cannot provide the new answer state');
+  question='';
+  c.renderWeeklyPrompt();
+  c.renderQuestionHead();
+  assert.equal(home.hidden,true);
+  assert.equal(home.__ilkongQuestion,'');
+  assert.match(head.innerHTML,/지난 질문과 답변/);
+  assert.doesNotMatch(head.innerHTML,/answerQuestionBtn/);
+});
+test('a request from the prior week cannot become current and the history still loads without a scheduled question',async()=>{
+  const f=fixture('question');
+  const old=f.c.fetchPagedFeed('question',false);
+  const oldCache=f.state.pagedFeeds.question;
+  f.setQuestion('');
+  const history=f.c.fetchPagedFeed('question',false);
+  assert.equal(f.requests.length,3);
+  assert.equal(f.requests[2].args.questionKey,undefined);
+  f.requests[2].resolve({groups:[{questionKey:'past'}],revision:'r1'});
+  assert.equal(await history,true);
+  f.requests[0].resolve({groups:[],revision:'r1'});
+  f.requests[1].resolve({groups:[{questionKey:'old'}],revision:'r1'});
+  assert.equal(await old,false);
+  assert.equal(oldCache.weekly,null);
+  assert.equal(f.state.pagedFeeds.question.groups[0].questionKey,'past');
+  assert.equal(f.state.pagedFeeds.question.weekly,null);
 });
 test('new question answers preserve an existing draft and completed answers open the existing edit flow',()=>{
   const state={session:{token:'a'},images:[],composerMode:'create'}, nodes={postBody:{value:'작성 중'},postTitle:{value:''}};

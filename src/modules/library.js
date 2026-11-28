@@ -31,8 +31,9 @@
         var token=state.session.token, offset=append?cache.offset:0;
         cache.loading=true; cache.error='';
         var request=kind==='records'?pagedRequest('search_posts',{filters:libraryFilters(),offset:offset,limit:20}):pagedRequest('question_groups',{offset:offset,limit:10});
-        if(kind==='question'&&!append){
-          request=Promise.all([request,pagedRequest('question_groups',{questionKey:questionKey(weeklyQuestion()),offset:0,limit:1})]).then(function(pages){
+        var question=kind==='question'&&!append?weeklyQuestion():'';
+        if(question){
+          request=Promise.all([request,pagedRequest('question_groups',{questionKey:questionKey(question),offset:0,limit:1})]).then(function(pages){
             var page=pages[0]; page.weekly=(pages[1].groups||[])[0]||null;
             if(page.revision!==pages[1].revision) throw new Error('답변이 바뀌었어. 다시 불러와 줘.');
             return page;
@@ -48,7 +49,7 @@
           var field=kind==='records'?'posts':'groups';
           cache[field]=(append?cache[field]:[]).concat(page[field]||[]);
           cache.offset=Number(page.nextOffset||0); cache.total=Number(page.total||0); cache.hasMore=!!page.hasMore; cache.revision=page.revision;
-          if(kind==='question') { cache.partners=page.partners||[]; if(!append) cache.weekly=page.weekly; }
+          if(kind==='question') { cache.partners=page.partners||[]; if(!append) cache.weekly=page.weekly||null; }
           return true;
         }).catch(function(error){
           if(pagedResponseIsCurrent(kind,cache,token)) cache.error=errorMessage(error);
@@ -76,9 +77,9 @@
           });
         }else{
           renderQuestionHead();
-          var groups=cache.groups.slice(), weekly=cache.weekly;
+          var groups=cache.groups.slice(), weekly=cache.weekly, question=weeklyQuestion();
           if(weekly){ groups=groups.filter(function(group){return group.questionKey!==weekly.questionKey;}); groups.unshift(weekly); }
-          else if(!cache.loading&&!cache.error) groups.unshift({questionKey:questionKey(weeklyQuestion()),questionText:weeklyQuestion(),authors:[],totalAnswers:0});
+          else if(question&&!cache.loading&&!cache.error) groups.unshift({questionKey:questionKey(question),questionText:question,authors:[],totalAnswers:0});
           groups.forEach(function(group){ feed.appendChild(questionGroupCard(group,cache)); });
         }
         if(cache.error){

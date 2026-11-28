@@ -4,16 +4,20 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '5.0.1';
+      var VERSION = '5.0.2';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-11-23',
+        date: '2026-11-28',
         timezone: 'Asia/Seoul',
         notes: [
-          '앱을 다시 열거나 자정을 지나 저장해도 새 기록은 한국시간 오늘 날짜로 저장',
-          '직접 고른 날짜는 초안을 이어 쓸 때도 유지'
+          '한국시간 월요일마다 홈과 질문 탭에 같은 새 질문을 표시',
+          '출산 후에도 이어지는 새 질문 52개를 추가하고 지난 답변은 질문 탭에 보관'
         ],
         history: [
+          {version:'5.0.1',date:'2026-11-23',notes:[
+          '앱을 다시 열거나 자정을 지나 저장해도 새 기록은 한국시간 오늘 날짜로 저장',
+          '직접 고른 날짜는 초안을 이어 쓸 때도 유지'
+        ]},
           {version:'5.0.0',date:'2026-11-16',notes:[
           '출산 전 필수품 중심으로 보유·당근·새 제품·산후·보류 상태와 수량을 관리',
           '준비물 수정 이력과 동시 수정 보호, 미확인 금액·무료 나눔 구분',
@@ -663,7 +667,10 @@
         el('closeBook').addEventListener('click',function(){ closeOverlaySheet('bookMaker'); });
         el('bookMaker').addEventListener('click',function(e){ if(e.target===el('bookMaker')) closeOverlaySheet('bookMaker'); });
         el('makeBook').addEventListener('click',makeBookAction);
-        el('weeklyPrompt').addEventListener('click',function(){ openWeeklyAnswer(this.__ilkongQuestion||''); });
+        el('weeklyPrompt').addEventListener('click',function(){
+          if(this.__ilkongQuestion!==weeklyQuestion()){ refreshDateContext(); return; }
+          if(this.__ilkongQuestion) openWeeklyAnswer(this.__ilkongQuestion);
+        });
         el('openChecklist').addEventListener('click',openChecklist);
         el('openKickMore').addEventListener('click',function(){ hide(el('moreSheet')); state.sheetReturn.kickCounter='moreSheet'; openKickCounter(); });
         el('openLaborMore').addEventListener('click',function(){ hide(el('moreSheet')); state.sheetReturn.laborTimer='moreSheet'; openLaborTimer(); });
@@ -1540,7 +1547,9 @@
         adoptRenewedSession(home);
         home=homeForToday(home,options);
         var nextFingerprint=fingerprintHome(home);
-        var changed=!state.homeFingerprint||state.homeFingerprint!==nextFingerprint;
+        var questionCache=state.activeTab==='question'&&pagedCache('question');
+        var changed=!state.homeFingerprint||state.homeFingerprint!==nextFingerprint
+          ||!!(questionCache&&questionCache.signature!==pagedSignature('question'));
         var view=changed&&options.preserveScroll?captureFeedView():null;
         state.home=home;
         state.homeDateKey=today();
@@ -1573,7 +1582,7 @@
         renderMilestone(pregnancy);
         renderCheckup(pregnancy);
         renderKickButton(pregnancy);
-        renderWeeklyPrompt(pregnancy);
+        renderWeeklyPrompt();
         renderDailyTip(pregnancy);
         renderPregProgress(pregnancy);
         renderTripBanner();
@@ -3024,39 +3033,6 @@
             else if(media.addListener) media.addListener(onChange);
           }catch(mediaError){}
         }
-      }
-
-      // --- 주간 질문 ---
-      var WEEKLY_QUESTIONS=[
-        '지금 일콩이에게 제일 해주고 싶은 말은?',
-        '오늘 서로에게 고마웠던 순간 하나는?',
-        '일콩이가 태어나면 셋이서 제일 먼저 가보고 싶은 곳은?',
-        '요즘 몸과 마음에서 가장 크게 달라진 건?',
-        '일콩이는 엄마 아빠 중 누구를 더 닮았으면 좋겠어?',
-        '아기 이름 후보, 지금 마음속 1순위는?',
-        '요즘 제일 먹고 싶은 음식은? 왜 그게 당길까?',
-        '10년 뒤 일콩이에게 보여주고 싶은 오늘의 한 장면은?',
-        '임신하고 나서 새로 생긴 습관이 있다면?',
-        '서로에게 요즘 제일 바라는 것 하나는?',
-        '일콩이에게 물려주고 싶은 우리 가족의 성격 하나는?',
-        '이번 주 가장 행복했던 순간은 언제였어?',
-        '일콩이가 처음 울음을 터뜨리는 순간, 어떤 기분일까?',
-        '요즘 즐겨 듣는 노래 중 일콩이에게 들려주고 싶은 곡은?',
-        '엄마·아빠가 된다는 게 실감나는 순간은 언제야?',
-        '일콩이에게 지어주고 싶은 또 다른 별명이 있다면?'
-      ];
-      function renderWeeklyPrompt(pregnancy){
-        var box=el('weeklyPrompt');
-        if(!box) return;
-        try{
-          var phase=String(pregnancy&&pregnancy.phase||'').toUpperCase();
-          var week=pregnancy?Number(pregnancy.week):NaN;
-          if(!pregnancy||pregnancy.valid===false||phase==='BORN'||!isFinite(week)){ hide(box); return; }
-          var question=WEEKLY_QUESTIONS[((week%WEEKLY_QUESTIONS.length)+WEEKLY_QUESTIONS.length)%WEEKLY_QUESTIONS.length];
-          box.textContent='💬 이번 주 질문 · '+question;
-          box.__ilkongQuestion=question;
-          show(box);
-        }catch(promptError){ hide(box); }
       }
 
       // --- 오프라인 홈 스냅샷 ---
