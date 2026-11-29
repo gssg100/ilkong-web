@@ -30,6 +30,32 @@ test('server search sends combined filters and appends only a requested result p
   f.requests[1].resolve({posts:[{id:'b'}],total:21,nextOffset:2,hasMore:true,revision:'r1'});await next;
   assert.deepEqual(Array.from(f.state.pagedFeeds.records.posts,p=>p.id),['a','b']);assert.equal(f.state.pagedFeeds.records.total,21);
 });
+test('the photo view sends the month and active author or favorite filters with photo-only paging',async()=>{
+  const f=fixture();
+  Object.assign(f.state,{recordView:'photos',recordSegment:'HAKONG',monthFilter:'2023-02',searchQuery:'산책'});
+  const first=f.c.fetchPagedFeed('records',false);
+  assert.equal(f.requests[0].args.filters.photo,true);
+  assert.equal(f.requests[0].args.filters.month,'2023-02');
+  assert.equal(f.requests[0].args.filters.author,'HAKONG');
+  assert.equal(f.requests[0].args.filters.query,'산책');
+  f.requests[0].resolve({posts:[],total:0,nextOffset:0,hasMore:false,revision:'r1'});
+  await first;
+  f.state.recordView='list';
+  assert.equal(f.c.libraryFilters().photo,false);
+  assert.equal(f.c.libraryFilters().month,'2023-02');
+  assert.equal(f.c.libraryFilters().author,'HAKONG');
+});
+test('photo months preserve server order and original indexes without duplicate or missing image IDs',()=>{
+  const december={id:'dec',recordDate:'2026-12-02',images:[{id:'b'},null,{id:'a'}]};
+  const november={id:'nov',recordDate:'2026-11-01',images:[{id:'a'},{id:'c'}]};
+  const c=run(['photosByRecordMonth']);
+  const actual=c.photosByRecordMonth([december,november,{id:'old',images:[{id:'d'}]}]);
+  assert.deepEqual(Array.from(actual,([month,photos])=>[month,Array.from(photos,item=>[item.photoId,item.post.id,item.index])]),[
+    ['2026-12',[['b','dec',0],['a','dec',2]]],
+    ['2026-11',[['c','nov',1]]],
+    ['',[['d','old',0]]]
+  ]);
+});
 test('rapid filter changes discard the older response and never overwrite the new results',async()=>{
   const f=fixture();const old=f.c.fetchPagedFeed('records',false);f.state.searchQuery='새 검색';const fresh=f.c.fetchPagedFeed('records',false);
   f.requests[1].resolve({posts:[{id:'new'}],total:1,nextOffset:1,revision:'r1'});await fresh;

@@ -31,7 +31,7 @@ const referencedIds = [...appScript.matchAll(/\bel\('([^']+)'\)/g)].map((match) 
 const missingIds = [...new Set(referencedIds.filter((id) => !ids.includes(id) && !dynamicIds.has(id)))];
 assert(missingIds.length === 0, `missing static element ids: ${missingIds.join(', ')}`);
 
-for (const requiredId of ['pin', 'loadAllRecords', 'clearLibraryFilters', 'healthDetail', 'backupStatus', 'moreMemories']) {
+for (const requiredId of ['pin', 'loadAllRecords', 'clearLibraryFilters', 'healthDetail', 'backupStatus', 'libraryPhotosView', 'viewerRecordBtn']) {
   assert(ids.includes(requiredId), `required interface element is missing: ${requiredId}`);
 }
 

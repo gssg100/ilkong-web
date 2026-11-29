@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v5.1.0 — 홈과 기록 개편 -->
+<!-- 일콩 기록 v5.2.0 — 기록과 사진 모아보기 -->
 <html lang="ko">
 <head>
   <base target="_top">
   <meta charset="UTF-8">
   <title>일콩 기록</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="ilkong-release-version" content="5.1.0">
+  <meta name="ilkong-release-version" content="5.2.0">
   <meta name="ilkong-release-date" content="2026-11-29">
   <meta name="theme-color" content="#f5efe6">
   <meta name="mobile-web-app-capable" content="yes">
@@ -163,7 +163,25 @@
     .more-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px}
     .more-item{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px 13px;text-align:left;color:var(--ink);font-weight:700;font-size:14px;min-height:70px}
     .more-item span{display:block;font-size:25px;margin-bottom:7px}
-    .memory-tools{display:flex;align-items:center;gap:9px;margin-bottom:12px}.memory-tools input{min-width:0;border:1px solid var(--line);background:var(--card);border-radius:13px;padding:10px 11px;color:var(--ink)}.memory-tools span{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}.memory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.memory-card{position:relative;min-width:0;aspect-ratio:1;border:0;border-radius:13px;overflow:hidden;background:#e8e0d6;padding:0;color:white}.memory-image{display:grid;width:100%;height:100%;place-items:center;background:#e7dfd5;color:var(--muted)}.memory-image img{width:100%;height:100%;object-fit:cover;display:block}.memory-meta{position:absolute;right:5px;bottom:5px;border-radius:999px;background:rgba(30,25,21,.64);padding:3px 6px;color:#fff;font-size:10px;font-weight:800;line-height:1}.memory-more{width:100%;margin-top:12px}.memory-empty{grid-column:1/-1;border:1px dashed var(--line);border-radius:15px;padding:25px 15px;text-align:center;color:var(--muted);font-size:13px;line-height:1.65}html[data-theme="dark"] .memory-card,html[data-theme="dark"] .memory-image{background:#241f1a}
+    .memory-month{margin-bottom:18px}.memory-month h2{margin:4px 0 10px;font-size:17px;font-weight:800}
+    .memory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .memory-card{position:relative;min-width:0;aspect-ratio:1;border:0;border-radius:12px;overflow:hidden;background:var(--accent2);padding:0;color:var(--ink)}
+    .memory-image{display:grid;width:100%;height:100%;place-items:center;background:var(--accent2);color:var(--muted)}
+    .memory-image img{width:100%;height:100%;object-fit:cover;display:block}
+    .memory-meta{position:absolute;right:6px;bottom:6px;border-radius:6px;background:#28201c;padding:4px 6px;color:#fff;font-size:11px;font-weight:750;line-height:1}
+    .memory-meta:empty{display:none}
+    .memory-card:focus-visible,.library-view button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    @media(min-width:800px){.memory-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}}
+    .viewer.record-open{background:#12100e}.viewer.record-open .viewer-head{justify-content:flex-start;gap:12px}
+    .viewer-footer{padding:0 12px calc(12px + var(--safe-bottom));text-align:center}
+    .viewer-footer .viewer-nav{padding:8px 0}
+    .viewer-record-btn{min-height:44px;padding:8px 18px;border:1px solid #a59d93;border-radius:13px;background:transparent;color:#fff;font-size:14px}
+    .viewer-record{min-height:0;overflow:auto;padding:8px 16px 18px}
+    .viewer-record article{max-width:660px;margin:auto;padding:20px;border-radius:18px;background:var(--card);color:var(--ink);overflow-wrap:anywhere}
+    .viewer-record h2{margin:8px 0 12px;font-size:22px}.viewer-record-meta{margin:0;color:var(--muted);font-size:13px}
+    .viewer-record-body{white-space:pre-wrap;line-height:1.7}.viewer-record-body:empty{display:none}
+    .viewer-record-comments{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+    .viewer-record-comments h3{margin:0 0 10px;font-size:16px}.viewer-record-comments .comment-actions{display:none}
     .badge.trip{background:linear-gradient(135deg,#cfe3f5,#e6ece1);color:#3c5468;font-weight:800}
     html[data-theme="dark"] .badge.trip{background:linear-gradient(135deg,#2f4356,#37402f);color:#cfe3f5}
     .trip-banner{margin-top:10px;background:linear-gradient(135deg,#d7e9fb,#e8f1e2);border-radius:13px;padding:10px 13px;font-size:13px;font-weight:700;color:#33536b;text-align:center}
@@ -264,6 +282,13 @@
     .chk-field span,.field label,.chk-sub{font-size:13px}.chk-field input,.chk-field select{font-size:16px;min-height:44px}
     .hl-pill,.comment-action,.reaction-btn,.comment-toggle,.mood-btn,.seg,.comment-send,.note-actions button,.post-action,.reply-target button{min-height:44px;min-width:44px}
     .hl-pill{font-size:14px;padding:10px 13px}.engagement-top{flex-wrap:wrap}.comment-action{font-size:13px}
+    .library-view{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:10px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+    .library-view button{min-height:44px;padding:8px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:14px}
+    .library-view button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+    .library-period{display:grid;grid-template-columns:max-content minmax(0,124px) minmax(0,152px);align-items:center;gap:6px 8px;margin:9px 0;color:var(--muted);font-size:13px}
+    .library-period>label{font-weight:750}.library-period select,.library-period input{width:100%;min-height:44px;padding:8px;font-size:14px}
+    .library-month{min-width:0;display:flex}.library-month input{max-width:100%}
+    @media(max-width:340px){.library-period{grid-template-columns:max-content minmax(0,112px) minmax(0,1fr);gap:5px}.library-period select,.library-period input{font-size:13px}}
     .library-tools{display:block}.library-search-row{display:flex;gap:8px;align-items:stretch}.library-search-row input{flex:1;width:0;font-size:16px}
     .library-filter-toggle{flex:0 0 auto;min-width:76px;min-height:48px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-weight:750}
     .library-filter-toggle[aria-expanded="true"]{background:var(--accent2);border-color:var(--accent)}
@@ -330,7 +355,7 @@
       <div class="logo">🌱</div>
       <h1>우리 둘과 일콩의 기록</h1>
       <p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-      <div id="loginVersion" class="login-version">일콩 기록 v5.1.0 · 2026.11.29 업데이트 (KST)</div>
+      <div id="loginVersion" class="login-version">일콩 기록 v5.2.0 · 2026.11.29 업데이트 (KST)</div>
       <div class="users">
         <button type="button" class="user-btn" data-user="JISU">지수</button>
         <button type="button" class="user-btn" data-user="HAKONG">하콩</button>
@@ -339,7 +364,7 @@
       <button id="loginButton" class="primary login-go" type="button">들어가기</button>
       <div id="loginStatus" class="login-status" role="status" aria-live="polite"></div>
       <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
-        <div id="loginReleaseStamp" class="release-stamp">최신 버전 v5.1.0 · 2026.11.29</div>
+        <div id="loginReleaseStamp" class="release-stamp">최신 버전 v5.2.0 · 2026.11.29</div>
         <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
         <details class="release-details" id="releaseHistory">
           <summary>버전별 업데이트 내역 보기</summary>
@@ -354,7 +379,7 @@
   <section id="appPage" class="page hidden">
     <div class="wrap">
       <header class="topbar">
-            <div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v5.1.0 · 2026.11.29 업데이트 (KST)</span></div></div>
+            <div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v5.2.0 · 2026.11.29 업데이트 (KST)</span></div></div>
         <button id="settingsButton" class="user-chip" type="button">지수</button>
       </header>
       <div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div><button id="weeklyPrompt" class="checkup hidden" type="button" style="width:100%;cursor:pointer;text-align:center"></button></div></div>
@@ -372,23 +397,27 @@
         <button id="summaryCheckup" class="home-text-button hidden" type="button">검진 일정 잡기 <span aria-hidden="true">›</span></button>
         <button id="summaryChecklist" class="home-shortcut" type="button"><span id="summaryShortcutIcon" aria-hidden="true">🍼</span><strong id="summaryChecklistTitle">출산 준비</strong><small id="summaryChecklistDesc"></small><span aria-hidden="true">›</span></button>
       </section>
-      <div id="recordsSeg" class="segbar hidden"><button class="seg active" data-seg="ALL" type="button">전체</button><button class="seg" data-seg="JISU" type="button">🌿 지수</button><button class="seg" data-seg="HAKONG" type="button">🌼 하콩</button><button class="seg" data-seg="PHOTO" type="button">📷 사진</button><button class="seg" data-seg="FAVORITE" type="button">★ 즐겨찾기</button><button id="segTrip" class="seg hidden" data-seg="TRIP" type="button">✈️ 여행</button></div>
+      <div id="recordsSeg" class="segbar hidden"><button class="seg active" data-seg="ALL" type="button">전체</button><button class="seg" data-seg="JISU" type="button">🌿 지수</button><button class="seg" data-seg="HAKONG" type="button">🌼 하콩</button><button class="seg" data-seg="FAVORITE" type="button">★ 즐겨찾기</button><button id="segTrip" class="seg hidden" data-seg="TRIP" type="button">✈️ 여행</button></div>
       <div id="questionHead" class="question-head hidden"></div>
       <div id="libraryTools" class="library-tools hidden">
+        <div class="library-view" role="group" aria-label="기록 표시 방식"><button id="libraryListView" type="button" aria-pressed="true">기록 목록</button><button id="libraryPhotosView" type="button" aria-pressed="false">사진 모아보기</button></div>
         <div class="library-search-row"><input id="searchInput" type="search" maxlength="300" placeholder="제목·내용·댓글 검색" aria-label="제목·내용·댓글 검색"><button id="toggleLibraryFilters" class="library-filter-toggle" type="button" aria-label="검색 필터" aria-expanded="false" aria-controls="libraryFilterPanel">필터</button></div>
+        <div class="library-period">
+          <label for="libraryPeriodType">기록 기간</label>
+          <select id="libraryPeriodType"><option value="all">전체 기간</option><option value="month">월별 보기</option><option value="range">기간 직접 지정</option></select>
+          <div id="monthFilterField" class="library-month hidden"><input id="monthFilter" type="month" aria-label="조회할 월"></div>
+        </div>
+        <div id="rangeFilterFields" class="date-range-controls hidden"><label>시작일<input id="rangeFrom" type="date" aria-label="검색 시작일"></label><label>종료일<input id="rangeTo" type="date" aria-label="검색 종료일"></label><button id="rangeClear" class="comment-action" type="button">기간 지우기</button></div>
+        <div id="rangeWarning" class="range-warning hidden" role="status" aria-live="polite"></div>
         <div id="libraryFilterPanel" class="library-filter-panel hidden">
           <label>기록 분류<select id="viewFilter" aria-label="기록 보기"><option value="ALL">전체 분류</option><option value="PHOTO">📷 사진 있는 기록만</option><option value="MOOD:🥰">🥰 행복한 순간</option><option value="MOOD:🥹">🥹 뭉클한 순간</option><option value="MOOD:😂">😂 웃긴 순간</option><option value="CAT:병원">🏥 병원</option><option value="CAT:몸의 변화">🤰 몸의 변화</option><option value="CAT:태교">🎵 태교</option><option value="CAT:아기에게">💌 아기에게</option><option value="CAT:태동">👣 태동</option><option value="CAT:진통">⏱️ 진통</option><option value="CAT:여행">✈️ 여행</option><option value="CAT:웃긴 일">😂 웃긴 일</option><option value="CAT:걱정되는 일">😟 걱정되는 일</option><option value="CAT:배 사진">🤰 배 타임랩스</option><option value="CAT:일상">🌿 일상</option></select></label>
-          <label>기간 선택<select id="libraryPeriodType" aria-label="기간 선택"><option value="all">전체 기간</option><option value="month">월별 보기</option><option value="range">기간 직접 지정</option></select></label>
-          <label id="monthFilterField" class="hidden">조회할 월<input id="monthFilter" type="month" aria-label="월별 기록"></label>
-          <div id="rangeFilterFields" class="date-range-controls hidden"><label>시작일<input id="rangeFrom" type="date" aria-label="검색 시작일"></label><label>종료일<input id="rangeTo" type="date" aria-label="검색 종료일"></label><button id="rangeClear" class="comment-action" type="button">기간 지우기</button></div>
-          <div id="rangeWarning" class="range-warning hidden" role="status" aria-live="polite"></div>
           <div class="library-actions"><button id="loadAllRecords" class="secondary" type="button">결과 새로고침</button><button id="clearLibraryFilters" class="secondary" type="button">검색·필터 초기화</button></div>
         </div>
         <p id="libraryActiveFilters" class="library-active-filters hidden" role="status" aria-live="polite"></p>
         <div id="libraryCount" class="library-count" role="status" aria-live="polite"></div>
       </div>
       <div id="feedStatus" class="status-card" role="status" aria-live="polite">최신 기록을 불러오는 중이야…</div>
-      <p class="feed-order" style="margin:12px 19px 8px;color:var(--muted);font-size:13px">기록일 최신순</p>
+      <p id="feedOrder" class="feed-order" style="margin:12px 19px 8px;color:var(--muted);font-size:13px">기록일 최신순</p>
       <div id="feed" class="feed"></div>
       <div id="feedMore" class="feed-more hidden"><button id="loadMore" type="button">이전 기록 더 보기</button></div>
     </div>
@@ -539,7 +568,7 @@
         <div class="settings-box"><h3 id="settingsUser">로그인 정보</h3><p id="sessionInfo">현재 로그인 상태를 이 기기에서 관리해.</p></div>
         <div id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
           <h3>앱 업데이트</h3>
-            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v5.1.0 · 2026.11.29</div>
+            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v5.2.0 · 2026.11.29</div>
           <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
           <details class="release-details">
             <summary>버전별 업데이트 내역 보기</summary>
@@ -569,7 +598,7 @@
         </div>
         <div class="settings-box"><h3>기록 데이터 내보내기 💾 (사진 원본 별도)</h3><p>기록·댓글 정보와 사진 목록을 JSON 파일로 받을 수 있어. 사진 원본은 Supabase Storage에 별도로 저장되며 파일에 포함되지 않아. 앱 전체를 복구하는 완전 백업은 아니야.</p><button id="exportData" class="secondary" type="button" style="width:100%">데이터 내보내기</button><p id="exportStatus" class="upload-note" style="margin-top:8px"></p><p id="backupStatus" class="upload-note" style="margin-top:8px"></p></div>
         <div class="settings-box"><h3>관리자 전체 백업 · 복원 점검 🛡️</h3><p>서버 DB와 사진 원본을 따로 보관하고 복원 검증하는 관리자용 도구를 준비했어. 2026.10.14에는 통합 백업 모의 성공·오류 차단과 비운영 복원 대상 확인 절차도 강화했어. 이 기기의 JSON 내보내기와는 별개야.</p><p class="upload-note" role="note">현재 실제 운영 DB·사진 전체 백업과 별도 환경의 실복원 완료는 확인되지 않았어. 이 화면은 관리자 백업 성공 여부를 실시간으로 확인하지 못하니 운영 기록에서 검증해 줘.</p></div>
-        <div class="settings-box"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v5.1.0 · 2026.11.29 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
+        <div class="settings-box"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v5.2.0 · 2026.11.29 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
         <button id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
       </div>
     </div>
@@ -667,18 +696,6 @@
     </div>
   </div>
 
-  <div id="memories" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="memoriesTitle">
-    <div class="sheet">
-      <div class="sheet-head"><button id="closeMemories" class="icon" type="button" aria-label="사진 추억함 닫기">✕</button><h2 id="memoriesTitle">사진 추억함 🖼️</h2><span></span></div>
-      <div class="form">
-        <p class="upload-note" style="margin:0 0 12px">기록에 남긴 사진을 날짜순으로 모았어. 사진을 누르면 크게 볼 수 있어.</p>
-        <div class="memory-tools"><input id="memoryMonth" type="month" aria-label="사진 월별 보기"><span id="memoryCount"></span></div>
-        <div id="memoryGrid" class="memory-grid"></div>
-        <button id="moreMemories" class="secondary memory-more hidden" type="button">사진 더 보기</button>
-      </div>
-    </div>
-  </div>
-
   <div id="capsule" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="capsuleTitle">
     <div class="sheet">
       <div class="sheet-head"><button id="closeCapsule" class="icon" type="button" aria-label="타임캡슐 닫기">✕</button><h2 id="capsuleTitle">타임캡슐 💌</h2><span></span></div>
@@ -740,7 +757,21 @@
 
   <div id="lapseViewer" class="viewer hidden" role="dialog" aria-modal="true" aria-label="배 타임랩스"><div class="viewer-head"><button id="closeLapse" type="button" aria-label="타임랩스 닫기">✕</button><strong>배 타임랩스 🤰</strong><button id="lapsePlay" type="button" aria-label="자동 재생">▶</button></div><div id="lapseStage" class="viewer-stage"><span class="viewer-loading">사진 불러오는 중…</span></div><div class="viewer-nav"><button id="lapsePrev" type="button" aria-label="이전">‹</button><div id="lapseCount" class="viewer-count">1 / 1</div><button id="lapseNext" type="button" aria-label="다음">›</button><button id="lapseShoot" type="button" aria-label="이번 주 배 사진 찍기">📷</button><button id="lapseExport" type="button" aria-label="영상으로 저장">🎬</button></div></div>
 
-  <div id="photoViewer" class="viewer hidden" role="dialog" aria-modal="true" aria-label="사진 크게 보기"><div class="viewer-head"><button id="closeViewer" type="button" aria-label="사진 닫기">✕</button><strong>기록 사진</strong><button id="downloadPhoto" type="button" aria-label="사진 원본 저장">저장 ↓</button></div><div id="viewerStage" class="viewer-stage"><span class="viewer-loading">사진 불러오는 중…</span></div><div class="viewer-nav"><button id="viewerPrev" type="button" aria-label="이전 사진">‹</button><div id="viewerCount" class="viewer-count">1 / 1</div><button id="viewerNext" type="button" aria-label="다음 사진">›</button></div></div>
+  <div id="photoViewer" class="viewer hidden" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+    <div class="viewer-head"><button id="closeViewer" type="button" aria-label="사진 닫기">✕</button><strong id="viewerTitle">기록 사진</strong><button id="downloadPhoto" type="button" aria-label="사진 원본 저장">저장 ↓</button></div>
+    <div id="viewerStage" class="viewer-stage"><span class="viewer-loading">사진 불러오는 중…</span></div>
+    <div id="viewerRecordPanel" class="viewer-record hidden">
+      <article>
+        <p id="viewerRecordMeta" class="viewer-record-meta"></p>
+        <h2 id="viewerRecordTitle" tabindex="-1">사진을 남긴 기록</h2>
+        <div id="viewerRecordBody" class="viewer-record-body"></div>
+        <section id="viewerRecordDiscussion" class="viewer-record-comments hidden"><h3>댓글</h3><div id="viewerRecordComments"></div></section>
+      </article>
+    </div>
+    <div class="viewer-footer"><div id="viewerNavigation" class="viewer-nav"><button id="viewerPrev" type="button" aria-label="이전 사진">‹</button><div id="viewerCount" class="viewer-count">1 / 1</div><button id="viewerNext" type="button" aria-label="다음 사진">›</button></div>
+      <button id="viewerRecordBtn" class="viewer-record-btn hidden" type="button" aria-controls="viewerRecordPanel">이 기록 보기</button>
+    </div>
+  </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"><span id="toastText"></span><button id="toastAction" class="hidden" type="button"></button></div>
 
@@ -750,17 +781,21 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '5.1.0';
+      var VERSION = '5.2.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-11-29',
         timezone: 'Asia/Seoul',
         notes: [
+          '기록 목록과 월별 사진 보기를 한곳에서 전환하고 같은 기간과 검색 조건을 적용',
+          '오래된 사진도 선택한 달부터 찾아보고 사진을 남긴 글과 댓글을 바로 확인'
+        ],
+        history: [
+          {version:'5.1.0',date:'2026-11-29',notes:[
           '홈에 오늘 할 일과 다음 검진·준비 일정을 모아 해당 화면으로 바로 연결',
           '한 줄·사진 기록을 한곳에서 시작하고 작성 중인 글은 이어서 쓰기',
           '기기 보관·전송 대기·공유 완료를 홈에서 확인'
-        ],
-        history: [
+        ]},
           {version:'5.0.3',date:'2026-11-29',notes:[
           '주간 전환 직후에도 기존 답변을 찾아 연결하고 이번 주 질문 제목은 한 번만 표시',
           '예정된 질문을 일상 대화에 가까운 말투로 다듬고 2028년 11월까지 연장',
@@ -908,8 +943,8 @@
         imagePersistentReads:{},remoteThumbFetching:{}, imagePersistentKnown:{}, imagePersistChain:Promise.resolve(), homeSnapshotPersistChain:Promise.resolve(), pendingPersistChain:Promise.resolve(), logoutBusy:false, imageCacheReady:false,
         imageLoadQueue:[], imageLoadActive:0, imageLoadSerial:0, imageFallbackTimers:{},
         imageQueueRunning:false, imageBatchSupport:null, imageDataApiName:'', composerMode:'create', recordDateManual:false, editingPostId:'', editExistingPhotoCount:0, offlineQueued:false, offlineFlushBusy:false, offlineFlushTimer:null, homeRecordPublished:'', pendingRestored:false, composerMutationGeneration:0, composerClosing:false,
-        searchQuery:'', viewFilter:'ALL', monthFilter:'', rangeFrom:'', rangeTo:'', activeTab:'home', tabViews:{}, recordSegment:'ALL', catFilter:'', viewerImages:[], viewerIndex:0, viewerTouchX:0, composerBackup:null, editAttempt:null, weekGuideOpen:false, birthBusy:false, kick:null, kickTimer:null, checkupBusy:false,
-        checkinMood:'', checkinCondition:'', checkinAttempt:null, checkinBusy:false, homeSummaryChecklist:[], homeSummaryChecklistAt:0, homeSummaryChecklistLoading:false, memoryMonth:'', memoryVisibleLimit:36, loadingMemoryPosts:false, heroExpanded:false, lastSyncAt:0, lastSyncError:''
+        searchQuery:'', viewFilter:'ALL', monthFilter:'', rangeFrom:'', rangeTo:'', activeTab:'home', tabViews:{}, recordSegment:'ALL', recordView:'list', catFilter:'', viewerImages:[], viewerIndex:0, viewerTouchX:0, composerBackup:null, editAttempt:null, weekGuideOpen:false, birthBusy:false, kick:null, kickTimer:null, checkupBusy:false,
+        checkinMood:'', checkinCondition:'', checkinAttempt:null, checkinBusy:false, homeSummaryChecklist:[], homeSummaryChecklistAt:0, homeSummaryChecklistLoading:false, heroExpanded:false, lastSyncAt:0, lastSyncError:''
       };
 
       function el(id){ return document.getElementById(id); }
@@ -1346,6 +1381,7 @@
         el('composer').addEventListener('click',function(event){if((state.saving||composerDraftLocked())&&event.target.closest('summary')){event.preventDefault();event.stopPropagation();}},true);
         el('savePost').addEventListener('click',savePost);
         el('downloadPhoto').addEventListener('click',downloadCurrentPhoto);
+        el('viewerRecordBtn').addEventListener('click',toggleViewerRecord);
         el('settingsButton').addEventListener('click',openSettings);
         el('closeSettings').addEventListener('click',closeSettings);
         el('settings').addEventListener('click',function(e){ if(e.target===el('settings')) closeSettings(); });
@@ -1374,16 +1410,22 @@
         el('searchInput').addEventListener('input',function(e){ state.lastInteractionAt=Date.now(); if(e.isComposing||isImeComposing(this)) return; scheduleSearchApply(this); });
         el('viewFilter').addEventListener('change',function(){ setLibraryCategoryFilter(this.value); });
         el('toggleLibraryFilters').addEventListener('click',toggleLibraryFilters);
+        el('libraryListView').addEventListener('click',function(){ selectLibraryView('list'); });
+        el('libraryPhotosView').addEventListener('click',function(){ selectLibraryView('photos'); });
         el('libraryPeriodType').addEventListener('change',function(){ setLibraryPeriod(this.value); });
-        el('monthFilter').addEventListener('change',function(){ state.monthFilter=this.value; renderPosts(state.home&&state.home.posts||[]); });
+        el('monthFilter').addEventListener('change',function(){
+          if(!this.value){ setLibraryPeriod('all'); return; }
+          state.monthFilter=this.value;
+          renderPosts(state.home&&state.home.posts||[]);
+        });
         function applyRange(){
-          state.rangeFrom=el('rangeFrom').value||''; state.rangeTo=el('rangeTo').value||'';
-          var invalid=!!(state.rangeFrom&&state.rangeTo&&state.rangeFrom>state.rangeTo);
+          var from=el('rangeFrom').value||'', to=el('rangeTo').value||'';
+          var invalid=!!(from&&to&&from>to);
           text(el('rangeWarning'),invalid?'시작일이 종료일보다 늦어. 날짜를 다시 골라 줘.':'');
           el('rangeWarning').classList.toggle('hidden',!invalid);
           el('rangeFrom').setAttribute('aria-invalid',invalid?'true':'false');
           el('rangeTo').setAttribute('aria-invalid',invalid?'true':'false');
-          if(!invalid) renderPosts(state.home&&state.home.posts||[]);
+          if(!invalid){ state.rangeFrom=from; state.rangeTo=to; renderPosts(state.home&&state.home.posts||[]); }
         }
         el('rangeFrom').addEventListener('change',applyRange);
         el('rangeTo').addEventListener('change',applyRange);
@@ -1397,10 +1439,6 @@
         el('offlineRetry').addEventListener('click',flushOfflineQueue);
         el('openTimelapse').addEventListener('click',openTimelapse);
         el('openMemories').addEventListener('click',openMemories);
-        el('closeMemories').addEventListener('click',function(){ closeOverlaySheet('memories'); });
-        el('memories').addEventListener('click',function(e){ if(e.target===el('memories')) closeOverlaySheet('memories'); });
-        el('memoryMonth').addEventListener('change',function(){ state.memoryMonth=this.value||''; state.memoryVisibleLimit=36; renderMemories(); });
-        el('moreMemories').addEventListener('click',showMoreMemories);
         el('closeLapse').addEventListener('click',function(){ stopLapsePlay(); closeOverlaySheet('lapseViewer'); });
         el('lapsePrev').addEventListener('click',function(){ stopLapsePlay(); moveLapse(-1); });
         el('lapseNext').addEventListener('click',function(){ stopLapsePlay(); moveLapse(1); });
@@ -1491,7 +1529,7 @@
         el('closeMore').addEventListener('click',function(){ closeOverlaySheet('moreSheet'); });
         el('moreSheet').addEventListener('click',function(e){ if(e.target===el('moreSheet')) closeOverlaySheet('moreSheet'); });
         el('openSettingsMore').addEventListener('click',function(){ hide(el('moreSheet')); openSettings(); state.sheetReturn.settings='moreSheet'; });
-        var moreTargets={openTimelapse:'lapseViewer',openMemories:'memories',openCapsule:'capsule',openCheckupNotes:'checkupNotes',openChecklist:'checklist',openKickMore:'kickCounter',openLaborMore:'laborTimer',openHealthMore:'healthSheet',openBirthPlanMore:'birthPlanSheet',openBook:'bookMaker'};
+        var moreTargets={openTimelapse:'lapseViewer',openCapsule:'capsule',openCheckupNotes:'checkupNotes',openChecklist:'checklist',openKickMore:'kickCounter',openLaborMore:'laborTimer',openHealthMore:'healthSheet',openBirthPlanMore:'birthPlanSheet',openBook:'bookMaker'};
         Object.keys(moreTargets).forEach(function(id){
           el(id).addEventListener('click',function(){
             hide(el('moreSheet'));
@@ -2367,7 +2405,7 @@
           {key:'notes',icon:'🏥',title:'검진노트',description:'질문과 검진 메모',sheet:'checkupNotes'},
           {key:'checklist',icon:'🍼',title:'출산 준비',description:'준비물 모아보기',sheet:'checklist'},
           {key:'kick',icon:'👣',title:'태동 세기',description:'움직임 기록하기',sheet:'kickCounter'},
-          {key:'memories',icon:'🖼️',title:'사진 추억함',description:'우리 사진 모아보기',sheet:'memories'}
+          {key:'memories',icon:'🖼️',title:'사진 추억함',description:'날짜별로 사진 보기'}
         ];
       }
 
@@ -2401,12 +2439,12 @@
       function openShortcut(key,fromMore){
         var item=shortcutOptions().filter(function(option){ return option.key===key; })[0];
         if(!item) return;
+        if(key==='memories'){openMemories();return;}
         if(fromMore) hide(el('moreSheet'));
         if(key==='health') openHealthSheet();
         else if(key==='notes') openCheckupNotes();
         else if(key==='checklist') openChecklist();
         else if(key==='kick') openKickCounter();
-        else if(key==='memories') openMemories();
         if(fromMore) state.sheetReturn[item.sheet]='moreSheet';
       }
 
@@ -2498,7 +2536,7 @@
         if(state.activeTab==='records'||state.activeTab==='question'){
           var cache=pagedCache(state.activeTab), more=el('feedMore'), next=el('loadMore');
           if(!cache||!cache.hasMore){hide(more);return;}
-          show(more);next.disabled=!!cache.loading;text(next,cache.loading?'불러오는 중…':(state.activeTab==='question'?'이전 질문 더 보기':'검색 결과 더 보기'));return;
+          show(more);next.disabled=!!cache.loading;text(next,cache.loading?'불러오는 중…':(state.activeTab==='question'?'이전 질문 더 보기':state.recordView==='photos'?'이전 사진 더 보기':'검색 결과 더 보기'));return;
         }
         var wrap=el('feedMore');
         var button=el('loadMore');
@@ -2741,7 +2779,6 @@
               state.homeFingerprint=fingerprintHome(state.home);
               renderLoadMore();
               renderPosts(state.home.posts||[]);
-              renderMemoriesIfOpen();
             }
           }
           return result;
@@ -2839,7 +2876,7 @@
       }
 
       function overlayOpen(){
-        return !el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('memories').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
+        return !el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
       }
 
       function shouldPauseAutoRefresh(){
@@ -3054,7 +3091,7 @@
         setTimeout(function(){ if(input.isConnected&&typeof input.focus==='function') input.focus(); },typeof delay==='number'?delay:80);
       }
 
-      function renderCommentList(list,post){
+      function renderCommentList(list,post,readOnly){
         list.innerHTML='';
         var comments=Array.isArray(post.comments)?post.comments:[];
         if(!comments.length){ var empty=document.createElement('div'); empty.className='comment-empty'; empty.textContent='아직 댓글이 없어. 짧게 마음을 남겨봐.'; list.appendChild(empty); return; }
@@ -3067,13 +3104,13 @@
         comments.forEach(function(comment){ if(comment.parentId&&!comment.rootId&&roots.every(function(r){return r.id!==comment.parentId;})) roots.push(comment); });
         roots.sort(function(a,b){return Number(a.sequence||0)-Number(b.sequence||0);});
         roots.forEach(function(root){
-          list.appendChild(commentNode(root,post,false));
+          list.appendChild(commentNode(root,post,false,readOnly));
           var children=(replies[root.id]||[]).sort(function(a,b){return Number(a.sequence||0)-Number(b.sequence||0);});
-          children.forEach(function(reply){ list.appendChild(commentNode(reply,post,true)); });
+          children.forEach(function(reply){ list.appendChild(commentNode(reply,post,true,readOnly)); });
         });
       }
 
-      function commentNode(comment,post,isReply){
+      function commentNode(comment,post,isReply,readOnly){
         var item=document.createElement('div'); item.className='comment-item'+(isReply?' reply':'');
         var searchQuery=recordSearchQuery();
         if(searchCommentMatches({comments:[comment]},searchQuery).length){
@@ -3084,7 +3121,7 @@
         var content=comment.deleted?'<div class="comment-deleted">삭제된 댓글이야.</div>':'<div class="comment-text">'+mention+searchHighlightedHtml(comment.content||'',searchQuery)+'</div>';
         item.innerHTML='<div class="comment-avatar" aria-hidden="true">'+emoji+'</div><div class="comment-bubble"><div class="comment-meta"><strong>'+escapeHtml(comment.authorName||'')+'</strong><span>'+escapeHtml(shortDateTime(comment.createdAt))+'</span></div>'+content+'<div class="comment-actions"></div></div>';
         var actions=item.querySelector('.comment-actions');
-        if(!comment.deleted){
+        if(!comment.deleted&&!readOnly){
           var reply=document.createElement('button'); reply.type='button'; reply.className='comment-action'; reply.textContent='답글'; reply.addEventListener('click',function(){ setReplyTarget(post.id,comment); }); actions.appendChild(reply);
           if(comment.mine){
             var edit=document.createElement('button'); edit.type='button'; edit.className='comment-action'; edit.textContent='수정';
@@ -4006,17 +4043,56 @@
         zoomReset();
         return zoomReset;
       }
-      function openPhotoViewer(images,index){
+      function openPhotoViewer(images,index,post){
         state.viewerReturnFocus=document.activeElement;
+        state.viewerPost=post||null;
+        setViewerRecordMode(false);
         state.viewerImages=Array.isArray(images)?images:[]; state.viewerIndex=Math.max(0,Math.min(Number(index)||0,state.viewerImages.length-1)); show(el('photoViewer')); renderViewer();
         focusFirstInDialog(el('photoViewer'));
       }
       function closePhotoViewer(){
         hide(el('photoViewer')); zoomReset(); viewerZoom.img=null; el('viewerStage').innerHTML=''; state.viewerImages=[]; state.viewerIndex=0;
+        state.viewerPost=null;
+        setViewerRecordMode(false);
         var target=state.viewerReturnFocus; state.viewerReturnFocus=null;
         if(target&&target.isConnected&&typeof target.focus==='function') setTimeout(function(){ if(target.isConnected) target.focus(); },0);
       }
-      function moveViewer(delta){ if(!state.viewerImages.length)return; zoomReset(); state.viewerIndex=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length; renderViewer(); }
+      function setViewerRecordMode(open){
+        state.viewerRecordOpen=!!open;
+        el('photoViewer').classList.toggle('record-open',!!open);
+        var button=el('viewerRecordBtn'), panel=el('viewerRecordPanel');
+        button.classList.toggle('hidden',!state.viewerPost);
+        button.setAttribute('aria-expanded',open?'true':'false');
+        text(button,open?'사진으로 돌아가기':'이 기록 보기');
+        text(el('viewerTitle'),open?'사진을 남긴 기록':'기록 사진');
+        panel.classList.toggle('hidden',!open);
+        ['viewerStage','viewerNavigation','downloadPhoto'].forEach(function(id){ el(id).classList.toggle('hidden',!!open); });
+        if(!open){
+          ['viewerRecordMeta','viewerRecordTitle','viewerRecordBody','viewerRecordComments'].forEach(function(id){ el(id).textContent=''; });
+        }
+      }
+      function toggleViewerRecord(){
+        var post=state.viewerPost;
+        if(!post) return;
+        if(state.viewerRecordOpen){
+          setViewerRecordMode(false); el('viewerRecordBtn').focus(); return;
+        }
+        setViewerRecordMode(true);
+        var title=titleForDisplay(post.title,post.body);
+        text(el('viewerRecordMeta'),[isFinite(calendarDay(post.recordDate))?formatKoreanDate(post.recordDate):'',post.authorName,post.category].filter(Boolean).join(' · '));
+        text(el('viewerRecordTitle'),title||'사진 기록');
+        var body=String(post.body||'').trim();
+        el('viewerRecordBody').innerHTML=body?searchHighlightedHtml(body,recordSearchQuery()):title?'':'이 기록은 사진만 남겼어.';
+        var comments=Array.isArray(post.comments)?post.comments:[];
+        el('viewerRecordDiscussion').classList.toggle('hidden',!comments.some(function(comment){return !comment.deleted;}));
+        if(comments.length) renderCommentList(el('viewerRecordComments'),post,true);
+        el('viewerRecordPanel').scrollTop=0;
+        el('viewerRecordTitle').focus({preventScroll:true});
+      }
+      function moveViewer(delta){
+        if(state.viewerRecordOpen||!state.viewerImages.length) return;
+        zoomReset(); state.viewerIndex=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length; renderViewer();
+      }
       function renderViewer(){
         var stage=el('viewerStage'), images=state.viewerImages, item=images[state.viewerIndex];
         text(el('viewerCount'),images.length?(state.viewerIndex+1)+' / '+images.length:'0 / 0');
@@ -4078,6 +4154,7 @@
           tabs[i].setAttribute('aria-selected',on?'true':'false');
         }
         var isHome=name==='home', isRecords=name==='records', isQuestion=name==='question';
+        var order=el('feedOrder'); if(order) order.classList.toggle('hidden',!isHome);
         el('heroSection').classList.toggle('hidden',!isHome);
         el('quickBar').classList.toggle('hidden',!isHome);
         el('homeSummary').classList.toggle('hidden',!isHome);
@@ -4118,7 +4195,8 @@
         el('libraryPeriodType').value=mode;
         el('monthFilterField').classList.toggle('hidden',mode!=='month');
         el('rangeFilterFields').classList.toggle('hidden',mode!=='range');
-        if(mode!=='month'){ state.monthFilter=''; el('monthFilter').value=''; }
+        if(mode==='month'){ state.monthFilter=state.monthFilter||today().slice(0,7); el('monthFilter').value=state.monthFilter; }
+        else { state.monthFilter=''; el('monthFilter').value=''; }
         if(mode!=='range'){
           state.rangeFrom=''; state.rangeTo=''; el('rangeFrom').value=''; el('rangeTo').value='';
           text(el('rangeWarning'),''); hide(el('rangeWarning'));
@@ -4128,17 +4206,14 @@
       }
 
       function renderLibraryFilterSummary(){
-        var parts=[], count=0;
-        if(state.searchQuery) parts.push('검색: '+state.searchQuery);
+        var label='';
         if(state.catFilter){
           var select=el('viewFilter'), option=select&&select.options&&select.options[select.selectedIndex];
-          parts.push(option?option.textContent:'분류 선택됨'); count++;
+          label=option?option.textContent:'분류 선택됨';
         }
-        if(state.monthFilter){ parts.push(state.monthFilter+' 월별'); count++; }
-        if(state.rangeFrom||state.rangeTo){ parts.push((state.rangeFrom||'처음')+' ~ '+(state.rangeTo||'오늘')); count++; }
         var button=el('toggleLibraryFilters'), summary=el('libraryActiveFilters');
-        if(button) text(button,count?'필터 '+count:'필터');
-        if(summary){ text(summary,parts.join(' · ')); summary.classList.toggle('hidden',!parts.length); }
+        if(button) text(button,label?'필터 1':'필터');
+        if(summary){ text(summary,label); summary.classList.toggle('hidden',!label); }
       }
 
       function resetLibraryFilters(){
@@ -5541,92 +5616,6 @@
         status.classList.toggle('hidden',!message);
       }
 
-      // --- 사진 추억함 ---
-      function memoryItems(){
-        var posts=state.home&&Array.isArray(state.home.posts)?state.home.posts:[];
-        var items=[];
-        for(var i=0;i<posts.length;i++){
-          var post=posts[i]||{};
-          var images=Array.isArray(post.images)?post.images:[];
-          for(var j=0;j<images.length;j++){
-            if(!images[j]||!images[j].id) continue;
-            items.push({post:post,image:images[j],index:j,date:String(post.recordDate||''),order:i*100+j});
-          }
-        }
-        items.sort(function(a,b){
-          if(a.date!==b.date) return a.date>b.date?-1:1;
-          return a.order-b.order;
-        });
-        return items;
-      }
-      function renderMemoriesIfOpen(){
-        if(el('memories')&&!el('memories').classList.contains('hidden')) renderMemories();
-      }
-      function renderMemories(){
-        var grid=el('memoryGrid');
-        if(!grid) return;
-        var selected=String(state.memoryMonth||'');
-        var all=memoryItems();
-        var items=selected?all.filter(function(item){ return item.date.slice(0,7)===selected; }):all;
-        var visible=items.slice(0,Math.max(1,Number(state.memoryVisibleLimit)||36));
-        var countText=visible.length+' / '+items.length+'장';
-        if(state.loadingMemoryPosts) countText+=' · 이전 기록 불러오는 중…';
-        else if(state.hasMore) countText+=' · 이전 기록에 더 있어';
-        text(el('memoryCount'),countText);
-        grid.innerHTML='';
-        if(!items.length){
-          var empty=document.createElement('div'); empty.className='memory-empty';
-          empty.textContent=selected?'이 달에는 남긴 사진이 아직 없어.':'아직 불러온 기록에는 사진이 없어. 이전 기록도 찾아볼 수 있어.';
-          grid.appendChild(empty);
-        } else {
-          visible.forEach(function(item){
-            var card=document.createElement('button'); card.type='button'; card.className='memory-card';
-            card.setAttribute('aria-label',(item.date||'기록')+' 사진 크게 보기');
-            var imageBox=document.createElement('span'); imageBox.className='memory-image'; imageBox.setAttribute('data-image-id',String(item.image.id||'')); imageBox.innerHTML='<span class="photo-fail">사진 준비 중…</span>';
-            var meta=document.createElement('span'); meta.className='memory-meta'; meta.textContent=item.date?item.date.slice(5).replace('-','.'):'사진';
-            card.appendChild(imageBox); card.appendChild(meta);
-            card.addEventListener('click',function(){ openPhotoViewer(item.post.images,item.index); });
-            grid.appendChild(card);
-            observeImage(item.image.id,imageBox,'thumbnail');
-          });
-        }
-        var more=el('moreMemories');
-        if(!more) return;
-        more.disabled=!!state.loadingMemoryPosts;
-        if(items.length>visible.length){ text(more,'사진 더 보기'); show(more); }
-        else if(state.hasMore){ text(more,state.loadingMemoryPosts?'이전 기록 불러오는 중…':'이전 기록 사진 더 찾기'); show(more); }
-        else hide(more);
-      }
-      function openMemories(){
-        openOverlaySheet('memories');
-        el('memoryMonth').value=state.memoryMonth||'';
-        state.memoryVisibleLimit=36;
-        renderMemories();
-      }
-      function showMoreMemories(){
-        if(!state.session||!state.home||state.loadingMemoryPosts) return;
-        var selected=String(state.memoryMonth||'');
-        var items=selected?memoryItems().filter(function(item){ return item.date.slice(0,7)===selected; }):memoryItems();
-        if(items.length>state.memoryVisibleLimit){ state.memoryVisibleLimit+=36; renderMemories(); return; }
-        if(!state.hasMore) return;
-        state.loadingMemoryPosts=true;
-        renderMemories();
-        var requestToken=state.session.token;
-        var offset=Number(state.nextOffset||((state.home.posts||[]).length));
-        callApi('apiGetHomeV221',[requestToken,offset,50],24000).then(unwrap).then(function(page){
-          if(!state.session||state.session.token!==requestToken) return;
-          var current=state.home.posts||[], incoming=page.posts||[], seen={}, merged=[];
-          current.concat(incoming).forEach(function(post){ var id=String(post.id||''); if(id&&!seen[id]){seen[id]=true;merged.push(post);} });
-          state.home=Object.assign({},state.home,page,{posts:merged});
-          state.nextOffset=Number(page.nextOffset||merged.length);
-          state.loadedCount=merged.length;
-          state.hasMore=!!page.hasMore;
-          state.homeFingerprint=fingerprintHome(state.home);
-          state.memoryVisibleLimit+=36;
-        }).catch(function(error){ toast('이전 사진을 불러오지 못했어: '+errorMessage(error)); })
-        .then(function(){ state.loadingMemoryPosts=false; renderMemoriesIfOpen(); });
-      }
-
       // --- 타임랩스 영상 내보내기 ---
       var lapseExporting=false;
       function blobToBase64(blob){
@@ -6109,7 +6098,10 @@
         restoreDialogFocus();
       }
       function closeTopDialogFromKeyboard(){
-        if(!el('photoViewer').classList.contains('hidden')){ closePhotoViewer(); return true; }
+        if(!el('photoViewer').classList.contains('hidden')){
+          if(state.viewerRecordOpen) toggleViewerRecord(); else closePhotoViewer();
+          return true;
+        }
         if(!el('lapseViewer').classList.contains('hidden')){ stopLapsePlay(); closeOverlaySheet('lapseViewer'); return true; }
         if(!el('composer').classList.contains('hidden')){ closeComposer(); return true; }
         if(!el('settings').classList.contains('hidden')){ closeSettings(); return true; }
@@ -6117,7 +6109,7 @@
         if(!el('laborTimer').classList.contains('hidden')){ closeLaborTimer(); return true; }
         if(!el('healthSheet').classList.contains('hidden')){ closeOverlaySheet('healthSheet'); return true; }
         if(!el('birthPlanSheet').classList.contains('hidden')){ closeOverlaySheet('birthPlanSheet'); return true; }
-        var sheets=['checkin','moreSheet','guidebook','checklist','memories','capsule','checkupNotes','bookMaker','tripSheet'];
+        var sheets=['checkin','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<sheets.length;i++){
           var id=sheets[i], node=el(id);
           if(!node||node.classList.contains('hidden')) continue;
@@ -6128,7 +6120,7 @@
         return false;
       }
       function topOpenDialog(){
-        var ids=['photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','memories','capsule','checkupNotes','bookMaker','tripSheet'];
+        var ids=['photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<ids.length;i++){
           var node=el(ids[i]);
           if(node&&!node.classList.contains('hidden')) return node;
@@ -7426,7 +7418,6 @@
         hide(el('settings'));
         hide(el('composer'));
         hide(el('checkin'));
-        hide(el('memories'));
         hide(el('toast'));
         stopKickTimer();
         hide(el('kickCounter'));
@@ -7448,7 +7439,7 @@
         state.homeSummaryChecklist=[];
         state.homeSummaryChecklistAt=0;
         state.homeSummaryChecklistLoading=false;
-        state.checkinMood=''; state.checkinCondition=''; state.checkinAttempt=null; state.checkinBusy=false; state.memoryMonth='';
+        state.checkinMood=''; state.checkinCondition=''; state.checkinAttempt=null; state.checkinBusy=false; state.recordView='list';
         state.lastSyncAt=0; state.lastSyncError='';
         state.revision='';
         state.homeFingerprint='';
@@ -7574,7 +7565,61 @@
       // Paged library state is separate from the home feed and is never persisted.
       function libraryFilters(){
         var segment=state.recordSegment||'ALL', category=state.catFilter||'';
-        return {query:state.searchQuery||'',author:segment==='JISU'||segment==='HAKONG'?segment:'',favorite:segment==='FAVORITE',photo:segment==='PHOTO'||category==='PHOTO',trip:segment==='TRIP',category:category.indexOf('CAT:')===0?category.slice(4):'',mood:category.indexOf('MOOD:')===0?category.slice(5):'',month:state.monthFilter||'',from:state.rangeFrom||'',to:state.rangeTo||''};
+        return {query:state.searchQuery||'',author:segment==='JISU'||segment==='HAKONG'?segment:'',favorite:segment==='FAVORITE',photo:state.recordView==='photos'||segment==='PHOTO'||category==='PHOTO',trip:segment==='TRIP',category:category.indexOf('CAT:')===0?category.slice(4):'',mood:category.indexOf('MOOD:')===0?category.slice(5):'',month:state.monthFilter||'',from:state.rangeFrom||'',to:state.rangeTo||''};
+      }
+      function syncLibraryView(){
+        var photos=state.recordView==='photos';
+        el('libraryListView').setAttribute('aria-pressed',photos?'false':'true');
+        el('libraryPhotosView').setAttribute('aria-pressed',photos?'true':'false');
+      }
+      function selectLibraryView(view){
+        state.recordView=view==='photos'?'photos':'list';
+        syncLibraryView();
+        renderPosts(state.home&&state.home.posts||[]);
+      }
+      function openMemories(){
+        if(!state.session) return;
+        hide(el('moreSheet'));
+        if(state.activeTab==='records') selectLibraryView('photos');
+        else { state.recordView='photos'; activateTab('records'); syncLibraryView(); }
+        scrollFeedTop();
+        el('libraryPhotosView').focus({preventScroll:true});
+      }
+      function photosByRecordMonth(posts){
+        var months=new Map(), seen=new Set();
+        posts.forEach(function(post){
+          var date=String(post.recordDate||''), month=date.slice(0,7);
+          if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) month='';
+          (Array.isArray(post.images)?post.images:[]).forEach(function(photo,index){
+            var id=photo&&photo.id!=null?String(photo.id):'';
+            if(!id||seen.has(id)) return;
+            seen.add(id);
+            if(!months.has(month)) months.set(month,[]);
+            months.get(month).push({post:post,photoId:id,date:date,index:index});
+          });
+        });
+        return months;
+      }
+      function renderRecordPhotos(feed,months){
+        months.forEach(function(items,month){
+          var section=document.createElement('section'); section.className='memory-month';
+          var title=document.createElement('h2'); title.textContent=month?month.slice(0,4)+'년 '+Number(month.slice(5))+'월':'날짜 미상';
+          var grid=document.createElement('div'); grid.className='memory-grid';
+          items.forEach(function(item){
+            var button=document.createElement('button'); button.type='button'; button.className='memory-card';
+            button.setAttribute('aria-label',[item.date,item.post.authorName,'사진 '+(item.index+1)+' 크게 보기'].filter(Boolean).join(' · '));
+            var imageBox=document.createElement('span'); imageBox.className='memory-image';
+            imageBox.innerHTML='<span class="photo-fail">사진 준비 중…</span>';
+            var caption=document.createElement('span'); caption.className='memory-meta';
+            caption.textContent=item.date.length===10?item.date.slice(5).replace('-','.'):'';
+            button.append(imageBox,caption);
+            button.addEventListener('click',function(){openPhotoViewer(item.post.images,item.index,item.post);});
+            grid.appendChild(button);
+            observeImage(item.photoId,imageBox,'thumbnail');
+          });
+          section.append(title,grid);
+          feed.appendChild(section);
+        });
       }
       function pagedSignature(kind){
         return JSON.stringify([state.session&&state.session.token||'',state.revision||'',state.homeApplyGeneration||0,kind,kind==='records'?libraryFilters():weeklyQuestion()]);
@@ -7639,16 +7684,27 @@
         hide(el('feedStatus'));
         var kind=state.activeTab, cache=pagedCache(kind);
         if(!cache||cache.signature!==pagedSignature(kind)){ fetchPagedFeed(kind,false); cache=pagedCache(kind); }
+        if(!cache) return false;
         var feed=el('feed'); captureLoadedImageSources(feed); feed.innerHTML='';
         var refresh=el('loadAllRecords'); refresh.disabled=cache.loading; text(refresh,cache.loading?'검색 중…':'결과 새로고침');
         if(kind==='records'){
-          text(el('libraryCount'),libraryResultText(cache));
-          var lastGroup=null;
-          cache.posts.forEach(function(post){
-            var group=feedGroupLabel(post.recordDate);
-            if(group&&group!==lastGroup){var head=document.createElement('div');head.className='feed-daygroup';head.textContent=group;feed.appendChild(head);lastGroup=group;}
-            feed.appendChild(postCard(post));
-          });
+          syncLibraryView();
+          var photos=state.recordView==='photos';
+          if(photos){
+            var months=photosByRecordMonth(cache.posts);
+            var visiblePhotos=0;
+            months.forEach(function(items){ visiblePhotos+=items.length; });
+            text(el('libraryCount'),libraryResultText(cache,visiblePhotos));
+            renderRecordPhotos(feed,months);
+          }else{
+            text(el('libraryCount'),libraryResultText(cache));
+            var lastGroup=null;
+            cache.posts.forEach(function(post){
+              var group=feedGroupLabel(post.recordDate);
+              if(group&&group!==lastGroup){var head=document.createElement('div');head.className='feed-daygroup';head.textContent=group;feed.appendChild(head);lastGroup=group;}
+              feed.appendChild(postCard(post));
+            });
+          }
         }else{
           renderQuestionHead();
           var question=weeklyQuestion(), key=questionKey(question);
@@ -7667,16 +7723,20 @@
           retry.addEventListener('click',function(){ if(cache.offset) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
         }else if(!feed.children.length){
           if(cache.loading) { var loading=document.createElement('p');loading.className='status-card';loading.textContent=kind==='question'?'질문과 두 사람의 답변을 불러오는 중…':'검색 결과를 불러오는 중…';feed.appendChild(loading); }
-          else feed.innerHTML=emptyStateHtml();
+          else if(kind==='records'&&state.recordView==='photos'&&!cache.hasMore){
+            feed.innerHTML='<div class="status-card"><p>조건에 맞는 사진이 없어.</p><button id="resetEmptyFilters" class="secondary" type="button">검색·필터 초기화</button></div>';
+          }else feed.innerHTML=emptyStateHtml();
         }
         renderLoadMore();
         return true;
       }
 
-      function libraryResultText(cache){
-        if(cache.loading&&!cache.posts.length) return '전체 기록에서 검색 중…';
+      function libraryResultText(cache,photoCount){
+        var photos=typeof photoCount==='number';
+        if(cache.loading&&!cache.posts.length) return photos?'사진이 있는 기록을 찾는 중…':'전체 기록에서 검색 중…';
         if(cache.error&&!cache.posts.length&&!cache.revision) return '검색 결과를 확인하지 못했어. 다시 불러와 줘.';
-        return '전체 '+cache.total+'개 중 '+cache.posts.length+'개 표시'+(cache.loading?' · 더 불러오는 중…':'');
+        var count=photos?'사진 기록 '+cache.total+'개 · 불러온 사진 '+photoCount+'장':'전체 '+cache.total+'개 중 '+cache.posts.length+'개 표시';
+        return count+(cache.loading?' · 더 불러오는 중…':'');
       }
       function recordSearchQuery(){
         return state.activeTab==='records'?String(state.searchQuery||'').trim():'';

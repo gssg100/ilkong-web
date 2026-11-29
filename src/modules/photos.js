@@ -555,17 +555,56 @@
         zoomReset();
         return zoomReset;
       }
-      function openPhotoViewer(images,index){
+      function openPhotoViewer(images,index,post){
         state.viewerReturnFocus=document.activeElement;
+        state.viewerPost=post||null;
+        setViewerRecordMode(false);
         state.viewerImages=Array.isArray(images)?images:[]; state.viewerIndex=Math.max(0,Math.min(Number(index)||0,state.viewerImages.length-1)); show(el('photoViewer')); renderViewer();
         focusFirstInDialog(el('photoViewer'));
       }
       function closePhotoViewer(){
         hide(el('photoViewer')); zoomReset(); viewerZoom.img=null; el('viewerStage').innerHTML=''; state.viewerImages=[]; state.viewerIndex=0;
+        state.viewerPost=null;
+        setViewerRecordMode(false);
         var target=state.viewerReturnFocus; state.viewerReturnFocus=null;
         if(target&&target.isConnected&&typeof target.focus==='function') setTimeout(function(){ if(target.isConnected) target.focus(); },0);
       }
-      function moveViewer(delta){ if(!state.viewerImages.length)return; zoomReset(); state.viewerIndex=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length; renderViewer(); }
+      function setViewerRecordMode(open){
+        state.viewerRecordOpen=!!open;
+        el('photoViewer').classList.toggle('record-open',!!open);
+        var button=el('viewerRecordBtn'), panel=el('viewerRecordPanel');
+        button.classList.toggle('hidden',!state.viewerPost);
+        button.setAttribute('aria-expanded',open?'true':'false');
+        text(button,open?'사진으로 돌아가기':'이 기록 보기');
+        text(el('viewerTitle'),open?'사진을 남긴 기록':'기록 사진');
+        panel.classList.toggle('hidden',!open);
+        ['viewerStage','viewerNavigation','downloadPhoto'].forEach(function(id){ el(id).classList.toggle('hidden',!!open); });
+        if(!open){
+          ['viewerRecordMeta','viewerRecordTitle','viewerRecordBody','viewerRecordComments'].forEach(function(id){ el(id).textContent=''; });
+        }
+      }
+      function toggleViewerRecord(){
+        var post=state.viewerPost;
+        if(!post) return;
+        if(state.viewerRecordOpen){
+          setViewerRecordMode(false); el('viewerRecordBtn').focus(); return;
+        }
+        setViewerRecordMode(true);
+        var title=titleForDisplay(post.title,post.body);
+        text(el('viewerRecordMeta'),[isFinite(calendarDay(post.recordDate))?formatKoreanDate(post.recordDate):'',post.authorName,post.category].filter(Boolean).join(' · '));
+        text(el('viewerRecordTitle'),title||'사진 기록');
+        var body=String(post.body||'').trim();
+        el('viewerRecordBody').innerHTML=body?searchHighlightedHtml(body,recordSearchQuery()):title?'':'이 기록은 사진만 남겼어.';
+        var comments=Array.isArray(post.comments)?post.comments:[];
+        el('viewerRecordDiscussion').classList.toggle('hidden',!comments.some(function(comment){return !comment.deleted;}));
+        if(comments.length) renderCommentList(el('viewerRecordComments'),post,true);
+        el('viewerRecordPanel').scrollTop=0;
+        el('viewerRecordTitle').focus({preventScroll:true});
+      }
+      function moveViewer(delta){
+        if(state.viewerRecordOpen||!state.viewerImages.length) return;
+        zoomReset(); state.viewerIndex=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length; renderViewer();
+      }
       function renderViewer(){
         var stage=el('viewerStage'), images=state.viewerImages, item=images[state.viewerIndex];
         text(el('viewerCount'),images.length?(state.viewerIndex+1)+' / '+images.length:'0 / 0');

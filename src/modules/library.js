@@ -1,7 +1,61 @@
       // Paged library state is separate from the home feed and is never persisted.
       function libraryFilters(){
         var segment=state.recordSegment||'ALL', category=state.catFilter||'';
-        return {query:state.searchQuery||'',author:segment==='JISU'||segment==='HAKONG'?segment:'',favorite:segment==='FAVORITE',photo:segment==='PHOTO'||category==='PHOTO',trip:segment==='TRIP',category:category.indexOf('CAT:')===0?category.slice(4):'',mood:category.indexOf('MOOD:')===0?category.slice(5):'',month:state.monthFilter||'',from:state.rangeFrom||'',to:state.rangeTo||''};
+        return {query:state.searchQuery||'',author:segment==='JISU'||segment==='HAKONG'?segment:'',favorite:segment==='FAVORITE',photo:state.recordView==='photos'||segment==='PHOTO'||category==='PHOTO',trip:segment==='TRIP',category:category.indexOf('CAT:')===0?category.slice(4):'',mood:category.indexOf('MOOD:')===0?category.slice(5):'',month:state.monthFilter||'',from:state.rangeFrom||'',to:state.rangeTo||''};
+      }
+      function syncLibraryView(){
+        var photos=state.recordView==='photos';
+        el('libraryListView').setAttribute('aria-pressed',photos?'false':'true');
+        el('libraryPhotosView').setAttribute('aria-pressed',photos?'true':'false');
+      }
+      function selectLibraryView(view){
+        state.recordView=view==='photos'?'photos':'list';
+        syncLibraryView();
+        renderPosts(state.home&&state.home.posts||[]);
+      }
+      function openMemories(){
+        if(!state.session) return;
+        hide(el('moreSheet'));
+        if(state.activeTab==='records') selectLibraryView('photos');
+        else { state.recordView='photos'; activateTab('records'); syncLibraryView(); }
+        scrollFeedTop();
+        el('libraryPhotosView').focus({preventScroll:true});
+      }
+      function photosByRecordMonth(posts){
+        var months=new Map(), seen=new Set();
+        posts.forEach(function(post){
+          var date=String(post.recordDate||''), month=date.slice(0,7);
+          if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) month='';
+          (Array.isArray(post.images)?post.images:[]).forEach(function(photo,index){
+            var id=photo&&photo.id!=null?String(photo.id):'';
+            if(!id||seen.has(id)) return;
+            seen.add(id);
+            if(!months.has(month)) months.set(month,[]);
+            months.get(month).push({post:post,photoId:id,date:date,index:index});
+          });
+        });
+        return months;
+      }
+      function renderRecordPhotos(feed,months){
+        months.forEach(function(items,month){
+          var section=document.createElement('section'); section.className='memory-month';
+          var title=document.createElement('h2'); title.textContent=month?month.slice(0,4)+'년 '+Number(month.slice(5))+'월':'날짜 미상';
+          var grid=document.createElement('div'); grid.className='memory-grid';
+          items.forEach(function(item){
+            var button=document.createElement('button'); button.type='button'; button.className='memory-card';
+            button.setAttribute('aria-label',[item.date,item.post.authorName,'사진 '+(item.index+1)+' 크게 보기'].filter(Boolean).join(' · '));
+            var imageBox=document.createElement('span'); imageBox.className='memory-image';
+            imageBox.innerHTML='<span class="photo-fail">사진 준비 중…</span>';
+            var caption=document.createElement('span'); caption.className='memory-meta';
+            caption.textContent=item.date.length===10?item.date.slice(5).replace('-','.'):'';
+            button.append(imageBox,caption);
+            button.addEventListener('click',function(){openPhotoViewer(item.post.images,item.index,item.post);});
+            grid.appendChild(button);
+            observeImage(item.photoId,imageBox,'thumbnail');
+          });
+          section.append(title,grid);
+          feed.appendChild(section);
+        });
       }
       function pagedSignature(kind){
         return JSON.stringify([state.session&&state.session.token||'',state.revision||'',state.homeApplyGeneration||0,kind,kind==='records'?libraryFilters():weeklyQuestion()]);
@@ -66,16 +120,27 @@
         hide(el('feedStatus'));
         var kind=state.activeTab, cache=pagedCache(kind);
         if(!cache||cache.signature!==pagedSignature(kind)){ fetchPagedFeed(kind,false); cache=pagedCache(kind); }
+        if(!cache) return false;
         var feed=el('feed'); captureLoadedImageSources(feed); feed.innerHTML='';
         var refresh=el('loadAllRecords'); refresh.disabled=cache.loading; text(refresh,cache.loading?'검색 중…':'결과 새로고침');
         if(kind==='records'){
-          text(el('libraryCount'),libraryResultText(cache));
-          var lastGroup=null;
-          cache.posts.forEach(function(post){
-            var group=feedGroupLabel(post.recordDate);
-            if(group&&group!==lastGroup){var head=document.createElement('div');head.className='feed-daygroup';head.textContent=group;feed.appendChild(head);lastGroup=group;}
-            feed.appendChild(postCard(post));
-          });
+          syncLibraryView();
+          var photos=state.recordView==='photos';
+          if(photos){
+            var months=photosByRecordMonth(cache.posts);
+            var visiblePhotos=0;
+            months.forEach(function(items){ visiblePhotos+=items.length; });
+            text(el('libraryCount'),libraryResultText(cache,visiblePhotos));
+            renderRecordPhotos(feed,months);
+          }else{
+            text(el('libraryCount'),libraryResultText(cache));
+            var lastGroup=null;
+            cache.posts.forEach(function(post){
+              var group=feedGroupLabel(post.recordDate);
+              if(group&&group!==lastGroup){var head=document.createElement('div');head.className='feed-daygroup';head.textContent=group;feed.appendChild(head);lastGroup=group;}
+              feed.appendChild(postCard(post));
+            });
+          }
         }else{
           renderQuestionHead();
           var question=weeklyQuestion(), key=questionKey(question);
@@ -94,16 +159,20 @@
           retry.addEventListener('click',function(){ if(cache.offset) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
         }else if(!feed.children.length){
           if(cache.loading) { var loading=document.createElement('p');loading.className='status-card';loading.textContent=kind==='question'?'질문과 두 사람의 답변을 불러오는 중…':'검색 결과를 불러오는 중…';feed.appendChild(loading); }
-          else feed.innerHTML=emptyStateHtml();
+          else if(kind==='records'&&state.recordView==='photos'&&!cache.hasMore){
+            feed.innerHTML='<div class="status-card"><p>조건에 맞는 사진이 없어.</p><button id="resetEmptyFilters" class="secondary" type="button">검색·필터 초기화</button></div>';
+          }else feed.innerHTML=emptyStateHtml();
         }
         renderLoadMore();
         return true;
       }
 
-      function libraryResultText(cache){
-        if(cache.loading&&!cache.posts.length) return '전체 기록에서 검색 중…';
+      function libraryResultText(cache,photoCount){
+        var photos=typeof photoCount==='number';
+        if(cache.loading&&!cache.posts.length) return photos?'사진이 있는 기록을 찾는 중…':'전체 기록에서 검색 중…';
         if(cache.error&&!cache.posts.length&&!cache.revision) return '검색 결과를 확인하지 못했어. 다시 불러와 줘.';
-        return '전체 '+cache.total+'개 중 '+cache.posts.length+'개 표시'+(cache.loading?' · 더 불러오는 중…':'');
+        var count=photos?'사진 기록 '+cache.total+'개 · 불러온 사진 '+photoCount+'장':'전체 '+cache.total+'개 중 '+cache.posts.length+'개 표시';
+        return count+(cache.loading?' · 더 불러오는 중…':'');
       }
       function recordSearchQuery(){
         return state.activeTab==='records'?String(state.searchQuery||'').trim():'';

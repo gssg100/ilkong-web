@@ -61,16 +61,14 @@ test('month and explicit date ranges cannot silently intersect after changing pe
   assert.equal(renders, 3);
 });
 
-test('active filters remain described while their inputs are collapsed', () => {
+test('only the hidden category contributes to the filter badge when period and search are visible', () => {
   const nodes = { viewFilter: { options: [{ textContent: '사진 있는 기록만' }], selectedIndex: 0 }, toggleLibraryFilters: node(), libraryActiveFilters: node() };
   const state = { searchQuery: '여행', catFilter: 'PHOTO', rangeFrom: '2026-10-01', rangeTo: '2026-10-26' };
   const c = run(['renderLibraryFilterSummary'], { state, el: id => nodes[id], text });
   c.renderLibraryFilterSummary();
-  assert.equal(nodes.toggleLibraryFilters.textContent, '필터 2');
-  assert.match(nodes.libraryActiveFilters.textContent, /검색: 여행/);
-  assert.match(nodes.libraryActiveFilters.textContent, /사진 있는 기록만/);
-  assert.match(nodes.libraryActiveFilters.textContent, /2026-10-01 ~ 2026-10-26/);
-  state.searchQuery = ''; state.catFilter = ''; state.rangeFrom = ''; state.rangeTo = '';
+  assert.equal(nodes.toggleLibraryFilters.textContent, '필터 1');
+  assert.equal(nodes.libraryActiveFilters.textContent, '사진 있는 기록만');
+  state.catFilter = '';
   c.renderLibraryFilterSummary();
   assert.equal(nodes.libraryActiveFilters.classList.hidden, true);
   assert.equal(nodes.toggleLibraryFilters.textContent, '필터');

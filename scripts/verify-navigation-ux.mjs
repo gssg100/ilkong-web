@@ -220,7 +220,7 @@ test('photo viewer moves focus inside on open and returns it to the photo on clo
     state, document: { activeElement: original }, el: (id) => nodes[id],
     show: (node) => { node.hidden = false; }, hide: (node) => { node.hidden = true; },
     renderViewer: () => {}, focusFirstInDialog: (node) => opened.push(node),
-    zoomReset() {}, viewerZoom: { img: 'image' },
+    zoomReset() {}, viewerZoom: { img: 'image' }, setViewerRecordMode() {},
     setTimeout: (fn) => fn(),
   });
   c.openPhotoViewer([{ id: 'one' }], 0);
