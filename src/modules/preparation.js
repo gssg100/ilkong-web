@@ -1,6 +1,6 @@
       // 출산 준비: 실제 보유·최소 구매와 상담·일정을 같은 진입점에서 관리한다.
       var checklistBusy=false;
-      var preparationState={owner:'',seq:0,planSeq:0,tab:'items',filter:'essential',category:'',items:[],plan:null,loading:false,saving:false,itemDraft:null,planDraft:null,taskDraft:null,taskEditor:null,loadError:'',bound:false};
+      var preparationState={owner:'',seq:0,planSeq:0,planLoading:false,planAt:0,planRequestedAt:0,planRevision:'',planError:'',tab:'items',filter:'essential',category:'',items:[],plan:null,loading:false,saving:false,itemDraft:null,planDraft:null,taskDraft:null,taskEditor:null,loadError:'',bound:false};
       var PREP_STATES={unknown:'상태 미확인',planned:'준비 예정',partial:'일부 확보',ready:'이미 있음',waiting:'제공·배송 예정',hold:'구매 보류',skip:'구매 안 함'};
       var PREP_METHODS={unknown:'방식 미정',new:'새 제품',used:'당근',gift:'물려받기·선물',hospital:'병원 제공',owned:'기존 보유'};
       var PREP_TIMINGS={unknown:'시기 미정',before:'출산 전',after:'출산 후',as_needed:'필요 시'};
@@ -9,7 +9,7 @@
       function preparationDisplayValue(key,value){var names=key==='prepState'?PREP_STATES:key==='method'?PREP_METHODS:key==='timing'?PREP_TIMINGS:key==='priority'?PREP_PRIORITIES:null;return value==null||value===''?'미확인':names?names[value]||String(value):Array.isArray(value)?value.join(', '):String(value);}
       var PREP_CATEGORIES=['수면·침구','의류·손수건','기저귀·위생','수유','목욕','외출·이동','산모용품','집안·수납','기타'];
       function resetPreparationContext(){
-        preparationState.seq++;preparationState.planSeq++;preparationState.owner='';preparationState.items=[];preparationState.plan=null;preparationState.itemDraft=null;preparationState.planDraft=null;preparationState.taskDraft=null;preparationState.loading=false;preparationState.saving=false;preparationState.loadError='';checklistBusy=false;
+        preparationState.seq++;preparationState.planSeq++;preparationState.owner='';preparationState.items=[];preparationState.plan=null;preparationState.planLoading=false;preparationState.planAt=0;preparationState.planRequestedAt=0;preparationState.planRevision='';preparationState.planError='';preparationState.tab='items';preparationState.itemDraft=null;preparationState.planDraft=null;preparationState.taskDraft=null;preparationState.loading=false;preparationState.saving=false;preparationState.loadError='';checklistBusy=false;
         ['prepItemEditor','prepCareForm','prepTaskEditor','prepTasks','prepEvidence','checklistList','prepSummary','prepServiceCalendar','prepTaskSummary'].forEach(function(id){if(el(id))el(id).innerHTML='';});
         if(el('checkItemInput'))el('checkItemInput').value='';if(el('checklist'))hide(el('checklist'));
       }
@@ -37,16 +37,34 @@
           }
         });return result;
       }
-      function renderPreparationHomeSummary(items){
+      function renderPreparationHomeSummary(items,born){
+        if(born){
+          var remaining=items.filter(function(item){
+            return item.timing==='after'&&!preparationReady(item)&&!(item.supersededBy&&item.supersededBy.length)&&item.prepState!=='skip';
+          });
+          text(el('summaryChecklistTitle'),'출산 후 준비물');
+          text(el('summaryChecklistDesc'),remaining.length?'남은 준비물 '+remaining.length+'개':'준비물 목록 보기');
+          return;
+        }
         var s=preparationSummary(items);
         text(el('summaryChecklistTitle'),s.total?'출산 전 필수 '+s.done+'/'+s.total:'출산 준비');
         var next=items.filter(function(i){return i.priority==='essential'&&i.timing==='before'&&!preparationReady(i);})[0];
         text(el('summaryChecklistDesc'),next?next.content:(s.total?'필수품 준비를 마쳤어':'보유·구매 계획을 확인해봐'));
       }
-      function openChecklist(){
-        preparationOwner();openOverlaySheet('checklist');bindPreparation();renderPreparationTab();
+      function openChecklist(tab,taskId){
+        preparationOwner();
+        if(tab==='tasks'||tab==='care') preparationState.tab=tab;
+        else if(state.home&&state.home.app&&state.home.app.pregnancy&&state.home.app.pregnancy.phase==='BORN'){
+          preparationState.tab='items'; preparationState.filter='after';
+        }
+        openOverlaySheet('checklist');bindPreparation();renderPreparationTab();
         if(preparationState.itemDraft)renderPreparationItemEditor();
-        loadChecklist();loadPreparationPlan();
+        loadChecklist();
+        loadPreparationPlan().then(function(){
+          if(!taskId||preparationState.tab!=='tasks'||el('checklist').classList.contains('hidden')||state.logoutBusy) return;
+          var row=Array.prototype.find.call(el('prepTasks').children,function(node){return node.dataset.taskId===String(taskId);});
+          if(row){ row.focus({preventScroll:true}); row.scrollIntoView({block:'nearest'}); }
+        });
       }
       function bindPreparation(){
         if(preparationState.bound)return;preparationState.bound=true;
@@ -69,11 +87,34 @@
         }).catch(function(error){if(state.session&&state.session.token===token&&seq===preparationState.seq){preparationState.loading=false;preparationState.loadError=errorMessage(error);text(el('checklistStatus'),'불러오지 못했어. '+preparationState.loadError);show(el('prepRetry'));}return false;});
       }
       function loadPreparationPlan(){
-        var token=preparationOwner();if(!token)return Promise.resolve(false);var seq=++preparationState.planSeq;
+        var token=preparationOwner();if(!token)return Promise.resolve(false);
+        var seq=++preparationState.planSeq, revision=state.revision;
+        preparationState.planLoading=true;
+        preparationState.planRequestedAt=Date.now();
+        preparationState.planRevision=revision;
         return callApi('apiGetPreparationPlanV500',[token],20000).then(unwrap).then(function(data){
           if(!state.session||state.session.token!==token||seq!==preparationState.planSeq)return false;
-          preparationState.plan=data&&data.plan||null;if(preparationState.planDraft&&!preparationState.planDraft.dirty)preparationState.planDraft=null;renderPreparationPlan();return true;
-        }).catch(function(error){if(state.session&&state.session.token===token&&seq===preparationState.planSeq){text(el('prepPlanStatus'),'계획을 불러오지 못했어. '+errorMessage(error));show(el('prepRetry'));}return false;});
+          var plan=data&&data.plan||null;
+          if(!preparationState.plan||!plan||Number(plan.version)>=Number(preparationState.plan.version)){
+            preparationState.plan=plan;
+            if(preparationState.planDraft&&!preparationState.planDraft.dirty)preparationState.planDraft=null;
+          }
+          preparationState.planAt=Date.now();preparationState.planError='';
+          if(!el('checklist').classList.contains('hidden')) renderPreparationPlan();
+          return true;
+        }).catch(function(error){
+          if(!state.session||state.session.token!==token||seq!==preparationState.planSeq)return false;
+          preparationState.planError=errorMessage(error);
+          if(!el('checklist').classList.contains('hidden')){
+            text(el('prepPlanStatus'),'계획을 불러오지 못했어. '+preparationState.planError);
+            show(el('prepRetry'));
+          }
+          return false;
+        }).finally(function(){
+          if(!state.session||state.session.token!==token||seq!==preparationState.planSeq)return;
+          preparationState.planLoading=false;
+          renderHomeAgenda(state.home&&state.home.app&&state.home.app.pregnancy);
+        });
       }
       function preparationFilter(item,filter){
         if(filter==='essential')return item.priority==='essential'&&item.timing==='before';
@@ -193,7 +234,7 @@
       function renderPreparationTasks(){
         var plan=preparationState.plan;if(!plan)return;var tasks=plan.data.tasks||[],root=el('prepTasks');root.innerHTML='';var completed=tasks.filter(function(t){return t.done;}).length;text(el('prepTaskSummary'),'할 일 '+completed+'/'+tasks.length+' 완료 · 미확인·조건부 일정은 확정 전 다시 확인해');
         tasks.slice().sort(function(a,b){return Number(a.done)-Number(b.done)||String(a.dueDate||'9999').localeCompare(String(b.dueDate||'9999'));}).forEach(function(task){
-          var row=document.createElement('div');row.className='prep-task';var label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=!!task.done;input.disabled=preparationState.saving;input.addEventListener('change',function(){var tasks=plan.data.tasks.map(function(t){return Object.assign({},t,t.id===task.id?{done:input.checked}:{});});input.disabled=true;savePreparationPlanPatch({tasks:tasks},plan.version).then(function(ok){if(!ok){input.checked=!!task.done;input.disabled=false;}});});label.appendChild(input);var title=document.createElement('span');title.textContent=task.title;label.appendChild(title);row.appendChild(label);
+          var row=document.createElement('div');row.className='prep-task';row.tabIndex=-1;row.dataset.taskId=String(task.id);var label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=!!task.done;input.disabled=preparationState.saving;input.addEventListener('change',function(){var tasks=plan.data.tasks.map(function(t){return Object.assign({},t,t.id===task.id?{done:input.checked}:{});});input.disabled=true;savePreparationPlanPatch({tasks:tasks},plan.version).then(function(ok){if(!ok){input.checked=!!task.done;input.disabled=false;}});});label.appendChild(input);var title=document.createElement('span');title.textContent=task.title;label.appendChild(title);row.appendChild(label);
           var p=document.createElement('p');p.className='prep-sub';p.textContent=[task.dueDate||'날짜 미정',task.certainty==='confirmed'?'확정':task.certainty==='conditional'?'조건부':'확인 필요',task.owner,task.note].filter(Boolean).join(' · ');row.appendChild(p);
           var edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='일정·내용 수정';edit.disabled=preparationState.saving;edit.addEventListener('click',function(){editPreparationTask(task);});row.appendChild(edit);root.appendChild(row);
         });
@@ -225,7 +266,7 @@
         return callApi('apiSavePreparationPlanV500',[token,patch,version],20000).then(unwrap).then(function(result){
           if(!state.session||state.session.token!==token)return false;preparationState.saving=false;preparationState.plan=result.plan;
           if(fromForm)preparationState.planDraft=null;else if(preparationState.planDraft&&!preparationState.planDraft.dirty)preparationState.planDraft=null;
-          renderPreparationPlan();toast('출산 준비 계획을 저장했어 🌱');return true;
+          renderPreparationPlan();renderHomeAgenda(state.home&&state.home.app&&state.home.app.pregnancy);toast('출산 준비 계획을 저장했어 🌱');return true;
         }).catch(function(error){if(state.session&&state.session.token===token){preparationState.saving=false;preparationState.lastPlanErrorCode=error&&error.code||'';text(el('prepPlanStatus'),errorMessage(error));if(fromForm&&preparationState.planDraft){preparationState.planDraft.error=errorMessage(error);preparationState.planDraft.conflict=error&&error.code==='CONFLICT';renderPreparationCareForm();}else if(error&&error.code==='CONFLICT')loadPreparationPlan();}return false;});
       }
       function preparationLink(parent,title,url){

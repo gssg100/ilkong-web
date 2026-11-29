@@ -198,6 +198,9 @@
         state.home=null;
         state.homeDateKey=''; state.homeFromSnapshot=false; state.dateRefreshNeeded=false;
         hide(el('dateFreshness'));
+        state.offlineQueued=false; state.offlineFlushBusy=false; state.homeRecordPublished='';
+        clearTimeout(state.offlineFlushTimer); state.offlineFlushTimer=null;
+        hide(el('offlineBanner')); hide(el('homeRecordStatus'));
         state.homeSummaryChecklist=[];
         state.homeSummaryChecklistAt=0;
         state.homeSummaryChecklistLoading=false;

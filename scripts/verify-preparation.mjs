@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 const source=readFileSync(new URL('../src/modules/preparation.js',import.meta.url),'utf8');
 function node(tag='div'){
-  const classes=new Set();const n={tag,value:'',textContent:'',children:[],listeners:{},disabled:false,checked:false,attributes:{},name:'',
+  const classes=new Set();const n={tag,value:'',textContent:'',children:[],listeners:{},disabled:false,checked:false,attributes:{},dataset:{},name:'',
     classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),toggle(k,on){if(on)classes.add(k);else classes.delete(k);},contains:k=>classes.has(k)},
     appendChild(c){c.parentNode=n;n.children.push(c);return c;},setAttribute(k,v){n.attributes[k]=v;},getAttribute(k){return n.attributes[k];},addEventListener(k,fn){n.listeners[k]=fn;},focus(){n.focused=true;},select(){},scrollIntoView(){},
     querySelector(s){return n.querySelectorAll(s)[0]||null;},querySelectorAll(s){const all=n.children.flatMap(c=>[c,...c.querySelectorAll('*')]);return s==='*'?all:all.filter(c=>s===c.tag||(s.startsWith('[name=')&&c.name===s.match(/"([^"]+)"/)[1]));}};
@@ -13,7 +13,7 @@ function node(tag='div'){
 function fixture(){
   const nodes={},el=id=>nodes[id]||=(node()),requests=[],toasts=[],state={session:{token:'a'},home:{app:{pregnancy:{}}}};let uid=0;
   const c=vm.createContext({state,el,Promise,Date,Number,String,Array,Object,JSON,Set,isFinite,navigator:{},document:{createElement:node,querySelectorAll:()=>[],querySelector:()=>null},
-    text:(n,s)=>n.textContent=s,hide:n=>n.classList.toggle('hidden',true),show:n=>n.classList.toggle('hidden',false),escapeHtml:s=>String(s).replaceAll('<','&lt;'),openOverlaySheet(){},renderHomeSummary(){},confirm:()=>true,toast:s=>toasts.push(s),uuid:()=> 'op-'+(++uid),errorMessage:e=>e.message,unwrap:r=>r,
+    text:(n,s)=>n.textContent=s,hide:n=>n.classList.toggle('hidden',true),show:n=>n.classList.toggle('hidden',false),escapeHtml:s=>String(s).replaceAll('<','&lt;'),openOverlaySheet(){},renderHomeSummary(){},renderHomeAgenda(){},confirm:()=>true,toast:s=>toasts.push(s),uuid:()=> 'op-'+(++uid),errorMessage:e=>e.message,unwrap:r=>r,
     callApi(name,args){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});requests.push({name,args,resolve,reject});return promise;}});
   vm.runInContext(source,c);c.preparationOwner();return {c,state,el,requests,toasts};
 }

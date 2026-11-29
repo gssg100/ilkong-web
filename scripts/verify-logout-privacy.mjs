@@ -121,6 +121,7 @@ function harness({ choices, photos = true, existingPending = true, failPhotoWrit
     isImeComposing() { return false; },
     cancelDraftSave() {},
     invalidateSaveAttempt() {},
+    renderHomeRecord() {},
     confirm(message) { notices.push(message); assert(confirmationIndex < choices.length, 'Unexpected confirmation'); return choices[confirmationIndex++]; },
     toast(message) { notices.push(message); },
     errorMessage(error) { return error.message; },

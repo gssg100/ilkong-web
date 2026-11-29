@@ -157,7 +157,7 @@ test('the chosen home card retains checklist counts or displays its selected des
   let selected = 'checklist';
   const state = { homeSummaryChecklist: [{ prepState:'planned',priority:'essential',timing:'before',content:'준비 항목' }, { prepState:'ready',priority:'essential',timing:'before' }, {prepState:'planned',priority:'optional',timing:'after'}] };
   const c = run(['shortcutOptions', 'renderHomeSummary'], {
-    state, el, text, shortcutPreferences: () => ({ home: selected }), hasTodayRecordForCurrentUser: () => false,
+    state, el, text, shortcutPreferences: () => ({ home: selected }), renderHomeAgenda() {}, renderHomeRecord() {},
     formatKoreanDate: date => date,
   });
   vm.runInContext(readFileSync(new URL('../src/modules/preparation.js',import.meta.url),'utf8'),c);
@@ -170,6 +170,45 @@ test('the chosen home card retains checklist counts or displays its selected des
   assert.match(nodes.summaryChecklistDesc.textContent, /체중/);
 });
 
+test('home combines dated tasks, checkups and service days and retains only applicable entries after birth', () => {
+  const c=run(['calendarDay','preparationServiceDates','homeAgendaEntries'], {Date});
+  const plan={data:{tasks:[
+    {id:'done',title:'완료',dueDate:'2026-11-29',done:true},
+    {id:'invalid',title:'미정',dueDate:'2026-02-30'},
+    {id:'late',title:'남은 일',dueDate:'2026-11-27',owner:'아빠',certainty:'confirmed'},
+    {id:'today',title:'오늘 할 일',dueDate:'2026-11-29',owner:'함께',certainty:'conditional'}
+  ],serviceStart:'2026-11-27',serviceDays:4,excludedDates:['2026-11-30'],dateCertainty:'estimated'}};
+  const pregnancy={phase:'PREGNANCY',valid:true,checkupDate:'2026-11-30'};
+  const entries=c.homeAgendaEntries(pregnancy,plan,'2026-11-29');
+  assert.deepEqual(Array.from(entries,x=>[x.kind,x.id,x.date]),[
+    ['tasks','late','2026-11-27'],['tasks','today','2026-11-29'],['checkup',undefined,'2026-11-30'],['care',undefined,'2026-12-01']
+  ]);
+  assert.equal(entries[1].detail,'함께 · 조건부');
+  assert.equal(entries[3].detail,'예상 일정');
+  assert.deepEqual(Array.from(c.homeAgendaEntries({...pregnancy,phase:'BORN'},plan,'2026-11-29'),x=>x.kind),['tasks','tasks','care']);
+});
+test('home only marks confirmed records as shared and prioritizes local drafts and queued uploads', () => {
+  const nodes={},el=id=>nodes[id]||=node();
+  const state={session:{},homeRecordPublished:'',homeFromSnapshot:true};
+  let draft=false,checkin=false;
+  const c=run(['renderHomeRecord','openHomeComposer'],{
+    state,el,text,today:()=> '2026-11-29',hasTodayRecordForCurrentUser:()=>true,
+    hasComposerContent:()=>draft,hasCheckinDraft:()=>checkin,
+    openCheckin:()=> 'checkin',openComposer:()=> 'composer'
+  });
+  c.renderHomeRecord(); assert.equal(el('homeRecordStatus').textContent,'');
+  state.homeFromSnapshot=false;
+  c.renderHomeRecord(); assert.match(el('homeRecordStatus').textContent,/상대도 볼 수 있어/);
+  draft=true;
+  c.renderHomeRecord(); assert.equal(el('quickWrite').textContent,'이어서 쓰기');
+  assert.match(el('homeRecordStatus').textContent,/아직 공유 전/);
+  state.offlineQueued=true;
+  c.renderHomeRecord(); assert.equal(el('homeRecordStatus').textContent,'');
+  state.offlineFlushBusy=true;
+  c.renderHomeRecord(); assert.equal(el('quickWrite').disabled,true);
+  state.offlineFlushBusy=false;state.offlineQueued=false;draft=false;checkin=true;
+  c.renderHomeRecord();assert.equal(el('quickWrite').textContent,'이어서 쓰기');
+});
 test('light and dark theme key text combinations meet 4.5:1 contrast', () => {
   const css = html.split('<style>')[1].split('</style>')[0];
   const themes = [css.match(/:root\s*\{([^}]+)\}/)[1], css.match(/html\[data-theme="dark"\]\{([^}]+)\}/)[1]];

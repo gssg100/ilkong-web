@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '5.0.3';
+      var VERSION = '5.1.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-11-29',
         timezone: 'Asia/Seoul',
         notes: [
+          '홈에 오늘 할 일과 다음 검진·준비 일정을 모아 해당 화면으로 바로 연결',
+          '한 줄·사진 기록을 한곳에서 시작하고 작성 중인 글은 이어서 쓰기',
+          '기기 보관·전송 대기·공유 완료를 홈에서 확인'
+        ],
+        history: [
+          {version:'5.0.3',date:'2026-11-29',notes:[
           '주간 전환 직후에도 기존 답변을 찾아 연결하고 이번 주 질문 제목은 한 번만 표시',
           '예정된 질문을 일상 대화에 가까운 말투로 다듬고 2028년 11월까지 연장',
           '해외에서 서머타임이 바뀌어도 한국시간으로 기록 날짜와 시각을 계산'
-        ],
-        history: [
+        ]},
           {version:'5.0.2',date:'2026-11-28',notes:[
           '한국시간 월요일마다 홈과 질문 탭에 같은 새 질문을 표시',
           '출산 후에도 이어지는 새 질문 52개를 추가하고 지난 답변은 질문 탭에 보관'
@@ -156,7 +161,7 @@
         imageCache:{}, imageCacheOrder:[], imageInFlight:{}, imageObserver:null, dialogReturnFocus:null, viewerReturnFocus:null,
         imagePersistentReads:{},remoteThumbFetching:{}, imagePersistentKnown:{}, imagePersistChain:Promise.resolve(), homeSnapshotPersistChain:Promise.resolve(), pendingPersistChain:Promise.resolve(), logoutBusy:false, imageCacheReady:false,
         imageLoadQueue:[], imageLoadActive:0, imageLoadSerial:0, imageFallbackTimers:{},
-        imageQueueRunning:false, imageBatchSupport:null, imageDataApiName:'', composerMode:'create', recordDateManual:false, editingPostId:'', editExistingPhotoCount:0, offlineQueued:false, offlineFlushTimer:null, pendingRestored:false, composerMutationGeneration:0, composerClosing:false,
+        imageQueueRunning:false, imageBatchSupport:null, imageDataApiName:'', composerMode:'create', recordDateManual:false, editingPostId:'', editExistingPhotoCount:0, offlineQueued:false, offlineFlushBusy:false, offlineFlushTimer:null, homeRecordPublished:'', pendingRestored:false, composerMutationGeneration:0, composerClosing:false,
         searchQuery:'', viewFilter:'ALL', monthFilter:'', rangeFrom:'', rangeTo:'', activeTab:'home', tabViews:{}, recordSegment:'ALL', catFilter:'', viewerImages:[], viewerIndex:0, viewerTouchX:0, composerBackup:null, editAttempt:null, weekGuideOpen:false, birthBusy:false, kick:null, kickTimer:null, checkupBusy:false,
         checkinMood:'', checkinCondition:'', checkinAttempt:null, checkinBusy:false, homeSummaryChecklist:[], homeSummaryChecklistAt:0, homeSummaryChecklistLoading:false, memoryMonth:'', memoryVisibleLimit:36, loadingMemoryPosts:false, heroExpanded:false, lastSyncAt:0, lastSyncError:''
       };
@@ -541,10 +546,16 @@
         restoreDraft(session.user.id);
         enterAppImmediately(session.user);
         restoreHomeSnapshot();
-        restorePendingSave(session.user.id).then(function(restored){
-          if(restored&&state.composerMode==='create'&&state.saveAttempt){ state.offlineQueued=true; renderOfflineBanner(); scheduleOfflineFlush(4000); }
-        });
+        resumeRecordOnLogin(session.user.id);
         loadHome({source:'initial',force:true});
+      }
+
+      function resumeRecordOnLogin(userId){
+        restorePendingSave(userId).then(function(restored){
+          if(restored&&state.composerMode==='create'&&state.saveAttempt&&['saving','queued'].indexOf(state.pendingSaveStatus)>=0){
+            state.offlineQueued=true; renderOfflineBanner(); scheduleOfflineFlush(4000);
+          }
+        });
       }
 
       function bind(){
@@ -554,8 +565,12 @@
         el('loginButton').addEventListener('click',login);
         el('pin').addEventListener('keydown',function(e){ if(e.key==='Enter') login(); });
         el('heroToggle').addEventListener('click',function(){ setHeroExpanded(!state.heroExpanded,true); });
-        el('quickWrite').addEventListener('click',openComposer);
-        el('openCheckin').addEventListener('click',openCheckin);
+        el('quickWrite').addEventListener('click',openHomeComposer);
+        el('openCheckin').addEventListener('click',function(){
+          hide(el('composer')); openCheckin(true);
+        });
+        el('homeAllTasks').addEventListener('click',function(){ openChecklist('tasks'); });
+        el('homeAgendaRetry').addEventListener('click',function(){ refreshHomeAgenda(true); });
         el('summaryCheckup').addEventListener('click',openCheckupNotes);
         el('summaryChecklist').addEventListener('click',openHomeShortcut);
         el('homeShortcutSelect').addEventListener('change',function(){
@@ -576,13 +591,6 @@
         el('kickUndo').addEventListener('click',kickUndo);
         el('kickReset').addEventListener('click',kickReset);
         el('saveKick').addEventListener('click',saveKickRecord);
-        el('quickPhoto').addEventListener('click',openPhotoPicker);
-        // v3.7.0: 사파리(아이폰)는 사용자가 누른 그 순간에만 파일 선택창을 허용한다.
-        // 그래서 지연 없이 즉시 열고, 작성 화면은 그 뒤에 연다.
-        el('pickerAlbum').addEventListener('click',function(){ hide(el('photoPicker')); el('photoInput').click(); openComposer(); });
-        el('pickerCamera').addEventListener('click',function(){ hide(el('photoPicker')); el('cameraInput').click(); openComposer(); });
-        el('pickerCancel').addEventListener('click',function(){ closeOverlaySheet('photoPicker'); });
-        el('photoPicker').addEventListener('click',function(e){ if(e.target===el('photoPicker')) closeOverlaySheet('photoPicker'); });
         el('closeComposer').addEventListener('click',closeComposer);
         el('composer').addEventListener('click',function(e){ if(e.target===el('composer')&&!state.saving) closeComposer(); });
         el('pickPhotos').addEventListener('click',function(){ el('photoInput').click(); });
@@ -639,9 +647,8 @@
         el('feed').addEventListener('click',function(e){
           if(e.target&&e.target.closest&&e.target.closest('#resetEmptyFilters')) resetLibraryFilters();
         });
-        el('resumePending').addEventListener('click',function(){ openComposer(); });
         el('discardPending').addEventListener('click',discardPendingSave);
-        el('offlineRetry').addEventListener('click',function(){ toast('지금 올려볼게…'); flushOfflineQueue(); });
+        el('offlineRetry').addEventListener('click',flushOfflineQueue);
         el('openTimelapse').addEventListener('click',openTimelapse);
         el('openMemories').addEventListener('click',openMemories);
         el('closeMemories').addEventListener('click',function(){ closeOverlaySheet('memories'); });
@@ -837,7 +844,7 @@
             supabaseToken=session.supabase===true?String(session.token):'';
             saveSession(session);
             restoreDraft(session.user.id);
-            restorePendingSave(session.user.id);
+            resumeRecordOnLogin(session.user.id);
             el('pin').value='';
             enterAppImmediately(session.user);
             // GAS 로그인 응답에 이미 첫 화면 데이터가 있으므로 먼저 즉시 그린다.
@@ -875,6 +882,9 @@
         text(el('settingsUser'),user.name+'으로 로그인됨');
         renderSessionInfo();
         activateTab('home');
+        renderHomeSummary(null);
+        renderHomeRecord();
+        refreshHomeAgenda();
         startAutoRefresh();
       }
 
@@ -967,18 +977,6 @@
 
       // ===== v2.9.2 검진 D-day =====
       // 히어로에 다음 검진 D-day 배너를 그린다. 지난 날짜는 서버가 이미 걸러서 보내지 않는다.
-      function renderCheckup(pregnancy){
-        var box=el('checkupBanner');
-        if(!box) return;
-        try {
-          var date=pregnancy&&pregnancy.valid!==false?String(pregnancy.checkupDate||''):'';
-          var dday=pregnancy?Number(pregnancy.checkupDday):NaN;
-          if(!date||!isFinite(dday)||dday<0){ hide(box); box.textContent=''; box.classList.remove('today'); return; }
-          if(dday===0){ box.textContent='오늘 검진이에요 🏥 잘 다녀와요!'; box.classList.add('today'); }
-          else { box.textContent='🏥 다음 검진 D-'+dday+' · '+date; box.classList.remove('today'); }
-          show(box);
-        } catch(checkupError){ hide(box); }
-      }
 
       // 임신 주차별 표준 검진 간격: 28주까지 4주, 36주까지 2주, 이후 매주.
       // 다음 검진일을 매번 손으로 계산하지 않도록 날짜를 제안한다.
@@ -1054,7 +1052,7 @@
         return callApi('apiSetCheckupV291',[token,checkupDate||''],20000).then(unwrap).then(function(){
           if(!state.session||state.session.token!==token)return false;
           var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy;
-          if(pregnancy){pregnancy.checkupDate=checkupDate||'';pregnancy.checkupDday=checkupDate?calendarDay(checkupDate)-calendarDay(today()):null;renderCheckup(pregnancy);renderHomeSummary(pregnancy);}
+          if(pregnancy){pregnancy.checkupDate=checkupDate||'';pregnancy.checkupDday=checkupDate?calendarDay(checkupDate)-calendarDay(today()):null;renderHomeSummary(pregnancy);}
           renderCheckupSettings();toast(checkupDate?'검진일을 저장했어 🏥':'검진일을 지웠어.');
           return refreshHome({source:'checkup',silent:true,force:true}).then(function(){return true;},function(){return true;});
         }).catch(function(error){if(state.session&&state.session.token===token)toast(errorMessage(error));return false;}).then(function(saved){
@@ -1585,7 +1583,6 @@
         }
         renderWeekGuide(pregnancy);
         renderMilestone(pregnancy);
-        renderCheckup(pregnancy);
         renderKickButton(pregnancy);
         renderWeeklyPrompt();
         renderDailyTip(pregnancy);
@@ -1593,7 +1590,7 @@
         renderTripBanner();
         renderTripSegment();
         renderHomeSummary(pregnancy);
-        if(!options.dateOnly) refreshHomeSummaryChecklist();
+        if(!options.dateOnly){ refreshHomeSummaryChecklist(); refreshHomeAgenda(); }
         if(state.activeTab==='question') renderQuestionHead();
         if(!options.fromSnapshot&&!options.dateOnly) persistHomeSnapshot(home);
         setTimeout(pushWidgetState,50);
@@ -1709,20 +1706,8 @@
 
       function renderHomeSummary(pregnancy){
         if(!el('homeSummary')) return;
-        var wroteToday=hasTodayRecordForCurrentUser();
-        text(el('summaryCheckinTitle'),wroteToday?'오늘 기록 완료':'오늘 한 줄');
-        text(el('summaryCheckinDesc'),wroteToday?'오늘 마음을 남겼어':'가볍게 마음을 남겨봐');
-
-        var checkupDate=pregnancy&&pregnancy.valid!==false?String(pregnancy.checkupDate||''):'';
-        var checkupDday=pregnancy?Number(pregnancy.checkupDday):NaN;
-        if(checkupDate&&isFinite(checkupDday)&&checkupDday>=0){
-          text(el('summaryCheckupTitle'),checkupDday===0?'오늘 검진':'검진 D-'+checkupDday);
-          text(el('summaryCheckupDesc'),formatKoreanDate(checkupDate)+' · 질문 준비');
-        }else{
-          text(el('summaryCheckupTitle'),'다음 검진');
-          text(el('summaryCheckupDesc'),'일정을 정해두면 알려줄게');
-        }
-
+        renderHomeAgenda(pregnancy);
+        renderHomeRecord();
         var shortcut=shortcutPreferences().home;
         var item=shortcutOptions().filter(function(option){ return option.key===shortcut; })[0];
         text(el('summaryShortcutIcon'),item.icon);
@@ -1733,7 +1718,7 @@
         }
         var items=Array.isArray(state.homeSummaryChecklist)?state.homeSummaryChecklist:[];
         if(state.homeSummaryChecklistLoading&&!items.length){text(el('summaryChecklistTitle'),'출산 준비');text(el('summaryChecklistDesc'),'준비물 확인 중…');}
-        else renderPreparationHomeSummary(items);
+        else renderPreparationHomeSummary(items,pregnancy&&pregnancy.phase==='BORN');
       }
 
       function refreshHomeSummaryChecklist(force){
@@ -2108,7 +2093,7 @@
       }
 
       function overlayOpen(){
-        return !el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('memories').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('photoPicker').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
+        return !el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('memories').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
       }
 
       function shouldPauseAutoRefresh(){
@@ -3174,6 +3159,7 @@
       }
 
       // @include modules/preparation.js
+      // @include modules/home.js
 
       // --- 사진 추억함 ---
       function memoryItems(){
@@ -3362,12 +3348,14 @@
       function renderOfflineBanner(){
         var box=el('offlineBanner');
         if(!box) return;
-        if(!state.offlineQueued){ hide(box); return; }
-        var offline=(typeof navigator!=='undefined'&&navigator&&navigator.onLine===false);
-        text(el('offlineText'),offline
-          ? '지금은 인터넷이 없어서 기록을 이 기기에 보관 중이야. 연결되면 자동으로 올릴게 ✈️'
-          : '아직 못 올린 기록이 있어. 연결이 돌아왔으니 곧 자동으로 올라가.');
-        show(box);
+        box.classList.toggle('hidden',!state.offlineQueued);
+        if(state.offlineQueued){
+          hide(el('recoveryBanner'));
+          var online=navigator.onLine!==false;
+          text(el('offlineText'),state.saving?'보내는 중…':online?'아직 공유 전 · 전송을 기다리고 있어.':'연결 끊김 · 이 기기에 보관 중');
+          el('offlineRetry').disabled=!online||state.saving||state.offlineFlushBusy;
+        }
+        renderHomeRecord();
       }
       function scheduleOfflineFlush(delay){
         if(state.offlineFlushTimer) clearTimeout(state.offlineFlushTimer);
@@ -3377,20 +3365,27 @@
         },typeof delay==='number'?delay:8000);
       }
       function flushOfflineQueue(){
-        if(!state.offlineQueued||!state.session||state.saving) return Promise.resolve(false);
-        if(typeof navigator!=='undefined'&&navigator&&navigator.onLine===false){ scheduleOfflineFlush(20000); return Promise.resolve(false); }
+        if(!state.offlineQueued||!state.session||state.saving||state.offlineFlushBusy||state.logoutBusy) return Promise.resolve(false);
+        if(navigator.onLine===false){ scheduleOfflineFlush(20000); return Promise.resolve(false); }
         if(!el('composer').classList.contains('hidden')) return Promise.resolve(false);
-        var userId=currentUserId();
-        if(!userId) return Promise.resolve(false);
-        return restorePendingSave(userId).then(function(restored){
-          if(!restored){ state.offlineQueued=false; renderOfflineBanner(); return false; }
-          if(!state.images.length&&!String(el('postBody').value||'').trim()&&!String(el('postTitle').value||'').trim()){
-            state.offlineQueued=false; renderOfflineBanner(); return false;
-          }
-          if(state.composerMode==='edit'){state.offlineQueued=false;renderOfflineBanner();return false;}
-          savePost();
-          return true;
-        }).catch(function(){ scheduleOfflineFlush(30000); return false; });
+        var token=state.session.token;
+        state.offlineFlushBusy=true;
+        renderOfflineBanner();
+        return restorePendingSave(currentUserId()).then(function(restored){
+          if(!state.session||state.session.token!==token||!state.offlineQueued) return false;
+          if(!el('composer').classList.contains('hidden')) return false;
+          if(!restored){ scheduleOfflineFlush(30000); return false; }
+          if(state.composerMode==='edit'){ state.offlineQueued=false; return false; }
+          return Promise.resolve(savePost()).then(function(saved){
+            if(saved===undefined&&state.offlineQueued){
+              state.offlineQueued=false; show(el('recoveryBanner'));
+              text(el('recoveryText'),'기기에 보관 중 · 이어서 쓰기에서 사진과 내용을 확인해 줘.');
+            }
+            return !!saved;
+          });
+        }).finally(function(){
+          if(state.session&&state.session.token===token){state.offlineFlushBusy=false;renderOfflineBanner();}
+        });
       }
       // v3.9.0: 외부 주소(PWA)로 열렸을 때만 오프라인 실행 준비를 한다.
       function setupPwa(){
@@ -3415,7 +3410,7 @@
 
       function bindOfflineWatchers(){
         try{
-          window.addEventListener('online',function(){ renderOfflineBanner(); scheduleOfflineFlush(1200); });
+          window.addEventListener('online',function(){ renderOfflineBanner(); scheduleOfflineFlush(1200); refreshHomeAgenda(true); });
           window.addEventListener('offline',renderOfflineBanner);
           document.addEventListener('visibilitychange',function(){ if(!document.hidden&&state.offlineQueued) scheduleOfflineFlush(1500); });
         }catch(watcherError){}
@@ -3704,11 +3699,6 @@
         .then(function(){ exportBusy=false; el('exportData').disabled=false; });
       }
 
-      function openPhotoPicker(){
-        state.dialogReturnFocus=document.activeElement;
-        show(el('photoPicker'));
-        focusFirstInDialog(el('photoPicker'));
-      }
       function focusFirstInDialog(node){
         if(!node) return;
         setTimeout(function(){
@@ -3718,7 +3708,7 @@
         },0);
       }
       function openOverlaySheet(id,returnTo){
-        state.dialogReturnFocus=document.activeElement;
+        if(returnTo!=='composer') state.dialogReturnFocus=document.activeElement;
         if(returnTo) state.sheetReturn[id]=returnTo; else delete state.sheetReturn[id];
         var sheet=el(id);
         show(sheet);
@@ -3747,18 +3737,18 @@
         if(!el('laborTimer').classList.contains('hidden')){ closeLaborTimer(); return true; }
         if(!el('healthSheet').classList.contains('hidden')){ closeOverlaySheet('healthSheet'); return true; }
         if(!el('birthPlanSheet').classList.contains('hidden')){ closeOverlaySheet('birthPlanSheet'); return true; }
-        var sheets=['checkin','photoPicker','moreSheet','guidebook','checklist','memories','capsule','checkupNotes','bookMaker','tripSheet'];
+        var sheets=['checkin','moreSheet','guidebook','checklist','memories','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<sheets.length;i++){
           var id=sheets[i], node=el(id);
           if(!node||node.classList.contains('hidden')) continue;
           if(id==='checkin'){ if(state.checkinBusy) return false; persistCheckinDraft(); }
-          if(id==='photoPicker'){ hide(node); restoreDialogFocus(); } else closeOverlaySheet(id);
+          closeOverlaySheet(id);
           return true;
         }
         return false;
       }
       function topOpenDialog(){
-        var ids=['photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','photoPicker','moreSheet','guidebook','checklist','memories','capsule','checkupNotes','bookMaker','tripSheet'];
+        var ids=['photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','memories','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<ids.length;i++){
           var node=el(ids[i]);
           if(node&&!node.classList.contains('hidden')) return node;
@@ -4015,7 +4005,7 @@
       }
 
       function openComposer(){
-        if(state.saving) return;
+        if(state.saving||state.offlineFlushBusy) return;
         syncComposerDate();
         configureComposerMode();
         state.dialogReturnFocus=document.activeElement;
@@ -4080,6 +4070,7 @@
         text(el('composerTitle'),editing?'기록 수정':'기록 남기기'); text(el('savePost'),editing?'수정 저장':'저장');
         if(editing){show(el('editNote'));text(el('editNote'),'기존 사진은 삭제하거나 순서를 바꿀 수 있어. 저장을 마칠 때 변경 사항을 확정해.');}
         else hide(el('editNote'));
+        el('openCheckin').classList.toggle('hidden',editing);
         show(el('photoField')); el('advancedFields').open=editing; renderExistingPreviews();applyComposerDraftLock();
       }
       function renderExistingPreviews(){
@@ -4111,15 +4102,15 @@
           if(draftStored===false&&(String(el('postTitle').value||'').trim()||String(el('postBody').value||'').trim()||state.selectedMood)){
             if(!confirm('작성 내용을 기기에 보관하지 못했어. 그래도 닫을까? 닫으면 지금 내용이 사라질 수 있어.')) return;
           }
-          hide(el('composer')); restoreDialogFocus();
+          hide(el('composer')); restoreDialogFocus(); renderHomeRecord();
           return;
         }
         state.composerClosing=true;
         setSaving(true,'사진과 작성 상태를 기기에 보관하는 중…',0);
-        persistPendingSave().then(function(stored){
+        persistPendingSave(state.pendingSaveStatus||'draft').then(function(stored){
           if(stored){
             state.pendingRestored=true;
-            text(el('recoveryText'),state.images.length+'장 사진과 작성 내용을 기기에 보관했어. 이어쓰기를 누르면 그대로 열려.');
+            text(el('recoveryText'),state.images.length?'사진 '+state.images.length+'장 포함 · 이 기기에 보관 중':'작성 내용을 이 기기에 보관 중');
             show(el('recoveryBanner'));
             hide(el('composer')); restoreDialogFocus();
             return;
@@ -4288,19 +4279,36 @@
             state.saveAttempt.postId=String(result.postId);return requirePendingSave('saving').then(function(){return uploadImagesSequential(result.postId,0,operation.images);}).then(function(){return callApi('apiFinishPostV221',[state.session.token,result.postId],22000).then(unwrap);});
           }).then(function(){state.offlineQueued=false;renderOfflineBanner();return clearPendingSave();}).then(function(){toast('기록을 저장했어 🌿');clearComposer();hide(el('composer'));});
         }
-        work.then(function(){restoreDialogFocus();return loadHome({source:editing?'edit':'save',force:true}).catch(function(){toast('저장은 완료됐어. 최신 기록을 다시 불러와 줘.');});})
+        return work.then(function(){
+          state.homeRecordPublished=today();restoreDialogFocus();return true;
+        })
           .catch(function(error){
-            return persistPendingSave('failed').then(function(stored){
+            var queued=!editing&&looksOffline(error);
+            state.pendingSaveStatus=queued?'queued':'failed';
+            return persistPendingSave(state.pendingSaveStatus).then(function(stored){
               if(editing){
                 var uploaded=operation.images.filter(function(item){return String(item.uploadedPostId||'')===String(operation.postId);}).length;
                 var partial=(state.editAttempt&&state.editAttempt.bodySaved?'글 저장 완료 · ':'')+(uploaded?'사진 '+uploaded+' / '+operation.images.length+'장 전송 완료. ':'');
                 toast(partial+(stored?'같은 저장 버튼으로 이어서 시도해 줘: ':'기기 보관에 실패했어. 화면을 닫지 말고 다시 시도해 줘: ')+errorMessage(error));return;
               }
-              if(stored&&looksOffline(error)){
+              if(stored&&queued){
                 state.offlineQueued=true;hide(el('composer'));restoreDialogFocus();renderOfflineBanner();toast('연결이 불안해서 기기에 보관했어. 연결되면 자동으로 올릴게 ✈️');scheduleOfflineFlush(15000);
-              }else toast((stored?'저장을 끝내지 못했어. 같은 저장 버튼으로 이어서 시도해: ':'기기 보관에 실패했어. 화면을 닫지 말고 다시 시도해: ')+errorMessage(error));
-            });
-          }).then(function(){state.saving=false;state.activeSaveOperation=null;setSaving(false,'',0);});
+              }else{
+                if(state.offlineQueued){
+                  state.offlineQueued=false;
+                  state.pendingRestored=stored;
+                  text(el('recoveryText'),'전송하지 못했어. 이어서 쓰기에서 다시 저장해 줘.');
+                  show(el('recoveryBanner'));
+                }
+                toast((stored?'저장을 끝내지 못했어. 같은 저장 버튼으로 이어서 시도해: ':'기기 보관에 실패했어. 화면을 닫지 말고 다시 시도해: ')+errorMessage(error));
+              }
+            }).then(function(){return false;});
+          }).finally(function(){
+            state.saving=false;state.activeSaveOperation=null;setSaving(false,'',0);
+          }).then(function(published){
+            if(published) loadHome({source:editing?'edit':'save',force:true}).catch(function(){toast('저장은 완료됐어. 최신 기록을 다시 불러와 줘.');});
+            return published;
+          });
       }
 
       function requirePendingSave(status){
@@ -4344,6 +4352,7 @@
         if(busy){for(var j=0;j<controls.length;j++){controls[j].disabled=true;controls[j].setAttribute('aria-disabled','true');}}
         else { (state.composerControlState||[]).forEach(function(item){item.node.disabled=item.disabled;item.node.removeAttribute('aria-disabled');});state.composerControlState=null; }
         el('savePost').disabled=busy;text(el('savePost'),busy?'저장 중…':(state.composerMode==='edit'?'수정 저장':'저장'));
+        renderOfflineBanner();
         if(busy){show(el('saveProgress'));text(el('saveMessage'),message);el('progressBar').style.width=percent+'%';el('saveProgressBar').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,Number(percent)||0))));}
         else {hide(el('saveProgress'));applyComposerDraftLock();}
       }
@@ -4379,6 +4388,7 @@
         var safeAttempt=attempt&&validClientRequestId(attempt.requestId)?{requestId:attempt.requestId,postId:String(attempt.postId||''),signature:String(attempt.signature||'')} : null;
         var draft={note:String(el('checkinNote').value||'').slice(0,1000),mood:String(state.checkinMood||''),condition:String(state.checkinCondition||''),attempt:safeAttempt};
         storageSet(checkinDraftKey(userId),JSON.stringify(draft));
+        renderHomeRecord();
       }
       function restoreCheckinDraft(){
         state.checkinMood=''; state.checkinCondition=''; state.checkinAttempt=null;
@@ -4396,12 +4406,12 @@
         el('checkinNote').value=note;
         renderCheckinChoices();
       }
-      function openCheckin(){
+      function openCheckin(fromComposer){
         restoreCheckinDraft();
         text(el('checkinStatus'),'');
         text(el('saveCheckin'),'남기기');
         el('saveCheckin').disabled=false;
-        openOverlaySheet('checkin');
+        openOverlaySheet('checkin',fromComposer===true?'composer':null);
       }
       function prepareCheckinAttempt(signature){
         var reusable=state.checkinAttempt&&state.checkinAttempt.signature===signature&&validClientRequestId(state.checkinAttempt.requestId);
@@ -4435,7 +4445,8 @@
         }).then(unwrap).then(function(){
           storageRemove(checkinDraftKey(currentUserId()));
           state.checkinAttempt=null; state.checkinMood=''; state.checkinCondition='';
-          hide(el('checkin')); restoreDialogFocus();
+          state.homeRecordPublished=today();
+          closeOverlaySheet('checkin'); renderHomeRecord();
           toast('오늘 한 줄을 남겼어 ☀️');
           loadHome({source:'checkin',force:true}).catch(function(){});
         }).catch(function(error){
@@ -4510,6 +4521,7 @@
         };
         var stored=storageSet(draftKey(userId),JSON.stringify(draft));
         if(state.images.length||state.saveAttempt) persistPendingSave();
+        renderHomeRecord();
         return stored;
       }
 
@@ -4571,6 +4583,7 @@
           if(!data||String(data.userId||'').toUpperCase()!==expectedUser){ hide(el('recoveryBanner')); return false; }
           state.images=Array.isArray(data.images)?data.images:[];
           state.saveAttempt=data.saveAttempt||null;
+          state.pendingSaveStatus=data.status||'';
           state.composerMode=data.mode==='edit'?'edit':'create'; state.editingPostId=state.composerMode==='edit'?String(data.editingPostId||''):'';state.editAttempt=data.editAttempt||null;state.editExistingImages=Array.isArray(data.editExistingImages)?data.editExistingImages:[];state.editExpectedImageIds=Array.isArray(data.editExpectedImageIds)?data.editExpectedImageIds:state.editExistingImages.map(function(photo){return photo.id;});state.editExistingPhotoCount=state.editExistingImages.length;state.composerBackup=data.composerBackup||null;configureComposerMode();
           el('postTitle').value=data.title||'';
           el('postBody').value=data.body||'';
@@ -4578,19 +4591,20 @@
           el('category').value=data.category||'일상';
           state.selectedMood=data.mood||'';
           renderMoodChoices(); renderPreviews(); state.pendingRestored=true;
-          text(el('recoveryText'),state.images.length+'장 사진과 작성 내용을 보관 중이야. 이어쓰기를 누르면 그대로 열려.');
-          show(el('recoveryBanner'));
+          text(el('recoveryText'),state.pendingSaveStatus==='failed'?'저장을 마치지 못했어. 이어서 쓰기에서 다시 저장해 줘.':state.images.length?'사진 '+state.images.length+'장 포함 · 이 기기에 보관 중':'작성 내용을 이 기기에 보관 중');
+          if(!state.offlineQueued) show(el('recoveryBanner'));
+          renderHomeRecord();
           return true;
         }).catch(function(){return false;});
       }
       function clearPendingSave(){
-        var userId=currentUserId(); hide(el('recoveryBanner')); state.pendingRestored=false;
+        var userId=currentUserId(); hide(el('recoveryBanner')); state.pendingRestored=false; state.pendingSaveStatus='';
         if(!userId) return Promise.resolve();
         var key=pendingSaveKey(userId);
         state.pendingPersistChain=state.pendingPersistChain.catch(function(){}).then(function(){ return idbRemove(key); });
         return state.pendingPersistChain.catch(function(){});
       }
-      function discardPendingSave(){ if(!confirm('보관 중인 미완성 기록을 버릴까?')) return; var userId=currentUserId(); if(userId) storageRemove(draftKey(userId)); clearPendingSave().then(function(){ if(state.composerMode==='edit') restoreCreateComposer();else resetComposerView(); return persistPendingSave(); }).then(function(){toast('미완성 기록을 정리했어.');}); }
+      function discardPendingSave(){ if(state.saving||state.offlineFlushBusy||!confirm('보관 중인 미완성 기록을 버릴까?')) return; state.offlineQueued=false; var userId=currentUserId(); if(userId) storageRemove(draftKey(userId)); clearPendingSave().then(function(){ if(state.composerMode==='edit') restoreCreateComposer();else resetComposerView(); return persistPendingSave(); }).then(function(){renderOfflineBanner();toast('미완성 기록을 정리했어.');}); }
 
       function invalidateSaveAttempt(){ if(!state.saving&&!composerDraftLocked()) state.saveAttempt=null; }
 
@@ -4621,7 +4635,7 @@
         el('recordDate').value=today();
         state.images=[];
         state.selectedMood='';
-        state.saveAttempt=null;
+        state.saveAttempt=null; state.pendingSaveStatus='';
         state.editExistingImages=[];state.editExpectedImageIds=[];state.editAttempt=null;state.editingPostId='';state.composerMode='create';state.composerBackup=null;configureComposerMode();
         renderMoodChoices();
         renderPreviews();

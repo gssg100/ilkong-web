@@ -1,0 +1,105 @@
+      function homeAgendaEntries(pregnancy,plan,todayKey){
+        var now=calendarDay(todayKey), data=plan&&plan.data||{};
+        var entries=(data.tasks||[]).filter(function(task){
+          return !task.done&&isFinite(calendarDay(task.dueDate));
+        }).map(function(task){
+          return {kind:'tasks',id:task.id,title:task.title,date:task.dueDate,detail:[task.owner,
+            task.certainty==='confirmed'?'':task.certainty==='conditional'?'조건부':'확인 필요'].filter(Boolean).join(' · ')};
+        });
+        var checkup=pregnancy&&pregnancy.valid!==false&&pregnancy.phase!=='BORN'&&pregnancy.checkupDate;
+        if(calendarDay(checkup)>=now) entries.push({kind:'checkup',title:'검진',date:checkup,detail:''});
+        if(data.serviceStart&&data.bookingStatus!=='finished'){
+          var service=preparationServiceDates(data.serviceStart,data.serviceDays,data.excludedDates).find(function(date){return date>=todayKey;});
+          if(service) entries.push({kind:'care',title:'산후도우미',date:service,detail:data.dateCertainty==='confirmed'?'확정 일정':'예상 일정'});
+        }
+        return entries.sort(function(a,b){ return a.date.localeCompare(b.date); });
+      }
+
+      function renderHomeAgenda(pregnancy){
+        var root=el('homeAgenda'); if(!root) return;
+        var context=state.session&&preparationState.owner===state.session.token?preparationState:null;
+        var plan=context&&context.plan, error=!!(context&&context.planError), loaded=!!(context&&context.planAt);
+        var date=today(), entries=homeAgendaEntries(pregnancy,plan,date);
+        var todayEntries=entries.filter(function(entry){ return entry.date===date; });
+        var overdue=entries.filter(function(entry){ return entry.date<date; });
+        var upcoming=entries.filter(function(entry){ return entry.date>date; });
+        var groups=[
+          {title:'오늘',entries:todayEntries.slice(0,3)},
+          {title:'날짜가 지난 할 일',entries:overdue.slice(-2).reverse()},
+          {title:'다음 일정',entries:upcoming.slice(0,2)}
+        ];
+        var signature=JSON.stringify(groups);
+        if(root.dataset.agenda!==signature){
+          root.dataset.agenda=signature;
+          root.textContent='';
+          groups.forEach(function(group){
+            if(!group.entries.length) return;
+            var section=document.createElement('section'); section.className='home-agenda-group';
+            var title=document.createElement('h3'); title.textContent=group.title; section.appendChild(title);
+            group.entries.forEach(function(entry){
+              var button=document.createElement('button'); button.type='button'; button.className='home-agenda-row';
+              var name=document.createElement('strong'); name.textContent=entry.title;
+              var detail=document.createElement('small'); detail.textContent=[formatKoreanDate(entry.date),entry.detail].filter(Boolean).join(' · ');
+              var arrow=document.createElement('span'); arrow.textContent='›'; arrow.setAttribute('aria-hidden','true');
+              button.append(name,detail,arrow);
+              button.addEventListener('click',function(){
+                if(entry.kind==='checkup') openCheckupNotes();
+                else openChecklist(entry.kind,entry.id);
+              });
+              section.appendChild(button);
+            });
+            root.appendChild(section);
+          });
+        }
+        var status=error?(loaded?'마지막으로 확인한 일정이야. 최신 일정을 확인하지 못했어.':'일정·할 일을 불러오지 못했어.')
+          :!loaded?'일정·할 일을 확인하는 중…':!entries.length?'날짜가 잡힌 할 일이나 일정이 없어.'
+          :todayEntries.length===0?'오늘로 잡힌 일정은 없어.':'';
+        text(el('homeAgendaStatus'),status);
+        el('homeAgendaStatus').classList.toggle('hidden',!status);
+        el('homeAgendaRetry').classList.toggle('hidden',!error);
+        var showCheckup=!!(pregnancy&&pregnancy.valid!==false&&pregnancy.phase!=='BORN'&&!pregnancy.checkupDate);
+        el('summaryCheckup').classList.toggle('hidden',!showCheckup);
+      }
+
+      function refreshHomeAgenda(force){
+        if(!state.session||state.logoutBusy) return;
+        preparationOwner();
+        if(preparationState.planLoading||preparationState.saving) return;
+        var now=Date.now();
+        if(force!==true&&preparationState.planRevision===state.revision&&now-preparationState.planRequestedAt<90000) return;
+        return loadPreparationPlan();
+      }
+
+      function hasComposerContent(){
+        return state.composerMode==='edit'||state.images.length>0||!!(state.saveAttempt||state.selectedMood||
+          el('postTitle').value.trim()||el('postBody').value.trim()||el('category').value!=='일상');
+      }
+
+      function hasCheckinDraft(){
+        if(!state.session) return false;
+        try{
+          var draft=JSON.parse(storageGet(checkinDraftKey(currentUserId()))||'null');
+          return !!(draft&&(draft.note||draft.mood||draft.condition||draft.attempt));
+        }catch(error){return false;}
+      }
+
+      function openHomeComposer(){
+        if(state.saving||state.offlineFlushBusy) return;
+        if(!hasComposerContent()&&hasCheckinDraft()) openCheckin();
+        else openComposer();
+      }
+
+      function renderHomeRecord(){
+        var button=el('quickWrite'), status=el('homeRecordStatus');
+        if(!button||!status) return;
+        var queued=!!state.offlineQueued, draft=!!(state.session&&hasComposerContent()), checkin=hasCheckinDraft();
+        var busy=!!(state.saving||state.offlineFlushBusy);
+        text(button,state.saving?'저장 중…':draft||checkin?'이어서 쓰기':'기록 남기기');
+        button.disabled=busy;
+        var message=state.saving?'기록을 저장하는 중이야.'
+          :queued||state.pendingRestored?''
+          :draft||checkin?'작성 중 · 아직 공유 전'
+          :state.session&&(state.homeRecordPublished===today()||(!state.homeFromSnapshot&&hasTodayRecordForCurrentUser()))?'저장 완료 · 상대도 볼 수 있어':'';
+        text(status,message);
+        status.classList.toggle('hidden',!message);
+      }

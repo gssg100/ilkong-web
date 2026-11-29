@@ -10,7 +10,7 @@ const host='https://areyvrdvnaccebqbigyy.supabase.co';
 function signed(exp=Math.floor(Date.now()/1000)+3600,origin=host){return origin+'/storage/v1/object/sign/ilkong-media/post/photo.jpg?token=e.'+Buffer.from(JSON.stringify({exp})).toString('base64url')+'.s';}
 function source(name){const line=html.match(new RegExp('^      function '+name+'\\([^\\n]*','m'));assert.ok(line,'missing '+name);if(line[0].trimEnd().endsWith('}'))return line[0];const found=html.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'));assert.ok(found,'missing body '+name);return found[0];}
 function execute(names,dependencies={}){
-  const context=vm.createContext({Promise,JSON,Date,URL,atob,Blob,File,setTimeout,clearTimeout,console,...dependencies});
+  const context=vm.createContext({Promise,JSON,Date,URL,atob,Blob,File,setTimeout,clearTimeout,console,renderHomeRecord(){},renderOfflineBanner(){},...dependencies});
   for(const name of ['syncComposerDate','restoreComposerDate',...names])vm.runInContext(source(name),context);
   return context;
 }
