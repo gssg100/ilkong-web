@@ -69,8 +69,9 @@ test('the same unique question lasts through Sunday in Korea and advances on Mon
   const c=run(['calendarDay','toKst','pad2','kstDateString','today','weeklyQuestion'],{Date:Clock,KST_OFFSET_MIN:540});
   vm.runInContext(html.match(/^      var WEEKLY_QUESTIONS_START=[^]*?^      \];/m)[0],c);
   const questions=Array.from(c.WEEKLY_QUESTIONS);
-  assert.equal(questions.length,52);
-  assert.equal(new Set(questions.map(q=>q.trim().replace(/\s+/g,' ').toLowerCase())).size,52);
+  assert.equal(questions.length,104);
+  assert.equal(questions[0],'일콩이와 함께 만들고 싶은 우리 집만의 작은 전통은?');
+  assert.equal(new Set(questions.map(q=>q.trim().replace(/\s+/g,' ').toLowerCase())).size,questions.length);
   assert.equal(c.today(),'2026-11-29');
   assert.equal(c.weeklyQuestion(),questions[0]);
   now++;
@@ -131,6 +132,51 @@ test('a request from the prior week cannot become current and the history still 
   assert.equal(oldCache.weekly,null);
   assert.equal(f.state.pagedFeeds.question.groups[0].questionKey,'past');
   assert.equal(f.state.pagedFeeds.question.weekly,null);
+});
+test('loading more after midnight restarts at page one and explicitly checks the new question',async()=>{
+  const f=fixture('question');
+  const saturday=f.c.fetchPagedFeed('question',false);
+  f.requests[0].resolve({groups:[{questionKey:'past'}],nextOffset:10,hasMore:true,revision:'r1'});
+  f.requests[1].resolve({groups:[],revision:'r1'});
+  await saturday;
+
+  f.setQuestion('월요일 질문?');
+  const monday=f.c.fetchPagedFeed('question',true);
+  assert.equal(f.requests[2].args.offset,0);
+  assert.equal(f.requests[3].args.questionKey,'월요일 질문?');
+  const group={questionKey:'월요일 질문?',authors:[{authorId:'JISU',post:{id:'existing-answer'}}]};
+  f.requests[2].resolve({groups:[group],nextOffset:10,hasMore:true,revision:'r2'});
+  f.requests[3].resolve({groups:[group],revision:'r2'});
+  assert.equal(await monday,true);
+  assert.equal(f.state.pagedFeeds.question.weekly.authors[0].post.id,'existing-answer');
+});
+test('the current answer section is rendered once even when the history page also contains it',()=>{
+  const current={questionKey:'current?',questionText:'current?',authors:[]};
+  const previous={questionKey:'previous?',questionText:'previous?',authors:[]};
+  const cache={signature:'current',groups:[current,previous],weekly:current};
+  const feed={children:[],appendChild(node){this.children.push(node);}};
+  const c=run(['renderPagedFeed'],{
+    state:{activeTab:'question'},pagedCache:()=>cache,pagedSignature:()=>'current',
+    el:id=>id==='feed'?feed:{},hide(){},captureLoadedImageSources(){},text(){},renderQuestionHead(){},renderLoadMore(){},
+    weeklyQuestion:()=>current.questionText,questionKey:q=>q,questionGroupCard:(group,store,isWeekly)=>({group,isWeekly})
+  });
+  assert.equal(c.renderPagedFeed(),true);
+  assert.deepEqual(feed.children.map(card=>[card.group.questionKey,card.isWeekly]),[['current?',true],['previous?',false]]);
+});
+test('an answer added since the question view loaded opens the existing edit instead of a new draft',async()=>{
+  const pending=deferred(), calls=[];
+  const state={session:{token:'a'},questionAnswerBusy:false};
+  const existing={id:'newly-saved'};
+  const c=run(['openWeeklyAnswer'],{
+    state,questionKey:q=>q,pagedRequest(op,args){calls.push([op,args.questionKey]);return pending.promise;},
+    answerFor:(group,user)=>group.authors.find(answer=>answer.authorId===user),currentUserId:()=>'JISU',
+    findPost:()=>null,openEditComposer:post=>calls.push(post.id)
+  });
+  const opened=c.openWeeklyAnswer('같은 질문?');
+  pending.resolve({groups:[{authors:[{authorId:'JISU',post:existing}]}]});
+  await opened;
+  assert.deepEqual(calls,[['question_groups','같은 질문?'],'newly-saved']);
+  assert.equal(state.questionAnswerBusy,false);
 });
 test('new question answers preserve an existing draft and completed answers open the existing edit flow',()=>{
   const state={session:{token:'a'},images:[],composerMode:'create'}, nodes={postBody:{value:'작성 중'},postTitle:{value:''}};

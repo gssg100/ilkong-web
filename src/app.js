@@ -4,16 +4,21 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '5.0.2';
+      var VERSION = '5.0.3';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-11-28',
+        date: '2026-11-29',
         timezone: 'Asia/Seoul',
         notes: [
-          '한국시간 월요일마다 홈과 질문 탭에 같은 새 질문을 표시',
-          '출산 후에도 이어지는 새 질문 52개를 추가하고 지난 답변은 질문 탭에 보관'
+          '주간 전환 직후에도 기존 답변을 찾아 연결하고 이번 주 질문 제목은 한 번만 표시',
+          '예정된 질문을 일상 대화에 가까운 말투로 다듬고 2028년 11월까지 연장',
+          '해외에서 서머타임이 바뀌어도 한국시간으로 기록 날짜와 시각을 계산'
         ],
         history: [
+          {version:'5.0.2',date:'2026-11-28',notes:[
+          '한국시간 월요일마다 홈과 질문 탭에 같은 새 질문을 표시',
+          '출산 후에도 이어지는 새 질문 52개를 추가하고 지난 답변은 질문 탭에 보관'
+        ]},
           {version:'5.0.1',date:'2026-11-23',notes:[
           '앱을 다시 열거나 자정을 지나 저장해도 새 기록은 한국시간 오늘 날짜로 저장',
           '직접 고른 날짜는 초안을 이어 쓸 때도 유지'
@@ -1749,11 +1754,7 @@
       }
 
       function daysSince(value){
-        var date=new Date(String(value||'').slice(0,10)+'T00:00:00');
-        if(isNaN(date.getTime())) return NaN;
-        var now=kstNow();
-        var todayDate=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-        return Math.max(0,Math.floor((todayDate.getTime()-date.getTime())/86400000));
+        return Math.max(0,calendarDay(today())-calendarDay(String(value||'').slice(0,10)));
       }
 
       function formatKoreanDate(value){
@@ -1885,19 +1886,19 @@
       }
 
       function feedGroupLabel(recordDate){
-        var d=new Date(String(recordDate||'')+'T00:00:00');
-        if(isNaN(d.getTime())) return '';
-        var now=kstNow(); var t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-        var diff=Math.round((t0.getTime()-d.getTime())/86400000);
+        var day=calendarDay(recordDate);
+        if(!isFinite(day)) return '';
+        var diff=calendarDay(today())-day;
         if(diff===0) return '오늘';
         if(diff===1) return '어제';
         if(diff>=2&&diff<=6) return '이번 주';
-        return d.getFullYear()+'년 '+(d.getMonth()+1)+'월';
+        var date=new Date(day*86400000);
+        return date.getUTCFullYear()+'년 '+(date.getUTCMonth()+1)+'월';
       }
       function emptyStateHtml(){
         var m;
         if(state.activeTab==='records'&&state.searchQuery) m={e:'🔍',t:'검색 결과가 없어',s:'다른 단어로 다시 찾아볼까?'};
-        else if(state.activeTab==='question') m={e:'💬',t:'아직 답한 질문이 없어',s:'위 "이 질문에 답하기"로 첫 답을 남겨봐'};
+        else if(state.activeTab==='question') m={e:'💬',t:'아직 답한 질문이 없어',s:'답변을 남기면 이곳에 모여.'};
         else if(state.viewFilter==='FAVORITE') m={e:'★',t:'즐겨찾기한 기록이 없어',s:'기록 오른쪽 위 ☆를 누르면 여기에 모여'};
         else if(state.viewFilter==='JISU') m={e:'🌿',t:'지수 기록이 아직 없어',s:'＋ 버튼으로 첫 기록을 남겨봐'};
         else if(state.viewFilter==='HAKONG') m={e:'🌼',t:'하콩 기록이 아직 없어',s:'＋ 버튼으로 첫 기록을 남겨봐'};
@@ -2530,15 +2531,14 @@
       function shortDateTime(value){
         var date=toKst(value);
         if(!date) return '';
-        var now=kstNow();
-        var time=pad2(date.getHours())+':'+pad2(date.getMinutes());
-        if(date.toDateString()===now.toDateString()) return time;
-        return (date.getMonth()+1)+'/'+date.getDate()+' '+time;
+        var time=pad2(date.getUTCHours())+':'+pad2(date.getUTCMinutes());
+        if(date.toISOString().slice(0,10)===today()) return time;
+        return (date.getUTCMonth()+1)+'/'+date.getUTCDate()+' '+time;
       }
       function clockTime(value){
         var date=toKst(value);
         if(!date) return '';
-        return pad2(date.getHours())+':'+pad2(date.getMinutes());
+        return pad2(date.getUTCHours())+':'+pad2(date.getUTCMinutes());
       }
       function localDateString(value){ return kstDateString(value); }
 
@@ -2949,9 +2949,8 @@
           if(!pregnancy||pregnancy.valid===false||phase==='BORN'||!isFinite(week)){ hide(box); return; }
           var pool=DAILY_TIPS[weekStageIndex(week)]||[];
           if(!pool.length){ hide(box); return; }
-          var nowKst=kstNow();
-          var yearStart=new Date(nowKst.getFullYear(),0,1);
-          var dayOfYear=Math.floor((nowKst.getTime()-yearStart.getTime())/86400000);
+          var date=today();
+          var dayOfYear=calendarDay(date)-calendarDay(date.slice(0,4)+'-01-01');
           text(box,'💡 '+pool[((dayOfYear%pool.length)+pool.length)%pool.length]);
           show(box);
         }catch(tipError){ hide(box); }
@@ -4785,19 +4784,18 @@
         show(t); clearTimeout(toast.timer); toast.timer=setTimeout(function(){ hide(t); },delay||3200);
       }
 
-      // v3.7.0: 해외에 나가도(예: 비엔나 여행) 기록 날짜·시각이 한국 기준으로 일관되게 남는다.
+      // UTC 필드로 한국 날짜와 시각을 읽도록 이동한다. 기기 시간대와 서머타임은 계산에 쓰지 않는다.
       var KST_OFFSET_MIN=9*60;
       function toKst(value){
         var d=value instanceof Date?value:new Date(value);
-        if(isNaN(d.getTime())) return null;
-        return new Date(d.getTime()+(KST_OFFSET_MIN+d.getTimezoneOffset())*60000);
+        var shifted=new Date(d.getTime()+KST_OFFSET_MIN*60000);
+        return isNaN(shifted.getTime())?null:shifted;
       }
-      function kstNow(){ return toKst(new Date()); }
       function pad2(n){ return ('0'+n).slice(-2); }
       function kstDateString(value){
         var d=toKst(value||new Date());
         if(!d) return '';
-        return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+        return d.getUTCFullYear()+'-'+pad2(d.getUTCMonth()+1)+'-'+pad2(d.getUTCDate());
       }
       function today(){ return kstDateString(new Date()); }
       function uuid(){

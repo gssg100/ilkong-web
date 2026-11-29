@@ -115,6 +115,35 @@ test('KST day rollover recalculates once, retains failed refresh work and avoids
   assert.equal(state.dateRefreshNeeded, true);
 });
 
+test('New Zealand daylight saving fallback does not push the Korean day or clock ahead', () => {
+  const originalZone = process.env.TZ;
+  process.env.TZ = 'Pacific/Auckland';
+  let now = Date.parse('2027-04-03T14:30:00Z');
+  class Clock extends Date {
+    constructor(...args) { super(...(args.length ? args : [now])); }
+  }
+  try {
+    const c = run(['toKst', 'pad2', 'kstDateString', 'today', 'calendarDay', 'daysSince',
+      'feedGroupLabel', 'shortDateTime', 'clockTime', 'formatOperationalTime'], { Date: Clock, KST_OFFSET_MIN: 540 });
+    assert.notEqual(new Date('2027-04-03T13:59:59Z').getTimezoneOffset(), new Date(now).getTimezoneOffset());
+    const previous = '2027-04-03T14:30:00Z';
+    assert.equal(c.today(), '2027-04-03');
+    assert.equal(c.daysSince('2027-04-02'), 1);
+    assert.equal(c.feedGroupLabel('2027-04-03'), '오늘');
+    assert.equal(c.clockTime(previous), '23:30');
+    assert.equal(c.shortDateTime(previous), '23:30');
+    assert.equal(c.formatOperationalTime(now), '4월 3일 23:30');
+    now = Date.parse('2027-04-03T15:00:00Z');
+    assert.equal(c.today(), '2027-04-04');
+    assert.equal(c.daysSince('2027-04-02'), 2);
+    assert.equal(c.feedGroupLabel('2027-04-03'), '어제');
+    assert.equal(c.shortDateTime(previous), '4/3 23:30');
+  } finally {
+    if (originalZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalZone;
+  }
+});
+
 test('date freshness distinguishes cached data from a successful network response', () => {
   const node = { textContent: '', hidden: true };
   const state = { homeFromSnapshot: true, home: { fetchedAt: 42, app: { pregnancy: { valid: true } } } };

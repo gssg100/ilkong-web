@@ -23,7 +23,8 @@
         if(!state.session) return Promise.resolve(false);
         state.pagedFeeds=state.pagedFeeds||{};
         var signature=pagedSignature(kind), cache=pagedCache(kind);
-        if(!cache||cache.signature!==signature||!append){
+        append=!!(append&&cache&&cache.signature===signature);
+        if(!append){
           cache={signature:signature,posts:[],groups:[],partners:[],histories:{},offset:0,total:0,hasMore:false,loading:false,error:'',weekly:null};
           state.pagedFeeds[kind]=cache;
         }
@@ -77,10 +78,14 @@
           });
         }else{
           renderQuestionHead();
-          var groups=cache.groups.slice(), weekly=cache.weekly, question=weeklyQuestion();
-          if(weekly){ groups=groups.filter(function(group){return group.questionKey!==weekly.questionKey;}); groups.unshift(weekly); }
-          else if(question&&!cache.loading&&!cache.error) groups.unshift({questionKey:questionKey(question),questionText:question,authors:[],totalAnswers:0});
-          groups.forEach(function(group){ feed.appendChild(questionGroupCard(group,cache)); });
+          var question=weeklyQuestion(), key=questionKey(question);
+          if(question&&(cache.weekly||(!cache.loading&&!cache.error))){
+            var weekly=cache.weekly||{questionKey:key,questionText:question,authors:[],totalAnswers:0};
+            feed.appendChild(questionGroupCard(weekly,cache,true));
+          }
+          cache.groups.forEach(function(group){
+            if(group.questionKey!==key) feed.appendChild(questionGroupCard(group,cache,false));
+          });
         }
         if(cache.error){
           var message=document.createElement('div');message.className='status-card';message.setAttribute('role','status');

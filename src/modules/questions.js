@@ -3,57 +3,112 @@
       var WEEKLY_QUESTIONS_START='2026-11-23';
       var WEEKLY_QUESTIONS=[
         '일콩이와 함께 만들고 싶은 우리 집만의 작은 전통은?',
-        '이번 겨울, 둘이 꼭 사진으로 남기고 싶은 풍경은?',
-        '우리 집에서 일콩이와 제일 많은 시간을 보낼 것 같은 자리는 어디야?',
-        '일콩이가 태어나기 전에 둘이 꼭 해보고 싶은 일은?',
-        '우리 둘의 어린 시절에 즐겨 했던 놀이 중 일콩이와 해보고 싶은 건?',
-        '올해 우리 둘이 함께 내린 결정 중 잘했다고 느끼는 건 뭐야?',
-        '새해에 우리 가족이 조금 더 자주 했으면 하는 일은?',
-        '일콩이가 자라면 같이 만들어 보고 싶은 간식은?',
-        '일콩이가 만나면 좋을 사람 한 명과 그 이유는?',
-        '함께 살면서 서로에게 배운 생활 요령이 있다면?',
-        '지금 우리 가족의 하루를 그림으로 그린다면 무엇부터 그릴까?',
-        '일콩이가 처음 보는 눈이나 비를 어떻게 맞이하게 해주고 싶어?',
-        '일콩이에게 언젠가 들려주고 싶은 우리 둘의 첫 만남 이야기는?',
-        '일콩이를 기다리는 동안 가장 뜻밖이었던 발견은?',
-        '바쁜 날에도 우리 집에서 꼭 챙기고 싶은 쉼 한 가지는?',
-        '요즘 우리 가족을 챙겨 준 사람에게 어떤 말을 전하고 싶어?',
-        '일콩이와 맞이할 첫 봄에 같이 보고 싶은 것은?',
-        '요즘 우리 집에 생긴 가장 작은 변화는?',
-        '두 사람이 번갈아 쉬려면 어떤 약속이 우리에게 잘 맞을까?',
-        '지금 우리 집에서 제일 자주 들리는 소리는 뭐야?',
-        '일콩이에게 처음 읽어주고 싶은 그림책은 어떤 이야기야?',
-        '처음 부모가 될 때 누군가 알려줬으면 하는 한 가지는?',
-        '오늘의 우리 집을 냄새 하나로 기억한다면 어떤 냄새야?',
-        '우리 가족만 알아듣는 말이나 몸짓에는 뭐가 있어?',
-        '우리 가족의 평범한 저녁을 영상으로 남긴다면 어느 순간을 찍을까?',
-        '요즘 의견이 다를 때 서로를 이해하는 데 도움이 되는 말은?',
-        '각자의 어린 시절 집에서 자주 먹었고 함께 나누고 싶은 메뉴는?',
-        '일콩이와 산책할 때 꼭 보여주고 싶은 동네의 한 곳은?',
-        '부모가 되어도 각자 계속 즐기고 싶은 취미는?',
-        '일콩이가 우리 집에서 실수했을 때 어떤 말을 먼저 들었으면 해?',
-        '우리 가족에게 하루가 통째로 비어 있다면 어떻게 보내고 싶어?',
-        '미래의 우리에게 지금 가장 궁금한 것을 물어본다면?',
-        '요즘 일콩이에게서 새롭게 알아챈 모습은?',
-        '우리 집을 편하게 만들어 주는 물건 하나를 꼽는다면?',
-        '힘든 날, 서로에게 손쉽게 부탁할 수 있는 일은 뭐야?',
-        '일콩이가 커서 친구를 집에 데려오면 어떤 분위기였으면 해?',
-        '우리 가족이 함께 처음 배워 보고 싶은 것은?',
-        '요즘 잘 해내고 있어서 스스로에게 칭찬해 주고 싶은 일은?',
-        '우리 집에 있으면 좋을 가족만의 인사법은 뭐야?',
-        '일콩이 앞에서 우리 둘이 어떤 어른으로 서로를 대하고 싶어?',
-        '집에 돌아오는 길에 가족을 떠올리게 하는 동네 풍경은?',
-        '오늘을 오래 기억하려고 작은 물건 하나를 간직한다면 뭘 고를까?',
-        '우리 가족이 기념일이 아닌 날에도 함께 축하하고 싶은 일은?',
-        '일콩이에게 물려주고 싶은 물건이 있다면 그 물건에는 어떤 사연이 있어?',
-        '우리 가족이 계절이 바뀔 때마다 함께 하고 싶은 일은?',
-        '요즘 서로가 한 말 중 다시 떠올려도 웃기는 말은?',
-        '일콩이가 자기만의 관심사를 찾을 때 우리는 어떤 도움을 주고 싶어?',
-        '가족 사진에 자주 빠지는 사람까지 함께 나오려면 어떻게 찍어볼까?',
-        '우리 가족에게 지금 딱 맞는 휴일 아침은 어떤 모습일까?',
-        '우리 가족이 함께 맞은 계절 중 가장 또렷하게 기억나는 풍경은?',
-        '둘이 이제는 제법 손발이 맞는다고 느끼는 일은 뭐야?',
-        '일콩이에게 올해의 가족 이야기를 들려준다면 어떤 문장으로 끝맺고 싶어?'
+        '이번 주말에 잠깐 바람 쐬러 간다면 어디가 좋을까?',
+        '추워지니까 집에 오자마자 뭐부터 하게 돼?',
+        '올해 찍은 사진 중에 같이 다시 보고 싶은 거 있어?',
+        '연말에 둘이 저녁 한 끼 느긋하게 먹는다면 뭐 먹을까?',
+        '올해 초엔 서툴렀는데 이제 좀 익숙해진 일이 있어?',
+        '새해에도 지금처럼 계속하고 싶은 게 있어?',
+        '요즘 써 보고 진작 살 걸 싶었던 물건 있어?',
+        '어릴 때 눈 오면 밖에 나가서 뭐 하고 놀았어?',
+        '우리 집에서 이번 달에 손보고 싶은 곳 있어?',
+        '잠 안 오는 밤엔 뭐 하면 좀 편해져?',
+        '명절에 집에서 늘 먹던 음식 중 지금도 생각나는 게 있어?',
+        '요즘 잠깐 시간 나면 뭘 하면서 쉬고 싶어?',
+        '일콩이 물건을 준비하면서 둘이 의견이 달랐던 게 있었어?',
+        '며칠 치 반찬을 한 번에 만든다면 뭐부터 해둘까?',
+        '장 볼 때 우리 둘 중 한 명만 꼭 집어 오는 게 뭐였지?',
+        '요즘 누가 도와준다고 하면 어떤 일을 부탁하고 싶어?',
+        '날 좀 풀리면 어느 길로 산책 가고 싶어?',
+        '피곤한 날 집안일 하나를 미뤄도 된다면 뭘 미룰래?',
+        '어릴 때 집에서 불리던 별명 기억나?',
+        '최근에 들어 보고 다시 찾아 들은 노래 있어?',
+        '일콩이랑 집에서 느긋하게 보낼 때 뭐 하고 싶어?',
+        '요즘 기분 풀리는 데 생각보다 도움이 된 게 있어?',
+        '요즘 집에서 하루 중 유독 조용해지는 때가 있어?',
+        '집에서 자주 찾는데 매번 어디 뒀는지 헷갈리는 게 뭐야?',
+        '지금 일콩이 사진첩에 한 장만 더 넣는다면 어떤 사진을 골라?',
+        // 2027-05-24
+        '어릴 때 여름 저녁엔 보통 어디서 뭐 했어?',
+        '요즘 해가 길어졌는데 저녁 먹고 어디까지 걸어볼까?',
+        '우리 둘이 같이 보다가 중간에 끈 영화나 드라마 기억나?',
+        '일콩이랑 놀다 보니 어릴 때 하던 놀이가 생각난 적 있어?',
+        '요즘 일콩이한테 자꾸 하게 되는 말이 있어?',
+        '비 오는 날 밖에 나갈 때 꼭 챙기는 게 있어?',
+        '예전엔 안 먹었는데 요즘은 잘 먹는 음식이 뭐야?',
+        '더운 날 기운 없을 때 먹으면 좀 나아지는 게 있어?',
+        '이번 주에 폰을 내려놓고 둘이 하고 싶은 게 있어?',
+        '우리 집에서 여름에 제일 시원한 자리는 어디 같아?',
+        '다시 한 번 똑같이 보내도 좋을 하루가 있다면 언제야?',
+        '일콩이한테 책을 읽어준다면 어떤 책부터 골라볼까?',
+        '요즘 우리 둘 말이 잘 통한다고 느낀 일 있어?',
+        '최근에 웃긴 게 있었는데 나한테 말하는 걸 깜빡한 적 있어?',
+        '둘 중 먼저 잠들면 남은 한 사람은 주로 뭐 해?',
+        '가까운 데서 포장해서 밖에서 먹는다면 뭘 사 갈까?',
+        '요즘 동네에서 새로 눈에 들어온 가게나 길 있어?',
+        '이번 가을에 일콩이랑 집 밖에서 한 번 해보고 싶은 게 있어?',
+        '적게 사려고 갔는데 항상 많이 사 오게 되는 게 뭐야?',
+        '꼭 명절이 아니어도 한번 만나서 밥 먹고 싶은 사람 있어?',
+        '요즘 일콩이한테 보여주면 반응이 좋은 게 있어?',
+        '내가 힘들어 보일 때 먼저 물어봐 주면 좋은 말이 있어?',
+        '이번 주에 기대했던 것보다 괜찮았던 일이 뭐야?',
+        '작년 이맘때 우리한테 지금 무슨 얘기를 해주고 싶어?',
+        '최근에 같이 처음 먹어 본 것 중 또 먹고 싶은 게 있어?',
+        '올겨울 오기 전에 집에서 꺼내 둘 물건이 뭐가 있지?',
+        // 2027-11-22
+        '요즘 밖에서 사 마시는 것 중 집에서도 만들어 보고 싶은 게 있어?',
+        '지난주에 집안일 중 생각보다 쉽게 끝난 건 뭐였어?',
+        '예전에는 자주 연락했는데 요즘 소식이 궁금한 사람 있어?',
+        '요즘 일콩이가 유난히 오래 쳐다보는 게 있어?',
+        '이번 겨울에 집에 손님 오면 뭘 내놓고 싶어?',
+        '한동안 안 하다가 다시 해보니 좋았던 게 있어?',
+        '올해 같이 갔던 곳 중에 계절이 바뀌면 다시 가보고 싶은 곳은?',
+        '요즘 집에서 나도 모르게 흥얼거리는 노래가 뭐야?',
+        '새해부터 일주일에 한 번만이라도 시간을 내고 싶은 게 있어?',
+        '밤에 누워서 그날 있었던 일을 누구한테 제일 먼저 말하고 싶어?',
+        '겨울 외투 주머니에서 뭔가 뜻밖의 걸 꺼내 본 적 있어?',
+        '어릴 때 어른들이 해 줬던 것 중 이제야 고마운 게 뭐야?',
+        '일콩이 물건 중 쓰고 나면 누구한테 물려주고 싶은 게 있어?',
+        '나 혼자 잠깐 나갔다 오라고 하면 어디 들렀다 오고 싶어?',
+        '아침에 눈 뜨고 나서 10분이 비면 뭐 하면서 보낼래?',
+        '남은 음식으로 다음 끼니 잘 해결했던 조합이 있어?',
+        '일콩이랑 찍은 사진 중 뒷이야기가 있는 거 있어?',
+        '날이 따뜻해지면 창문 열고 제일 먼저 뭘 하고 싶어?',
+        '우리 집 초대해 보고 싶은 사람한테 뭐라고 연락할까?',
+        '주말에 늦잠 말고도 하면 몸이 덜 피곤한 게 있어?',
+        '요즘 하려다 자꾸 잊어버리는 일이 있어?',
+        '일콩이 보여주려고 괜히 한 번 더 해 본 행동이 있어?',
+        '이번 달에 돈 안 들이고도 잘 놀았던 날이 있었어?',
+        '최근에 누가 해 준 말 중에 의외로 오래 남은 게 있어?',
+        '작년에 입던 옷을 다시 꺼냈을 때 떠오른 일이 있어?',
+        '꼭 챙겨 갔는데 한 번도 안 쓴 나들이 짐은 뭐였어?',
+        // 2028-05-22
+        '냉장고에 사진 한 장 붙인다면 뭐 붙여 놓을래?',
+        '요즘 장보러 갈 때 저절로 손이 가는 과일이 뭐야?',
+        '일콩이가 올해 처음 보거나 들어 본 것 중 기억나는 게 있어?',
+        '일정 없는 주말 아침에 밖에서 먹는다면 어디로 갈까?',
+        '어릴 때 집에서 자주 보던 만화가 뭐였어?',
+        '더울 때 집에 들어와서 제일 먼저 하고 싶은 게 뭐야?',
+        '일콩이랑 밖에 나갔다가 생각보다 잘 보낸 날이 있어?',
+        '밖에서 갑자기 비가 오면 잠깐 어디 들어가고 싶어?',
+        '옛날에 산 물건 중 지금도 멀쩡하게 쓰는 게 있어?',
+        '요즘 저녁에 둘이 말할 시간이 생기면 어떤 얘기부터 하고 싶어?',
+        '어릴 때 어른들은 왜 저런 걸 좋아하나 싶었는데 지금은 이해되는 게 있어?',
+        '냉장고 한 칸에 간식을 채워 준다면 뭐 넣어 줄까?',
+        '요즘 우리 집에서 제일 많이 세탁하는 게 뭐야?',
+        '나들이 갈 때 번갈아 준비하면 편하겠다 싶은 게 있어?',
+        '예전 사진에서 생각보다 자주 보이는 옷이나 물건이 있어?',
+        '집 근처에 다른 사람한테도 알려 주고 싶은 단골집 있어?',
+        '요즘 일콩이 때문에 우리 둘이 같이 웃었던 일은 뭐야?',
+        '둘 다 바쁜 날에도 같이 챙겨 먹기 쉬운 아침 메뉴는 뭐야?',
+        '지금 쓰는 물건 중 고장 나면 고쳐서라도 다시 쓰고 싶은 게 있어?',
+        '주말에 해보자고 말해 놓고 둘 다 까먹은 일이 뭐였지?',
+        '일콩이 어릴 때 얘기 중 나중에 커서 꼭 한 번 해주고 싶은 얘기는?',
+        '이번 달에 혼자서도 잘 보냈다고 느낀 시간이 있었어?',
+        '뭐 사지 말고 집에 있는 걸로 저녁 차리면 무슨 메뉴가 나와?',
+        '둘이 바쁠 때 서로 말 걸기 좋은 때는 언제 같아?',
+        '다음에 가족 사진을 찍으면 평소엔 잘 안 찍던 어디서 찍어볼까?',
+        '요즘 우리 셋이 별일 없이 보내는 시간 중 뭐가 좋아?'
       ];
       function weeklyQuestion(){
         var week=Math.floor((calendarDay(today())-calendarDay(WEEKLY_QUESTIONS_START))/7);
@@ -79,12 +134,11 @@
         if(!checked){
           if(!state.session||state.questionAnswerBusy) return;
           var token=state.session.token;state.questionAnswerBusy=true;
-          pagedRequest('question_groups',{questionKey:questionKey(question),offset:0,limit:1}).then(function(page){
+          return pagedRequest('question_groups',{questionKey:questionKey(question),offset:0,limit:1}).then(function(page){
             if(!state.session||state.session.token!==token) return;
             var mine=answerFor((page.groups||[])[0],currentUserId());
             openWeeklyAnswer(question,mine&&mine.post,true);
           }).catch(function(error){if(state.session&&state.session.token===token) toast(errorMessage(error));}).then(function(){if(state.session&&state.session.token===token) state.questionAnswerBusy=false;});
-          return;
         }
         if(state.saving) return;
         var body=el('postBody');
@@ -99,8 +153,7 @@
         var cache=pagedCache('question'), q=weeklyQuestion();
         var ready=cache&&cache.signature===pagedSignature('question')&&!cache.loading&&!cache.error;
         var mine=ready&&answerFor(cache.weekly,currentUserId());
-        box.innerHTML=q?'<div class="question-eyebrow">💬 이번 주 질문</div><h2>'+escapeHtml(q)+'</h2>'
-          +'<p class="upload-note">질문별로 두 사람의 답변을 함께 볼 수 있어. 지난 답변도 모두 남아 있어.</p>'
+        box.innerHTML=q?'<div class="question-eyebrow">💬 이번 주 질문</div><h2 id="weeklyQuestionTitle">'+escapeHtml(q)+'</h2>'
           +'<button id="answerQuestionBtn" class="save" type="button">'+(mine?'내 답변 수정하기':'이 질문에 답하기 ✍️')+'</button>'
           :'<h2>지난 질문과 답변</h2><p class="upload-note">이번 주에 준비된 새 질문은 없어.</p>';
         box.insertAdjacentHTML('beforeend','<button id="refreshQuestions" class="secondary" type="button" style="width:100%;margin-top:10px">질문 새로고침</button>');
@@ -109,14 +162,17 @@
           button.disabled=!ready;
           button.addEventListener('click',function(){
             if(q!==weeklyQuestion()){ refreshDateContext(); return; }
-            openWeeklyAnswer(q,mine&&mine.post,true);
+            openWeeklyAnswer(q,mine&&mine.post);
           });
         }
         box.querySelector('#refreshQuestions').addEventListener('click',refreshPagedFeed);
       }
-      function questionGroupCard(group,cache){
+      function questionGroupCard(group,cache,isWeekly){
         var card=document.createElement('section');card.className='question-group';
-        var title=document.createElement('h2');title.textContent=group.questionText;card.appendChild(title);
+        if(isWeekly) card.setAttribute('aria-labelledby','weeklyQuestionTitle');
+        else {
+          var title=document.createElement('h2');title.textContent=group.questionText;card.appendChild(title);
+        }
         var total=document.createElement('p');total.className='question-progress';
         var partners=questionPartners(cache), answered=partners.filter(function(partner){return !!answerFor(group,partner.id);}).length;
         total.textContent=answered+' / '+partners.length+'명 답변';card.appendChild(total);
@@ -128,12 +184,12 @@
             var post=postCard(answer.post), body=post.querySelector('.post-text');
             if(body) body.textContent=String(answer.post.body||'').replace(/^Q\.[ \t]+[^\r\n]+\r?\n?/,'').replace(/^A\.[ \t]*/,'');
             panel.appendChild(post);
-          }else{
-            var empty=document.createElement('p');empty.className='answer-empty';empty.textContent=partner.id===currentUserId()?'지금 떠오르는 마음을 남겨봐.':'답변을 남기면 여기에 함께 보여.';panel.appendChild(empty);
+          }else if(partner.id===currentUserId()){
+            var empty=document.createElement('p');empty.className='answer-empty';empty.textContent='편하게 한 줄만 적어도 돼.';panel.appendChild(empty);
           }
-          if(partner.id===currentUserId()){
+          if(!isWeekly&&partner.id===currentUserId()){
             var action=document.createElement('button');action.className='secondary answer-action';action.type='button';action.textContent=answer?'내 답변 수정':'답변 남기기';
-            action.addEventListener('click',function(){openWeeklyAnswer(group.questionText,answer&&answer.post,true);});panel.appendChild(action);
+            action.addEventListener('click',function(){openWeeklyAnswer(group.questionText,answer&&answer.post);});panel.appendChild(action);
           }
           pair.appendChild(panel);
         });

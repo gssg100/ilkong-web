@@ -27,7 +27,7 @@
       function formatOperationalTime(value){
         var d=toKst(new Date(Number(value)||0));
         if(!d||isNaN(d.getTime())) return '';
-        return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+pad2(d.getHours())+':'+pad2(d.getMinutes());
+        return (d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 '+pad2(d.getUTCHours())+':'+pad2(d.getUTCMinutes());
       }
       function hasLocalDraft(key){
         try { return !!storageGet(key); } catch(e){ return false; }
