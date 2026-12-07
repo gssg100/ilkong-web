@@ -4,16 +4,20 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '5.2.0';
+      var VERSION = '5.3.0';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-11-29',
+        date: '2026-12-07',
         timezone: 'Asia/Seoul',
         notes: [
-          '기록 목록과 월별 사진 보기를 한곳에서 전환하고 같은 기간과 검색 조건을 적용',
-          '오래된 사진도 선택한 달부터 찾아보고 사진을 남긴 글과 댓글을 바로 확인'
+          '12월 14일부터 일콩이에게 전할 마음, 출산 준비, 함께한 순간과 앞으로 해주고 싶은 일을 매주 새 질문으로 기록',
+          '출생일을 등록한 다음 월요일에 첫 만남을 돌아보고 이후 생후 시기에 맞는 질문 표시'
         ],
         history: [
+          {version:'5.2.0',date:'2026-11-29',notes:[
+          '기록 목록과 월별 사진 보기를 한곳에서 전환하고 같은 기간과 검색 조건을 적용',
+          '오래된 사진도 선택한 달부터 찾아보고 사진을 남긴 글과 댓글을 바로 확인'
+        ]},
           {version:'5.1.0',date:'2026-11-29',notes:[
           '홈에 오늘 할 일과 다음 검진·준비 일정을 모아 해당 화면으로 바로 연결',
           '한 줄·사진 기록을 한곳에서 시작하고 작성 중인 글은 이어서 쓰기',

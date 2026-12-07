@@ -87,35 +87,75 @@ test('question pages include a separately checked current weekly question with m
   f.requests[1].resolve({groups:[{questionKey:'weekly',authors:[]}],revision:'r1'});await pending;
   assert.equal(f.state.pagedFeeds.question.weekly.questionKey,'weekly');assert.equal(f.state.pagedFeeds.question.total,30);
 });
-test('the same unique question lasts through Sunday in Korea and advances on Monday',()=>{
-  let now=Date.parse('2026-11-29T14:59:59.999Z');
+function weeklySchedule(){
+  let now=Date.parse('2026-11-22T15:00:00Z');
   class Clock extends Date {
     constructor(...args){ super(...(args.length?args:[now])); }
   }
-  const c=run(['calendarDay','toKst','pad2','kstDateString','today','weeklyQuestion'],{Date:Clock,KST_OFFSET_MIN:540});
-  vm.runInContext(html.match(/^      var WEEKLY_QUESTIONS_START=[^]*?^      \];/m)[0],c);
-  const questions=Array.from(c.WEEKLY_QUESTIONS);
-  assert.equal(questions.length,104);
-  assert.equal(questions[0],'일콩이와 함께 만들고 싶은 우리 집만의 작은 전통은?');
-  assert.equal(new Set(questions.map(q=>q.trim().replace(/\s+/g,' ').toLowerCase())).size,questions.length);
-  assert.equal(c.today(),'2026-11-29');
-  assert.equal(c.weeklyQuestion(),questions[0]);
-  now++;
-  assert.equal(c.today(),'2026-11-30');
-  assert.equal(c.weeklyQuestion(),questions[1]);
+  const state={home:{app:{pregnancy:{phase:'PREGNANCY'}}}};
+  const c=run(['calendarDay','toKst','pad2','kstDateString','today','weeklyQuestion','questionKey'],{Date:Clock,KST_OFFSET_MIN:540,state});
+  vm.runInContext(html.match(/^      var PUBLISHED_QUESTIONS_START=[^]*?(?=^      function weeklyQuestion)/m)[0],c);
+  return {c,state,at(time){now=time;return c.weeklyQuestion();}};
+}
+const firstMonday=Date.parse('2026-11-22T15:00:00Z');
+const weekMs=7*86400000;
 
-  const firstMonday=Date.parse('2026-11-22T15:00:00Z');
-  const weekMs=7*24*60*60*1000;
-  now=firstMonday-1;
-  assert.equal(c.weeklyQuestion(),'');
-  questions.forEach((question,index)=>{
-    now=firstMonday+index*weekMs;
-    assert.equal(c.weeklyQuestion(),question);
-    now+=weekMs-1;
-    assert.equal(c.weeklyQuestion(),question);
+test('all 104 KST weeks cover Monday to Sunday and preserve the three published prompts',()=>{
+  const {c,at}=weeklySchedule();
+  const published=['일콩이와 함께 만들고 싶은 우리 집만의 작은 전통은?','이번 주말에 잠깐 바람 쐬러 간다면 어디가 좋을까?','추워지니까 집에 오자마자 뭐부터 하게 돼?'];
+  assert.deepEqual(Array.from(c.PUBLISHED_QUESTIONS),published);
+  const schedule=[...published,...c.WAITING_QUESTIONS,...c.FAMILY_QUESTIONS];
+  assert.equal(schedule.length,104);
+  assert.equal(schedule[3],'오늘 일콩이에게 잠들기 전에 한마디 들려준다면, 뭐라고 하고 싶어?');
+  const all=[...schedule,...c.BABY_QUESTIONS,c.FIRST_MEETING_QUESTION];
+  assert.equal(new Set(all.map(c.questionKey)).size,all.length);
+  for(const q of all.slice(3)){
+    assert.match(q,/일콩/);
+    assert.ok(q===q.trim() && !/[\r\n]/.test(q) && q.endsWith('?'),q);
+  }
+  assert.equal(at(firstMonday-1),'');
+  schedule.forEach((q,index)=>{
+    assert.equal(at(firstMonday+weekMs*index),q);
+    assert.equal(at(firstMonday+weekMs*(index+1)-1),q);
   });
-  now++;
-  assert.equal(c.weeklyQuestion(),'');
+  assert.equal(at(firstMonday+104*weekMs),'');
+});
+test('birth registration on any weekday, including late registration, switches next Monday and then uses actual age',()=>{
+  for(const delay of [0,4,16,70,390]){
+    for(let weekday=0;weekday<7;weekday++){
+      const {c,state,at}=weeklySchedule();
+      const registrationWeek=15+Math.ceil(delay/7);
+      const monday=firstMonday+registrationWeek*weekMs;
+      const recorded=monday+weekday*86400000+9*3600000;
+      const birth=recorded-delay*86400000;
+      const dateKey=time=>new Date(time).toISOString().slice(0,10);
+      const seen=new Set();
+      for(let n=0;n<104;n++){
+        const time=firstMonday+n*weekMs;
+        const q=at(time);
+        if(n===registrationWeek){
+          state.home.app.pregnancy={phase:'BORN',birthDate:dateKey(birth),birthRecordedOn:dateKey(recorded)};
+        }
+        assert.equal(at(time+weekMs-1),q);
+        assert.ok(q && !seen.has(q),q);seen.add(q);
+        if(n===registrationWeek+1) assert.equal(q,c.FIRST_MEETING_QUESTION);
+        if(n===registrationWeek+2){
+          const age=Math.floor((time+9*3600000-birth)/weekMs);
+          assert.equal(q,c.BABY_QUESTIONS[age-1]||c.FAMILY_QUESTIONS[n-3-c.WAITING_QUESTIONS.length]);
+        }
+      }
+    }
+  }
+});
+test('legacy birth records use the actual birthday and missing or invalid dates do not trigger birth questions',()=>{
+  const {c,state,at}=weeklySchedule();
+  const monday=Date.parse('2027-03-07T15:00:00Z');
+  for(const pregnancy of [null,{phase:'BORN',birthDate:'invalid'},{phase:'PREGNANCY',birthDate:'2027-03-03'}]){
+    state.home.app.pregnancy=pregnancy;assert.equal(at(monday),c.FAMILY_QUESTIONS[0]);
+  }
+  state.home.app.pregnancy={phase:'BORN',birthDate:'2027-03-03'};
+  assert.equal(at(monday),c.FIRST_MEETING_QUESTION);
+  assert.equal(at(monday+weekMs),c.BABY_QUESTIONS[0]);
 });
 test('the home prompt and question tab show the same prompt and hide its actions when none is scheduled',()=>{
   let question='새 질문?';
