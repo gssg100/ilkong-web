@@ -4,16 +4,21 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '5.3.0';
+      var VERSION = '5.4.0';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-12-07',
+        date: '2026-12-08',
         timezone: 'Asia/Seoul',
         notes: [
-          '12월 14일부터 일콩이에게 전할 마음, 출산 준비, 함께한 순간과 앞으로 해주고 싶은 일을 매주 새 질문으로 기록',
-          '출생일을 등록한 다음 월요일에 첫 만남을 돌아보고 이후 생후 시기에 맞는 질문 표시'
+          '출산 준비물을 진행률과 분류별 체크리스트로 간단하게 정리',
+          '검진노트의 동시 수정과 삭제를 보호하고 날짜별 미저장 입력을 복구',
+          '빈 질문 답변을 막고 사진 갱신이 실패해도 마지막 목록을 표시'
         ],
         history: [
+          {version:'5.3.0',date:'2026-12-07',notes:[
+          '일콩이에게 전할 마음과 출산 준비, 함께한 순간을 매주 새 질문으로 기록',
+          '출생일을 등록한 다음 월요일부터 생후 시기에 맞는 질문 표시'
+        ]},
           {version:'5.2.0',date:'2026-11-29',notes:[
           '기록 목록과 월별 사진 보기를 한곳에서 전환하고 같은 기간과 검색 조건을 적용',
           '오래된 사진도 선택한 달부터 찾아보고 사진을 남긴 글과 댓글을 바로 확인'
@@ -683,8 +688,9 @@
         el('noteScheduleSave').addEventListener('click',saveNoteSchedule);
         el('retryCheckupNotes').addEventListener('click',loadCheckupNotes);
         el('newCheckupNote').addEventListener('click',newCheckupNote);
+        el('compareCheckupNote').addEventListener('click',compareCheckupDraft);
         el('noteDate').addEventListener('change',changeNoteDate);
-        ['noteQuestions','noteResult','noteWeight','noteBp','noteBabySize'].forEach(function(id){el(id).addEventListener('input',function(){noteState.error='';renderNoteFormState();});});
+        ['noteQuestions','noteResult','noteWeight','noteBp','noteBabySize'].forEach(function(id){el(id).addEventListener('input',function(){noteState.error='';storeNoteDraft();renderNoteFormState();});});
         el('noteHistory').addEventListener('toggle',function(){if(this.open)renderWeightChart(noteState.notes);});
         el('openBook').addEventListener('click',openBookMaker);
         el('closeBook').addEventListener('click',function(){ closeOverlaySheet('bookMaker'); });
@@ -4175,6 +4181,7 @@
         if(state.saving||state.composerClosing) return;
         if(isImeComposing(state.compositionTarget)){setTimeout(function(){if(!state.saving&&!isImeComposing(state.compositionTarget))savePost();},170);return;}
         var body=el('postBody').value.trim(),title=el('postTitle').value.trim();
+        if(/^Q\.[ \t]+[^\r\n]+\r?\nA\.[ \t\r\n]*$/.test(body)){toast('일콩이에게 남길 답을 먼저 적어 줘.');return;}
         if(state.images.some(function(item){return item.status==='queued'||item.status==='processing';})){toast('사진 준비가 끝날 때까지만 잠깐 기다려 줘.');return;}
         if(state.images.some(function(item){return item.status==='error'||!isPersistentImageDataUrl(item.dataUrl);})){toast('변환에 실패한 사진을 빼고 다시 저장해 줘.');return;}
         var editing=state.composerMode==='edit',existing=editing?(state.editExistingImages||[]).length:0;

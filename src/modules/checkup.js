@@ -1,14 +1,64 @@
       // 검진 일정과 질문·결과를 한 화면에서 이어 쓴다.
-      var noteState={owner:'',busy:false,loading:false,loaded:false,seq:0,editingId:'',attempt:null,notes:[],baseline:'',date:'',error:''};
+      var noteState={owner:'',busy:false,loading:false,loaded:false,seq:0,editingId:'',attempt:null,notes:[],baseline:'',date:'',error:'',version:undefined,conflict:false};
       function noteFormData(){
         return {checkupDate:el('noteDate').value,questions:el('noteQuestions').value,result:el('noteResult').value,weight:el('noteWeight').value,bloodPressure:el('noteBp').value,babySize:el('noteBabySize').value};
+      }
+      function noteDraftKey(date){
+        return 'ilkong_checkup_draft_'+currentUserId()+'_'+date;
+      }
+      function storeNoteDraft(){
+        var data=noteFormData();
+        if(!state.session||!isFinite(calendarDay(data.checkupDate))) return;
+        var key=noteDraftKey(data.checkupDate);
+        if(!noteFormDirty()){ storageRemove(key); return; }
+        if(!storageSet(key,JSON.stringify({data:data,baseline:noteState.baseline,id:noteState.editingId,version:noteState.version,attempt:noteState.attempt}))){
+          noteState.error='이 기기에 초안을 보관하지 못했어. 화면을 닫기 전에 저장해 줘.';
+        }
+      }
+      function restoreNoteDraft(date){
+        if(!state.session||!isFinite(calendarDay(date))) return;
+        var draft;
+        try{draft=JSON.parse(storageGet(noteDraftKey(date))||'null');}catch(error){return;}
+        if(!draft||!draft.data||!draft.baseline) return;
+        var latest=noteForDate(date);
+        fillNoteForm(draft.data,date);
+        noteState.editingId=draft.id||'';
+        noteState.version=draft.version;
+        noteState.baseline=draft.baseline;
+        noteState.attempt=draft.attempt||null;
+        noteState.conflict=(latest&&latest.id||'')!==noteState.editingId||!!(latest&&latest.version!==noteState.version);
+        renderNoteFormState('이 기기에 보관한 미저장 노트를 불러왔어.');
+      }
+      function compareCheckupDraft(){
+        if(!noteState.conflict||noteState.loading||noteState.busy) return;
+        var data=noteFormData(), base=JSON.parse(noteState.baseline), id=noteState.editingId;
+        return loadCheckupNotes().then(function(ok){
+          if(!ok||!noteState.conflict) return;
+          var latest=id?noteState.notes.find(function(item){return item.id===id;}):noteForDate(data.checkupDate);
+          if(!latest){renderNoteFormState('다른 기기에서 지운 노트야. 입력은 이 기기에 보관했어.');return;}
+          var fields={questions:'물어볼 것',result:'검진 결과',weight:'체중',bloodPressure:'혈압',babySize:'아기 크기'};
+          var overlap=Object.keys(fields).filter(function(key){
+            return data[key]!==base[key]&&String(latest[key]||'')!==base[key]&&String(latest[key]||'')!==data[key];
+          });
+          if(overlap.length&&!confirm(overlap.map(function(key){
+            return fields[key]+'\n현재 저장된 내용: '+(latest[key]||'비어 있음')+'\n내 입력: '+(data[key]||'비어 있음');
+          }).join('\n\n')+'\n\n겹치는 칸에 내 입력을 유지할까? 취소하면 미저장 상태로 돌아가.'))return;
+          var merged=Object.assign({},latest);
+          Object.keys(fields).forEach(function(key){if(data[key]!==base[key]) merged[key]=data[key];});
+          fillNoteForm(latest);
+          var baseline=noteState.baseline;
+          fillNoteForm(merged);
+          noteState.baseline=baseline;
+          storeNoteDraft();
+          renderNoteFormState('최신 내용과 합쳤어. 확인하고 저장해 줘.');
+        });
       }
       function noteFormDirty(){
         return JSON.stringify(noteFormData())!==noteState.baseline;
       }
       function fillNoteForm(note,date){
         note=note||{};
-        noteState.editingId=note.id||''; noteState.attempt=null;
+        noteState.editingId=note.id||''; noteState.version=note.version; noteState.conflict=false; noteState.attempt=null;
         el('noteDate').value=note.checkupDate||date||'';
         el('noteQuestions').value=note.questions||''; el('noteResult').value=note.result||'';
         el('noteWeight').value=note.weight||''; el('noteBp').value=note.bloodPressure||''; el('noteBabySize').value=note.babySize||'';
@@ -37,12 +87,14 @@
         hide(el('weightChartBox')); loadCheckupNotes();
       }
       function renderNoteFormState(message){
+        var compare=el('compareCheckupNote');if(compare)compare.classList.toggle('hidden',!noteState.conflict);
         var locked=noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy;
         ['noteDate','noteQuestions','noteResult','noteWeight','noteBp','noteBabySize','newCheckupNote','saveCheckupNote','saveCheckupNoteBottom'].forEach(function(id){el(id).disabled=locked;});
         var status=message||noteState.error||(noteState.busy?'저장하는 중…':noteState.loading?'기존 노트를 확인하는 중…':noteFormDirty()?'아직 저장하지 않은 내용이 있어.':noteState.editingId?'저장된 노트를 이어 쓰는 중이야.':'질문을 먼저 저장하고 검진 후 결과를 덧붙여봐.');
         text(el('noteStatus'),status);
         var label=noteState.busy?'저장 중…':noteState.editingId?'수정 저장':'노트 저장';
         text(el('saveCheckupNote'),label);text(el('saveCheckupNoteBottom'),label);
+        if(noteState.conflict){el('saveCheckupNote').disabled=true;el('saveCheckupNoteBottom').disabled=true;}
         el('retryCheckupNotes').classList.toggle('hidden',!noteState.error||noteState.loaded);
         text(el('noteHistoryCount'),noteState.loaded?'지난 노트 '+noteState.notes.length+'개':'지난 노트');
         el('noteScheduleSave').disabled=!!(state.checkupBusy||noteState.busy||noteState.loading);
@@ -54,7 +106,7 @@
         var date=el('noteDate').value, previous=noteState.date;
         el('noteDate').value=previous;
         if(noteFormDirty()&&!confirm('작성 중인 노트를 저장하지 않고 다른 날짜를 볼까?')) return;
-        fillNoteForm(noteForDate(date),date); noteState.error=''; renderNoteFormState();
+        fillNoteForm(noteForDate(date),date); noteState.error=''; restoreNoteDraft(date); renderNoteFormState();
       }
       function newCheckupNote(){
         if(noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy) return;
@@ -73,6 +125,7 @@
             if(!hadLoaded&&!noteState.editingId&&data&&data.nextCheckupDate&&data.nextCheckupDate>=today()) date=data.nextCheckupDate;
             var current=noteState.editingId?noteState.notes.filter(function(note){return note.id===noteState.editingId;})[0]:noteForDate(date);
             fillNoteForm(current,date);
+            if(typeof storageGet==='function') restoreNoteDraft(date);
           }
           if(!state.checkupBusy&&el('noteScheduleDate').value===scheduleInput){
             var next=data&&data.nextCheckupDate>=today()?data.nextCheckupDate:'';
@@ -118,7 +171,7 @@
           edit.addEventListener('click',function(){
             if(noteState.busy||noteState.loading) return;
             if(noteFormDirty()&&!confirm('작성 중인 노트를 저장하지 않고 이 노트를 열까?'))return;
-            fillNoteForm(note);noteState.error='';renderNoteFormState();
+            fillNoteForm(note);noteState.error='';restoreNoteDraft(note.checkupDate);renderNoteFormState();
             var sheet=el('checkupNotes').querySelector('.sheet');if(sheet)sheet.scrollTop=0;el('noteQuestions').focus();
           });
           var del=document.createElement('button');del.type='button';del.textContent='삭제';
@@ -130,7 +183,7 @@
         if(!state.session||noteState.busy||noteState.loading||state.checkupBusy) return;
         if(!confirm(note.checkupDate+' 검진노트를 지울까?'))return;
         var token=state.session.token;noteState.busy=true;noteState.error='';renderNoteFormState('지우는 중…');
-        return callApi('apiDeleteCheckupNoteV310',[token,note.id],16000).then(unwrap).then(function(){
+        return callApi('apiDeleteCheckupNoteV310',[token,note.id,note.version,uuid()],16000).then(unwrap).then(function(){
           if(!state.session||state.session.token!==token||noteState.owner!==token)return;
           noteState.notes=noteState.notes.filter(function(item){return item.id!==note.id;});
           if(noteState.editingId===note.id)fillNoteForm(null,note.checkupDate);
@@ -138,26 +191,30 @@
         }).catch(function(error){
           if(!state.session||state.session.token!==token||noteState.owner!==token)return;
           noteState.busy=false;noteState.error='지우지 못했어: '+errorMessage(error);renderNoteFormState();
+          if(error&&error.code==='CONFLICT')return loadCheckupNotes();
         });
       }
       function saveCheckupNoteAction(){
-        if(noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy||!state.session) return Promise.resolve(false);
+        if(noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy||!state.session||noteState.conflict) return Promise.resolve(false);
         var payload=noteFormData();Object.keys(payload).forEach(function(key){payload[key]=String(payload[key]||'').trim();});
         payload.noteId=noteState.editingId;
+        if(payload.noteId) payload.version=noteState.version;
         if(!payload.checkupDate){toast('검진 날짜를 먼저 골라 줘.');return Promise.resolve(false);}
         var signature=JSON.stringify(payload);
         if(!noteState.attempt||noteState.attempt.signature!==signature)noteState.attempt={signature:signature,id:uuid()};
+        if(typeof storageSet==='function') storeNoteDraft();
         var token=state.session.token;noteState.busy=true;noteState.error='';renderNoteFormState();
         return callApi('apiSaveCheckupNoteV310',[token,payload,noteState.attempt.id],20000).then(unwrap).then(function(data){
           if(!state.session||state.session.token!==token||noteState.owner!==token)return false;
-          var note=Object.assign({},payload,{id:data&&data.noteId||payload.noteId,updatedAt:new Date().toISOString()});
+          var note=Object.assign({},payload,{id:data&&data.noteId||payload.noteId,version:data&&data.version,updatedAt:data&&data.version||new Date().toISOString()});
           if(!note.id)throw new Error('저장 결과를 확인하지 못했어. 다시 저장해 줘.');
           noteState.notes=noteState.notes.filter(function(item){return item.id!==note.id;});noteState.notes.push(note);
           noteState.notes.sort(function(a,b){return b.checkupDate.localeCompare(a.checkupDate);});
+          if(typeof storageRemove==='function') storageRemove(noteDraftKey(note.checkupDate));
           fillNoteForm(note);noteState.busy=false;renderNoteList(noteState.notes);renderWeightChart(noteState.notes);renderNoteFormState('저장됨 ✓ · 검진 후 결과도 이 노트에 이어서 적어봐.');
           toast('검진노트를 저장했어 🏥');return true;
         }).catch(function(error){
           if(!state.session||state.session.token!==token||noteState.owner!==token)return false;
-          noteState.busy=false;noteState.error='저장하지 못했어. 입력은 그대로 있어: '+errorMessage(error);renderNoteFormState();return false;
+          noteState.busy=false;noteState.conflict=!!(error&&error.code==='CONFLICT');noteState.error='저장하지 못했어. 입력은 그대로 있어: '+errorMessage(error);renderNoteFormState();return false;
         });
       }

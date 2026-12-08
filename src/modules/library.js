@@ -67,24 +67,26 @@
         return state.pagedFeeds&&state.pagedFeeds[kind];
       }
       function refreshPagedFeed(){
-        if(state.pagedFeeds) delete state.pagedFeeds[state.activeTab];
-        renderPosts(state.home&&state.home.posts||[]);
+        return fetchPagedFeed(state.activeTab,false,true);
       }
       function pagedResponseIsCurrent(kind,cache,token){
         return !!(state.session&&state.session.token===token&&pagedCache(kind)===cache&&cache.signature===pagedSignature(kind));
       }
-      function fetchPagedFeed(kind,append){
+      function fetchPagedFeed(kind,append,refresh){
         if(!state.session) return Promise.resolve(false);
         state.pagedFeeds=state.pagedFeeds||{};
         var signature=pagedSignature(kind), cache=pagedCache(kind);
         append=!!(append&&cache&&cache.signature===signature);
-        if(!append){
+        var previous=refresh&&cache&&cache.signature===signature?cache:null;
+        if(previous&&previous.loading)return previous.promise;
+        if(!append&&!previous){
           cache={signature:signature,posts:[],groups:[],partners:[],histories:{},offset:0,total:0,hasMore:false,loading:false,error:'',weekly:null};
           state.pagedFeeds[kind]=cache;
         }
         if(cache.loading) return cache.promise;
         var token=state.session.token, offset=append?cache.offset:0;
-        cache.loading=true; cache.error='';
+        cache.loading=true; cache.error=''; cache.refreshing=!!previous;
+        if(previous&&state.activeTab===kind)renderPosts(state.home&&state.home.posts||[]);
         var request=kind==='records'?pagedRequest('search_posts',{filters:libraryFilters(),offset:offset,limit:20}):pagedRequest('question_groups',{offset:offset,limit:10});
         var question=kind==='question'&&!append?weeklyQuestion():'';
         if(question){
@@ -156,7 +158,7 @@
           var message=document.createElement('div');message.className='status-card';message.setAttribute('role','status');
           var detail=document.createElement('p');detail.textContent='불러오지 못했어: '+cache.error;message.appendChild(detail);
           var retry=document.createElement('button');retry.className='secondary';retry.type='button';retry.textContent='다시 불러오기';
-          retry.addEventListener('click',function(){ if(cache.offset) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
+          retry.addEventListener('click',function(){ if(cache.offset&&!cache.refreshing) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
         }else if(!feed.children.length){
           if(cache.loading) { var loading=document.createElement('p');loading.className='status-card';loading.textContent=kind==='question'?'질문과 두 사람의 답변을 불러오는 중…':'검색 결과를 불러오는 중…';feed.appendChild(loading); }
           else if(kind==='records'&&state.recordView==='photos'&&!cache.hasMore){

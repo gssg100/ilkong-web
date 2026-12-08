@@ -1,6 +1,6 @@
       // 출산 준비: 실제 보유·최소 구매와 상담·일정을 같은 진입점에서 관리한다.
       var checklistBusy=false;
-      var preparationState={owner:'',seq:0,planSeq:0,planLoading:false,planAt:0,planRequestedAt:0,planRevision:'',planError:'',tab:'items',filter:'essential',category:'',items:[],plan:null,loading:false,saving:false,itemDraft:null,planDraft:null,taskDraft:null,taskEditor:null,loadError:'',bound:false};
+      var preparationState={owner:'',seq:0,planSeq:0,planLoading:false,planAt:0,planRequestedAt:0,planRevision:'',planError:'',tab:'items',filter:'all',category:'',items:[],plan:null,loading:false,saving:false,itemDraft:null,planDraft:null,taskDraft:null,taskEditor:null,loadError:'',bound:false};
       var PREP_STATES={unknown:'상태 미확인',planned:'준비 예정',partial:'일부 확보',ready:'이미 있음',waiting:'제공·배송 예정',hold:'구매 보류',skip:'구매 안 함'};
       var PREP_METHODS={unknown:'방식 미정',new:'새 제품',used:'당근',gift:'물려받기·선물',hospital:'병원 제공',owned:'기존 보유'};
       var PREP_TIMINGS={unknown:'시기 미정',before:'출산 전',after:'출산 후',as_needed:'필요 시'};
@@ -24,7 +24,7 @@
         var result={total:0,done:0,owned:0,used:0,after:0,spent:0,spentUnknown:0,remaining:0,priceUnknown:0};
         (items||[]).filter(function(i){return !(i.supersededBy&&i.supersededBy.length);}).forEach(function(item){
           var ready=preparationReady(item),essential=item.priority==='essential'&&item.timing==='before';
-          if(essential){result.total++;if(ready)result.done++;}
+          if(essential&&item.prepState!=='skip'){result.total++;if(ready)result.done++;}
           if(item.prepState==='ready')result.owned++;
           if(item.method==='used'&&!ready&&['hold','skip'].indexOf(item.prepState)<0&&item.timing!=='after')result.used++;
           if(item.timing==='after')result.after++;
@@ -48,7 +48,7 @@
         }
         var s=preparationSummary(items);
         text(el('summaryChecklistTitle'),s.total?'출산 전 필수 '+s.done+'/'+s.total:'출산 준비');
-        var next=items.filter(function(i){return i.priority==='essential'&&i.timing==='before'&&!preparationReady(i);})[0];
+        var next=items.filter(function(i){return i.priority==='essential'&&i.timing==='before'&&!preparationReady(i)&&!['hold','skip'].includes(i.prepState)&&!(i.supersededBy||[]).length;})[0];
         text(el('summaryChecklistDesc'),next?next.content:(s.total?'필수품 준비를 마쳤어':'보유·구매 계획을 확인해봐'));
       }
       function openChecklist(tab,taskId){
@@ -69,7 +69,6 @@
       function bindPreparation(){
         if(preparationState.bound)return;preparationState.bound=true;
         Array.prototype.forEach.call(document.querySelectorAll('[data-prep-tab]'),function(b){b.addEventListener('click',function(){preparationState.tab=b.getAttribute('data-prep-tab');renderPreparationTab();});});
-        el('prepCategory').addEventListener('change',function(){preparationState.category=this.value;renderChecklist(preparationState.items);});
         el('prepRetry').addEventListener('click',function(){loadChecklist();loadPreparationPlan();});
         el('prepAddTask').addEventListener('click',function(){editPreparationTask(null);});
       }
@@ -131,29 +130,95 @@
         if(item.owner)bits.push(item.owner);if(item.spent!=null&&String(item.spent)!=='')bits.push('기록한 지출 '+checklistMoney(item.spent)+'원');if(item.verification==='pending')bits.push('사용 적합성 확인 필요');return bits.join(' · ');
       }
       function renderChecklist(items){
-        preparationState.items=items||[];var s=preparationSummary(items);
-        var summary=el('prepSummary');summary.innerHTML='';var headline=document.createElement('strong');headline.textContent=s.total?'출산 전 필수 '+s.done+' / '+s.total+' 준비 완료':'출산 전 필수품을 먼저 정해봐';summary.appendChild(headline);
-        if(s.total){var progress=document.createElement('progress');progress.max=s.total;progress.value=s.done;progress.setAttribute('aria-label','출산 전 필수품 준비율');summary.appendChild(progress);}
-        var note=document.createElement('p');note.textContent='출산 후·선택품은 준비율에서 제외해. 필요한 만큼만 준비하면 돼.';summary.appendChild(note);
-        var details=document.createElement('details'),caption=document.createElement('summary');caption.textContent='보유·구매 계획과 비용 보기';details.appendChild(caption);
-        var amounts=document.createElement('p');amounts.textContent='이미 있음 '+s.owned+' · 출산 전 당근 후보 '+s.used+' · 출산 후 '+s.after+'\n기록한 준비 지출 '+checklistMoney(s.spent)+'원'+(s.spentUnknown?' · 지출 미확인 '+s.spentUnknown+'개':'')+'\n앞으로 살 필수품: 확인된 예상 '+checklistMoney(s.remaining)+'원'+(s.priceUnknown?' · 가격 미정 '+s.priceUnknown+'개':'')+'\n예상가격은 항목 전체 금액이야. 보류·제공 예정 물품은 구매 예상비용에서 제외해.';details.appendChild(amounts);summary.appendChild(details);
-        text(el('checklistStatus'),preparationState.loading?'최신 준비물을 확인하는 중…':items.length+'개 항목 · 변경은 저장 버튼으로 확정해');if(!preparationState.loadError)hide(el('prepRetry'));
-        var filters=el('checklistFilters');filters.innerHTML='';[['essential','출산 전 필수'],['all','전체'],['owned','이미 있음'],['used','당근으로 살 것'],['new','새로 살 것'],['after','출산 후'],['hold','보류·안 사기']].forEach(function(pair){
-          var b=document.createElement('button');b.type='button';b.className='chk-chip'+(preparationState.filter===pair[0]?' on':'');b.textContent=pair[1];b.setAttribute('aria-pressed',String(preparationState.filter===pair[0]));b.addEventListener('click',function(){preparationState.filter=pair[0];renderChecklist(items);});filters.appendChild(b);
+        preparationState.items=items||[];
+        var active=items.filter(function(item){return !(item.supersededBy||[]).length;});
+        var planned=active.filter(function(item){return !['hold','skip'].includes(item.prepState);});
+        var complete=planned.filter(preparationReady).length;
+        var summary=el('prepSummary');summary.replaceChildren();
+        var heading=document.createElement('div');heading.className='prep-check-heading';
+        var title=document.createElement('h3');title.textContent='🍼 출산 준비물 체크리스트';heading.appendChild(title);
+        var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy;
+        if(pregnancy&&pregnancy.phase!=='BORN'&&isFinite(calendarDay(pregnancy.dueDate))){
+          var days=calendarDay(pregnancy.dueDate)-calendarDay(today());
+          var date=document.createElement('span');date.className='prep-due';date.textContent=(days===0?'예정일 오늘':days>0?'출산 D-'+days:'예정일 D+'+Math.abs(days))+' · '+pregnancy.dueDate.replace(/-/g,'.');heading.appendChild(date);
+        }
+        summary.appendChild(heading);
+        var progressRow=document.createElement('div');progressRow.className='prep-check-heading prep-progress-label';
+        var count=document.createElement('strong');count.textContent=complete+' / '+planned.length+'개 준비 완료';
+        var percent=document.createElement('span');percent.textContent=(planned.length?Math.round(100*complete/planned.length):0)+'%';
+        progressRow.append(count,percent);summary.appendChild(progressRow);
+        var progress=document.createElement('progress');progress.max=planned.length||1;progress.value=complete;progress.setAttribute('aria-label','준비물 완료율');summary.appendChild(progress);
+        var deferred=active.length-planned.length;
+        if(deferred){var note=document.createElement('small');note.textContent='보류·구매 안 함 '+deferred+'개';summary.appendChild(note);}
+        text(el('checklistStatus'),preparationState.loading?'최신 준비물을 확인하는 중…':preparationState.loadError||'');if(!preparationState.loadError)hide(el('prepRetry'));
+        var filters=el('checklistFilters');filters.replaceChildren();
+        [['all','전체'],['todo','미완료만'],['used','당근'],['after','출산 후'],['hold','보류·구매 안 함']].forEach(function(pair){
+          var button=document.createElement('button');button.type='button';button.className='chk-chip'+(preparationState.filter===pair[0]?' on':'');button.textContent=pair[1];button.setAttribute('aria-pressed',String(preparationState.filter===pair[0]));
+          button.addEventListener('click',function(){preparationState.filter=pair[0];renderChecklist(items);Array.from(filters.children).find(function(child){return child.textContent===pair[1];}).focus();});filters.appendChild(button);
         });
-        var category=el('prepCategory'),names=Array.from(new Set(items.map(function(i){return i.category;}).filter(Boolean)));category.innerHTML='<option value="">모든 분류</option>'+names.map(function(n){return '<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>';}).join('');category.value=preparationState.category;
-        var list=el('checklistList');list.innerHTML='';var shown=items.filter(function(i){return !(i.supersededBy&&i.supersededBy.length)&&preparationFilter(i,preparationState.filter)&&(!preparationState.category||i.category===preparationState.category);});
-        shown.sort(function(a,b){return Number(preparationReady(a))-Number(preparationReady(b));});
-        if(!shown.length){var empty=document.createElement('p');empty.className='comment-empty';empty.textContent=items.length?'이 조건에는 준비물이 없어. 전체 목록도 확인해봐.':'첫 준비물을 적어봐.';list.appendChild(empty);}
-        shown.forEach(function(item){
-          var row=document.createElement('article');row.className='prep-item';
-          var top=document.createElement('div');top.className='prep-item-top';var name=document.createElement('strong');name.textContent=item.content;top.appendChild(name);
-          var badge=document.createElement('span');badge.className='prep-badge'+(preparationReady(item)?' ready':'');badge.textContent=PREP_STATES[item.prepState]||'상태 미확인';top.appendChild(badge);row.appendChild(top);
-          var sub=document.createElement('p');sub.className='prep-sub';sub.textContent=checklistSubtitle(item);row.appendChild(sub);
-          if(item.memo){var memo=document.createElement('p');memo.className='prep-sub';memo.textContent=item.memo;row.appendChild(memo);}
-          var actions=document.createElement('div');actions.className='prep-item-actions';
-          var edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='상세·수정';edit.setAttribute('aria-label',item.content+' 상세·수정');edit.addEventListener('click',function(){editPreparationItem(item);});actions.appendChild(edit);
-          if(['hold','skip'].indexOf(item.prepState)<0){var ready=document.createElement('button');ready.type='button';ready.className='secondary';ready.textContent=preparationReady(item)?'준비 상태 변경':item.verification==='pending'?'적합성 확인':item.prepState==='waiting'?'수령 확인':'확보 완료';ready.setAttribute('aria-label',item.content+' '+ready.textContent);ready.addEventListener('click',function(){editPreparationItem(item,true);});actions.appendChild(ready);}row.appendChild(actions);list.appendChild(row);
+        var list=el('checklistList');list.replaceChildren();
+        var groups=new Map();
+        active.forEach(function(item){
+          var category=item.category||'기타';
+          if(!groups.has(category))groups.set(category,[]);
+          groups.get(category).push(item);
+        });
+        groups.forEach(function(all,category){
+          var shown=all.filter(function(item){
+            if(preparationState.filter==='todo')return !preparationReady(item)&&!['hold','skip'].includes(item.prepState);
+            if(preparationState.filter==='used')return item.method==='used';
+            return preparationFilter(item,preparationState.filter);
+          });
+          if(!shown.length)return;
+          var heading=document.createElement('h3');heading.className='prep-group-heading';
+          var label=document.createElement('span');label.textContent=category;
+          var count=document.createElement('small');var groupPlan=all.filter(function(item){return !['hold','skip'].includes(item.prepState);});
+          count.textContent=groupPlan.filter(preparationReady).length+'/'+groupPlan.length;heading.append(label,count);list.appendChild(heading);
+          var group=document.createElement('div');group.className='prep-check-group';
+          shown.forEach(function(item){
+            var row=document.createElement('div');row.className='prep-check-row'+(preparationReady(item)?' checked':'');
+            var box=document.createElement('input');box.type='checkbox';box.className='prep-checkbox';box.checked=preparationReady(item);box.setAttribute('aria-label',item.content+' 준비 완료');
+            box.disabled=preparationState.loading||preparationState.saving||['hold','skip'].includes(item.prepState);
+            box.addEventListener('change',function(){
+              var done=box.checked;box.checked=preparationReady(item);
+              if(done&&item.verification==='pending'){editPreparationItem(item,true);return;}
+              quickCheckPreparation(item,done,box);
+            });
+            var body=document.createElement('div');body.className='prep-check-body';var name=document.createElement('strong');name.textContent=item.content+(item.model&&!item.content.includes(item.model)?' ('+item.model+')':'');body.appendChild(name);
+            var tag=item.prepState==='skip'||item.prepState==='hold'||item.prepState==='waiting'||item.prepState==='partial'?PREP_STATES[item.prepState]:item.method==='used'?'당근':item.timing==='after'?'출산 후':'';
+            if(tag){var badge=document.createElement('span');badge.className='prep-check-tag';badge.textContent=tag;body.appendChild(badge);}
+            var hint=[item.targetQuantity!=null?item.targetQuantity+item.unit:'',item.checkNotes||item.memo].filter(Boolean).join(' · ');
+            if(hint){var sub=document.createElement('p');sub.textContent=hint;body.appendChild(sub);}
+            var edit=document.createElement('button');edit.className='prep-check-edit';edit.type='button';edit.textContent='⋯';edit.setAttribute('aria-label',item.content+' 수정');edit.addEventListener('click',function(){editPreparationItem(item);});
+            row.append(box,body,edit);group.appendChild(row);
+          });list.appendChild(group);
+        });
+        if(!list.children.length){var empty=document.createElement('p');empty.className='comment-empty';empty.textContent=active.length?'이 조건에 맞는 준비물이 없어.':'첫 준비물을 추가해 봐.';list.appendChild(empty);}
+      }
+      function quickCheckPreparation(item,done,box){
+        var token=state.session&&state.session.token;
+        if(!token||preparationState.saving||preparationState.loading)return;
+        var patch={prepState:done?'ready':'planned'};
+        if(done&&item.targetQuantity!=null)patch.currentQuantity=Math.max(item.targetQuantity,item.currentQuantity||0);
+        preparationState.saving=true;
+        el('checklistList').querySelectorAll('input[type="checkbox"]').forEach(function(input){input.disabled=true;});
+        text(el('checklistStatus'),'저장 중…');
+        return callApi('apiSaveChecklistItemV500',[token,item.id,patch,item.version,uuid()],20000).then(unwrap).then(function(result){
+          if(!state.session||state.session.token!==token)return;
+          preparationState.saving=false;
+          Object.assign(item,patch,{version:result.version,done:done});
+          renderChecklist(preparationState.items);
+          state.homeSummaryChecklist=preparationState.items;
+          renderHomeSummary(state.home&&state.home.app&&state.home.app.pregnancy);
+          if(document.activeElement===document.body){
+            var replacement=Array.from(el('checklistList').querySelectorAll('input')).find(function(input){return input.getAttribute('aria-label')===box.getAttribute('aria-label');});
+            if(replacement)replacement.focus({preventScroll:true});
+          }
+        }).catch(function(error){
+          if(!state.session||state.session.token!==token)return;
+          preparationState.saving=false;renderChecklist(preparationState.items);
+          if(error&&error.code==='CONFLICT')loadChecklist();
+          toast(errorMessage(error));
         });
       }
       function preparationField(parent,key,labelText,value,options,type){
@@ -167,7 +232,7 @@
         if(preparationState.saving)return;
         if(preparationState.itemDraft&&!confirm('작성 중인 준비물 입력을 닫을까?'))return;
         var draft=Object.assign({id:'',version:null,content:'',prepState:'planned',method:'unknown',timing:'unknown',priority:'unknown',targetQuantity:null,targetMax:null,currentQuantity:null,unit:'개',price:'',spent:'',remainingPrice:'',costScope:'preparation',category:'',owner:'',memo:'',model:'',purchaseUrl:'',checkNotes:'',verification:'not_required',needWeek:0},item||{});
-        if(complete&&!preparationReady(draft)&&draft.verification!=='pending'){draft.prepState='ready';if(draft.targetQuantity!=null)draft.currentQuantity=draft.targetQuantity;}
+        if(complete&&!preparationReady(draft)){draft.prepState='ready';if(draft.targetQuantity!=null)draft.currentQuantity=Math.max(draft.targetQuantity,draft.currentQuantity||0);}
         draft.requestId=uuid();preparationState.itemDraft=draft;renderPreparationItemEditor();
         var editor=el('prepItemEditor');if(editor.scrollIntoView)editor.scrollIntoView({block:'start',behavior:'smooth'});var first=editor.querySelector('input');if(first)first.focus();
       }
@@ -176,12 +241,12 @@
         var title=document.createElement('h3');title.textContent=d.id?'준비물 정보 수정':'새 준비물';root.appendChild(title);
         var form=document.createElement('fieldset');form.className='prep-fields';form.disabled=preparationState.saving;var controls={};
         function add(parent,key,label,options,type){var input=preparationField(parent,key,label,d[key],options,type);controls[key]=input;input.addEventListener('input',function(){d[key]=input.value;});input.addEventListener('change',function(){d[key]=input.value;});return input;}
-        add(form,'content','물품명');add(form,'prepState','준비 상태',PREP_STATES);add(form,'method','확보 방식',PREP_METHODS);add(form,'timing','필요 시점',PREP_TIMINGS);add(form,'priority','중요도',PREP_PRIORITIES);add(form,'targetQuantity','목표 최소 수량 · 빈칸은 미확인',null,'number');add(form,'targetMax','목표 최대 수량 · 범위일 때만',null,'number');add(form,'currentQuantity','현재 수량 · 빈칸은 미확인',null,'number');add(form,'unit','수량 단위 · 개/장/팩/벌');
-        var detailsBox=document.createElement('details');detailsBox.className='chk-edit-details';var caption=document.createElement('summary');caption.textContent='자세히 · 비용·제품·검수·담당·출처';detailsBox.appendChild(caption);var extra=document.createElement('div');extra.className='prep-fields';
+        add(form,'content','물품명');add(form,'prepState','준비 상태',PREP_STATES);add(form,'memo','메모',null,'textarea');
+        var detailsBox=document.createElement('details');detailsBox.className='chk-edit-details';var caption=document.createElement('summary');caption.textContent='기존 상세 정보';detailsBox.open=d.verification==='pending'&&d.prepState==='ready';detailsBox.appendChild(caption);var extra=document.createElement('div');extra.className='prep-fields';
         var categories={'':'분류 미정'};PREP_CATEGORIES.concat([d.category||'']).filter(Boolean).forEach(function(c){categories[c]=c;});
-        add(extra,'category','카테고리',categories);add(extra,'owner','담당',{'':'미정','엄마':'엄마','아빠':'아빠','함께':'함께'});add(extra,'price','예상가격 · 항목 전체 원',null,'number');add(extra,'remainingPrice','부족분 예상 비용 · 일부 확보 시',null,'number');add(extra,'spent','실제 지출 · 무료는 0, 미확인은 빈칸',null,'number');add(extra,'costScope','지출 구분',{preparation:'이번 출산 준비 지출',existing:'기존 보유 · 이번 지출에서 제외'});add(extra,'model','상품·모델');add(extra,'purchaseUrl','구매 링크');add(extra,'verification','사용 적합성·안전 확인',{not_required:'추가 확인 항목 없음',pending:'확인 필요',verified:'확인 완료'});add(extra,'needWeek','필요 주차 · 미정은 0',null,'number');add(extra,'checkNotes','제품 호환·검수할 사항',null,'textarea');add(extra,'memo','비고',null,'textarea');detailsBox.appendChild(extra);
+        add(form,'category','분류',categories);add(extra,'method','확보 방식',PREP_METHODS);add(extra,'timing','필요 시점',PREP_TIMINGS);add(extra,'priority','중요도',PREP_PRIORITIES);add(extra,'targetQuantity','목표 최소 수량',null,'number');add(extra,'targetMax','목표 최대 수량',null,'number');add(extra,'currentQuantity','현재 수량',null,'number');add(extra,'unit','수량 단위');add(extra,'owner','담당',{'':'미정','엄마':'엄마','아빠':'아빠','함께':'함께'});add(extra,'price','예상가격 · 항목 전체 원',null,'number');add(extra,'remainingPrice','부족분 예상 비용 · 일부 확보 시',null,'number');add(extra,'spent','실제 지출 · 무료는 0, 미확인은 빈칸',null,'number');add(extra,'costScope','지출 구분',{preparation:'이번 출산 준비 지출',existing:'기존 보유 · 이번 지출에서 제외'});add(extra,'model','상품·모델');add(extra,'purchaseUrl','구매 링크');add(extra,'verification','사용 적합성·안전 확인',{not_required:'추가 확인 항목 없음',pending:'확인 필요',verified:'확인 완료'});add(extra,'needWeek','필요 주차 · 미정은 0',null,'number');add(extra,'checkNotes','제품 호환·검수할 사항',null,'textarea');detailsBox.appendChild(extra);
         var sources=document.createElement('p');sources.className='prep-source';sources.textContent='출처: '+((d.provenance||[]).map(function(p){return (p.label||'원본')+(p.date?' · '+p.date:'');}).join(' / ')||'사용자 입력')+(d.updatedAt?'\n최근 수정 '+d.updatedAt.slice(0,10):'');detailsBox.appendChild(sources);root.appendChild(form);form.appendChild(detailsBox);
-        var status=document.createElement('p');status.className='upload-note';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=d.error||'실제 보유·수령 상태로 기록해 줘. 저장 전까지 기존 값은 유지돼.';root.appendChild(status);
+        var status=document.createElement('p');status.className='upload-note';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=d.error||(d.verification==='pending'&&d.prepState==='ready'?'사용 적합성을 확인한 뒤 저장해 줘.':'');root.appendChild(status);
         var actions=document.createElement('div');actions.className='prep-form-actions';
         var cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';cancel.textContent='취소';cancel.disabled=preparationState.saving;cancel.addEventListener('click',function(){preparationState.itemDraft=null;root.innerHTML='';});actions.appendChild(cancel);
         if(d.id){var del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='삭제';del.disabled=preparationState.saving;del.addEventListener('click',function(){deletePreparationItem(d);});actions.appendChild(del);}
@@ -198,6 +263,7 @@
       }
       function savePreparationItem(){
         var token=state.session&&state.session.token,d=preparationState.itemDraft;if(!d||!token||token!==preparationState.owner||preparationState.saving)return Promise.resolve(false);
+        if(d.prepState==='ready'&&d.verification==='pending'){d.error='기존 상세 정보에서 사용 적합성을 확인한 뒤 저장해 줘.';renderPreparationItemEditor();return Promise.resolve(false);}
         if(d.conflict){toast('최신 값과 먼저 비교해 줘. 입력은 유지했어.');return Promise.resolve(false);}
         var payload={};['content','prepState','method','timing','priority','targetQuantity','targetMax','currentQuantity','unit','price','spent','remainingPrice','costScope','category','owner','memo','model','purchaseUrl','checkNotes','verification','needWeek'].forEach(function(k){payload[k]=d[k];});
         var invalidCount=['targetQuantity','targetMax','currentQuantity','needWeek'].some(function(k){var v=payload[k];return v!=null&&String(v)!==''&&(!/^\d+$/.test(String(v))||Number(v)>9999);});

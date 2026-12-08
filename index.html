@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v5.3.0 — 일콩이와 함께하는 주간 질문 -->
+<!-- 일콩 기록 v5.4.0 — 일콩이와 함께하는 주간 질문 -->
 <html lang="ko">
 <head>
   <base target="_top">
   <meta charset="UTF-8">
   <title>일콩 기록</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="ilkong-release-version" content="5.3.0">
-  <meta name="ilkong-release-date" content="2026-12-07">
+  <meta name="ilkong-release-version" content="5.4.0">
+  <meta name="ilkong-release-date" content="2026-12-08">
   <meta name="theme-color" content="#f5efe6">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -343,6 +343,23 @@
     .prep-source{font-size:12px;line-height:1.7;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}.prep-details{margin:16px 0;border:1px solid var(--line);border-radius:14px;padding:0 12px;min-width:0}.prep-details>summary{min-height:48px;padding:14px 0;cursor:pointer;font-weight:700;font-size:14px}.prep-details .prep-fields{padding-bottom:14px}.prep-details p{font-size:14px;line-height:1.7;overflow-wrap:anywhere}.prep-details a{color:var(--accent);text-decoration:underline;overflow-wrap:anywhere}.prep-budget{padding:14px;border-radius:14px;background:var(--bg);font-size:14px;line-height:1.8;white-space:pre-line;overflow-wrap:anywhere}.prep-date-list{display:flex;flex-wrap:wrap;gap:7px}.prep-date-list span{padding:7px 9px;border:1px solid var(--line);border-radius:9px;font-size:13px}
     .prep-task{border:1px solid var(--line);border-radius:15px;padding:14px;margin:12px 0;background:var(--card)}.prep-task label{display:flex;align-items:flex-start;gap:12px;font-size:15px;font-weight:650;line-height:1.6;min-height:44px}.prep-task input{width:24px;height:24px;min-width:24px;accent-color:var(--accent);margin-top:2px}.prep-task button{min-height:44px;font-size:13px}.prep-task span{overflow-wrap:anywhere}#prepAddTask,#prepRetry{min-height:46px;margin-bottom:12px}#prepEvidence .secondary{width:100%;margin:10px 0 14px;min-height:46px}
     @media(max-width:400px){.prep-fields{grid-template-columns:minmax(0,1fr)}.prep-tabs button{font-size:13px}.prep-summary{padding:14px}.prep-item{padding:14px}.prep-editor:not(:empty){padding:12px}.prep-item-actions{flex-wrap:wrap}.prep-item-actions button{flex-basis:120px}}
+
+    .home-weekly{margin:0 0 14px;min-height:48px}
+    .prep-check-heading,.prep-group-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .prep-check-heading h3,.prep-group-heading{font-size:17px;margin:0}
+    .prep-due,.prep-check-tag{padding:4px 8px;border-radius:8px;background:var(--bg);color:var(--muted);font-size:12px;font-weight:700}
+    .prep-progress-label{margin-top:16px}
+    .prep-group-heading{padding:6px 2px;margin-top:12px}
+    .prep-group-heading small,.prep-summary small{color:var(--muted)}
+    .prep-check-group{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+    .prep-check-row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:start;padding:10px 5px;gap:3px}
+    .prep-check-row+.prep-check-row{border-top:1px solid var(--line)}
+    .prep-checkbox{width:24px;height:24px;margin:10px;accent-color:var(--accent);cursor:pointer}
+    .prep-check-body{padding:8px 0;overflow-wrap:anywhere;line-height:1.45}
+    .prep-check-body strong{margin-right:6px}
+    .prep-check-body p{font-size:13px;margin:4px 0 0;color:var(--muted);white-space:pre-line}
+    .prep-check-row.checked .prep-check-body strong{color:var(--muted);text-decoration:line-through}
+    .prep-check-edit{border:0;background:none;color:var(--muted);min-width:44px;min-height:44px;font-size:20px}
 </style>
 </head>
 <body>
@@ -355,7 +372,7 @@
       <div class="logo">🌱</div>
       <h1>우리 둘과 일콩의 기록</h1>
       <p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-      <div id="loginVersion" class="login-version">일콩 기록 v5.3.0 · 2026.12.07 업데이트 (KST)</div>
+      <div id="loginVersion" class="login-version">일콩 기록 v5.4.0 · 2026.12.08 업데이트 (KST)</div>
       <div class="users">
         <button type="button" class="user-btn" data-user="JISU">지수</button>
         <button type="button" class="user-btn" data-user="HAKONG">하콩</button>
@@ -364,7 +381,7 @@
       <button id="loginButton" class="primary login-go" type="button">들어가기</button>
       <div id="loginStatus" class="login-status" role="status" aria-live="polite"></div>
       <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
-        <div id="loginReleaseStamp" class="release-stamp">최신 버전 v5.3.0 · 2026.12.07</div>
+        <div id="loginReleaseStamp" class="release-stamp">최신 버전 v5.4.0 · 2026.12.08</div>
         <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
         <details class="release-details" id="releaseHistory">
           <summary>버전별 업데이트 내역 보기</summary>
@@ -379,15 +396,16 @@
   <section id="appPage" class="page hidden">
     <div class="wrap">
       <header class="topbar">
-            <div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v5.3.0 · 2026.12.07 업데이트 (KST)</span></div></div>
+            <div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v5.4.0 · 2026.12.08 업데이트 (KST)</span></div></div>
         <button id="settingsButton" class="user-chip" type="button">지수</button>
       </header>
-      <div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div><button id="weeklyPrompt" class="checkup hidden" type="button" style="width:100%;cursor:pointer;text-align:center"></button></div></div>
+      <div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div></div></div>
       <section id="quickBar" class="quick" aria-label="기록 남기기">
         <div class="home-write-actions"><button id="quickWrite" class="save quick-main" type="button">기록 남기기</button><button id="quickKick" class="photo-quick hidden" type="button" aria-label="태동 세기">👣</button></div>
         <p id="homeRecordStatus" class="home-status hidden" role="status" aria-live="polite"></p>
         <div id="offlineBanner" class="offline-banner hidden"><span id="offlineText" role="status"></span><button id="offlineRetry" type="button">다시 보내기</button></div>
         <div id="recoveryBanner" class="recovery hidden"><span id="recoveryText" role="status"></span><button id="discardPending" class="discard" type="button">버리기</button></div>
+        <button id="weeklyPrompt" class="checkup home-weekly hidden" type="button" style="width:100%;cursor:pointer;text-align:center"></button>
       </section>
       <section id="homeSummary" class="home-summary" aria-labelledby="homeAgendaTitle">
         <div class="home-section-head"><h2 id="homeAgendaTitle">오늘과 다음 일정</h2><button id="homeAllTasks" class="home-text-button" type="button">일정·할 일 전체 <span aria-hidden="true">›</span></button></div>
@@ -568,7 +586,7 @@
         <div class="settings-box"><h3 id="settingsUser">로그인 정보</h3><p id="sessionInfo">현재 로그인 상태를 이 기기에서 관리해.</p></div>
         <div id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
           <h3>앱 업데이트</h3>
-            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v5.3.0 · 2026.12.07</div>
+            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v5.4.0 · 2026.12.08</div>
           <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
           <details class="release-details">
             <summary>버전별 업데이트 내역 보기</summary>
@@ -598,7 +616,7 @@
         </div>
         <div class="settings-box"><h3>기록 데이터 내보내기 💾 (사진 원본 별도)</h3><p>기록·댓글 정보와 사진 목록을 JSON 파일로 받을 수 있어. 사진 원본은 Supabase Storage에 별도로 저장되며 파일에 포함되지 않아. 앱 전체를 복구하는 완전 백업은 아니야.</p><button id="exportData" class="secondary" type="button" style="width:100%">데이터 내보내기</button><p id="exportStatus" class="upload-note" style="margin-top:8px"></p><p id="backupStatus" class="upload-note" style="margin-top:8px"></p></div>
         <div class="settings-box"><h3>관리자 전체 백업 · 복원 점검 🛡️</h3><p>서버 DB와 사진 원본을 따로 보관하고 복원 검증하는 관리자용 도구를 준비했어. 2026.10.14에는 통합 백업 모의 성공·오류 차단과 비운영 복원 대상 확인 절차도 강화했어. 이 기기의 JSON 내보내기와는 별개야.</p><p class="upload-note" role="note">현재 실제 운영 DB·사진 전체 백업과 별도 환경의 실복원 완료는 확인되지 않았어. 이 화면은 관리자 백업 성공 여부를 실시간으로 확인하지 못하니 운영 기록에서 검증해 줘.</p></div>
-        <div class="settings-box"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v5.3.0 · 2026.12.07 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
+        <div class="settings-box"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v5.4.0 · 2026.12.08 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
         <button id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
       </div>
     </div>
@@ -680,7 +698,6 @@
           <div id="prepItemEditor" class="prep-editor"></div>
           <div id="checklistStatus" class="upload-note" role="status" aria-live="polite"></div>
           <div id="checklistFilters" class="chk-filters prep-filters"></div>
-          <label class="prep-category">분류 <select id="prepCategory"><option value="">모든 분류</option></select></label>
           <div id="checklistList" class="note-list"></div>
         </section>
         <section id="prepPanel_tasks" class="hidden" role="region" aria-label="일정과 할 일">
@@ -729,6 +746,7 @@
         </div></details>
         <p id="noteStatus" class="upload-note note-status" role="status" aria-live="polite"></p>
         <button id="retryCheckupNotes" class="secondary hidden" type="button">노트 다시 불러오기</button>
+        <button id="compareCheckupNote" class="secondary hidden" type="button">최신 노트와 비교</button>
         <button id="saveCheckupNoteBottom" class="save note-save-bottom" type="button">노트 저장</button>
         <p class="upload-note note-draft-note">앱을 닫기 전에는 노트를 저장해 줘. 저장한 질문과 결과는 두 사람이 함께 볼 수 있어.</p>
         <details id="noteHistory" class="note-details"><summary id="noteHistoryCount">지난 노트</summary><div class="note-details-body">
@@ -781,16 +799,21 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '5.3.0';
+      var VERSION = '5.4.0';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-12-07',
+        date: '2026-12-08',
         timezone: 'Asia/Seoul',
         notes: [
-          '12월 14일부터 일콩이에게 전할 마음, 출산 준비, 함께한 순간과 앞으로 해주고 싶은 일을 매주 새 질문으로 기록',
-          '출생일을 등록한 다음 월요일에 첫 만남을 돌아보고 이후 생후 시기에 맞는 질문 표시'
+          '출산 준비물을 진행률과 분류별 체크리스트로 간단하게 정리',
+          '검진노트의 동시 수정과 삭제를 보호하고 날짜별 미저장 입력을 복구',
+          '빈 질문 답변을 막고 사진 갱신이 실패해도 마지막 목록을 표시'
         ],
         history: [
+          {version:'5.3.0',date:'2026-12-07',notes:[
+          '일콩이에게 전할 마음과 출산 준비, 함께한 순간을 매주 새 질문으로 기록',
+          '출생일을 등록한 다음 월요일부터 생후 시기에 맞는 질문 표시'
+        ]},
           {version:'5.2.0',date:'2026-11-29',notes:[
           '기록 목록과 월별 사진 보기를 한곳에서 전환하고 같은 기간과 검색 조건을 적용',
           '오래된 사진도 선택한 달부터 찾아보고 사진을 남긴 글과 댓글을 바로 확인'
@@ -1460,8 +1483,9 @@
         el('noteScheduleSave').addEventListener('click',saveNoteSchedule);
         el('retryCheckupNotes').addEventListener('click',loadCheckupNotes);
         el('newCheckupNote').addEventListener('click',newCheckupNote);
+        el('compareCheckupNote').addEventListener('click',compareCheckupDraft);
         el('noteDate').addEventListener('change',changeNoteDate);
-        ['noteQuestions','noteResult','noteWeight','noteBp','noteBabySize'].forEach(function(id){el(id).addEventListener('input',function(){noteState.error='';renderNoteFormState();});});
+        ['noteQuestions','noteResult','noteWeight','noteBp','noteBabySize'].forEach(function(id){el(id).addEventListener('input',function(){noteState.error='';storeNoteDraft();renderNoteFormState();});});
         el('noteHistory').addEventListener('toggle',function(){if(this.open)renderWeightChart(noteState.notes);});
         el('openBook').addEventListener('click',openBookMaker);
         el('closeBook').addEventListener('click',function(){ closeOverlaySheet('bookMaker'); });
@@ -5231,7 +5255,7 @@
 
       // 출산 준비: 실제 보유·최소 구매와 상담·일정을 같은 진입점에서 관리한다.
       var checklistBusy=false;
-      var preparationState={owner:'',seq:0,planSeq:0,planLoading:false,planAt:0,planRequestedAt:0,planRevision:'',planError:'',tab:'items',filter:'essential',category:'',items:[],plan:null,loading:false,saving:false,itemDraft:null,planDraft:null,taskDraft:null,taskEditor:null,loadError:'',bound:false};
+      var preparationState={owner:'',seq:0,planSeq:0,planLoading:false,planAt:0,planRequestedAt:0,planRevision:'',planError:'',tab:'items',filter:'all',category:'',items:[],plan:null,loading:false,saving:false,itemDraft:null,planDraft:null,taskDraft:null,taskEditor:null,loadError:'',bound:false};
       var PREP_STATES={unknown:'상태 미확인',planned:'준비 예정',partial:'일부 확보',ready:'이미 있음',waiting:'제공·배송 예정',hold:'구매 보류',skip:'구매 안 함'};
       var PREP_METHODS={unknown:'방식 미정',new:'새 제품',used:'당근',gift:'물려받기·선물',hospital:'병원 제공',owned:'기존 보유'};
       var PREP_TIMINGS={unknown:'시기 미정',before:'출산 전',after:'출산 후',as_needed:'필요 시'};
@@ -5255,7 +5279,7 @@
         var result={total:0,done:0,owned:0,used:0,after:0,spent:0,spentUnknown:0,remaining:0,priceUnknown:0};
         (items||[]).filter(function(i){return !(i.supersededBy&&i.supersededBy.length);}).forEach(function(item){
           var ready=preparationReady(item),essential=item.priority==='essential'&&item.timing==='before';
-          if(essential){result.total++;if(ready)result.done++;}
+          if(essential&&item.prepState!=='skip'){result.total++;if(ready)result.done++;}
           if(item.prepState==='ready')result.owned++;
           if(item.method==='used'&&!ready&&['hold','skip'].indexOf(item.prepState)<0&&item.timing!=='after')result.used++;
           if(item.timing==='after')result.after++;
@@ -5279,7 +5303,7 @@
         }
         var s=preparationSummary(items);
         text(el('summaryChecklistTitle'),s.total?'출산 전 필수 '+s.done+'/'+s.total:'출산 준비');
-        var next=items.filter(function(i){return i.priority==='essential'&&i.timing==='before'&&!preparationReady(i);})[0];
+        var next=items.filter(function(i){return i.priority==='essential'&&i.timing==='before'&&!preparationReady(i)&&!['hold','skip'].includes(i.prepState)&&!(i.supersededBy||[]).length;})[0];
         text(el('summaryChecklistDesc'),next?next.content:(s.total?'필수품 준비를 마쳤어':'보유·구매 계획을 확인해봐'));
       }
       function openChecklist(tab,taskId){
@@ -5300,7 +5324,6 @@
       function bindPreparation(){
         if(preparationState.bound)return;preparationState.bound=true;
         Array.prototype.forEach.call(document.querySelectorAll('[data-prep-tab]'),function(b){b.addEventListener('click',function(){preparationState.tab=b.getAttribute('data-prep-tab');renderPreparationTab();});});
-        el('prepCategory').addEventListener('change',function(){preparationState.category=this.value;renderChecklist(preparationState.items);});
         el('prepRetry').addEventListener('click',function(){loadChecklist();loadPreparationPlan();});
         el('prepAddTask').addEventListener('click',function(){editPreparationTask(null);});
       }
@@ -5362,29 +5385,95 @@
         if(item.owner)bits.push(item.owner);if(item.spent!=null&&String(item.spent)!=='')bits.push('기록한 지출 '+checklistMoney(item.spent)+'원');if(item.verification==='pending')bits.push('사용 적합성 확인 필요');return bits.join(' · ');
       }
       function renderChecklist(items){
-        preparationState.items=items||[];var s=preparationSummary(items);
-        var summary=el('prepSummary');summary.innerHTML='';var headline=document.createElement('strong');headline.textContent=s.total?'출산 전 필수 '+s.done+' / '+s.total+' 준비 완료':'출산 전 필수품을 먼저 정해봐';summary.appendChild(headline);
-        if(s.total){var progress=document.createElement('progress');progress.max=s.total;progress.value=s.done;progress.setAttribute('aria-label','출산 전 필수품 준비율');summary.appendChild(progress);}
-        var note=document.createElement('p');note.textContent='출산 후·선택품은 준비율에서 제외해. 필요한 만큼만 준비하면 돼.';summary.appendChild(note);
-        var details=document.createElement('details'),caption=document.createElement('summary');caption.textContent='보유·구매 계획과 비용 보기';details.appendChild(caption);
-        var amounts=document.createElement('p');amounts.textContent='이미 있음 '+s.owned+' · 출산 전 당근 후보 '+s.used+' · 출산 후 '+s.after+'\n기록한 준비 지출 '+checklistMoney(s.spent)+'원'+(s.spentUnknown?' · 지출 미확인 '+s.spentUnknown+'개':'')+'\n앞으로 살 필수품: 확인된 예상 '+checklistMoney(s.remaining)+'원'+(s.priceUnknown?' · 가격 미정 '+s.priceUnknown+'개':'')+'\n예상가격은 항목 전체 금액이야. 보류·제공 예정 물품은 구매 예상비용에서 제외해.';details.appendChild(amounts);summary.appendChild(details);
-        text(el('checklistStatus'),preparationState.loading?'최신 준비물을 확인하는 중…':items.length+'개 항목 · 변경은 저장 버튼으로 확정해');if(!preparationState.loadError)hide(el('prepRetry'));
-        var filters=el('checklistFilters');filters.innerHTML='';[['essential','출산 전 필수'],['all','전체'],['owned','이미 있음'],['used','당근으로 살 것'],['new','새로 살 것'],['after','출산 후'],['hold','보류·안 사기']].forEach(function(pair){
-          var b=document.createElement('button');b.type='button';b.className='chk-chip'+(preparationState.filter===pair[0]?' on':'');b.textContent=pair[1];b.setAttribute('aria-pressed',String(preparationState.filter===pair[0]));b.addEventListener('click',function(){preparationState.filter=pair[0];renderChecklist(items);});filters.appendChild(b);
+        preparationState.items=items||[];
+        var active=items.filter(function(item){return !(item.supersededBy||[]).length;});
+        var planned=active.filter(function(item){return !['hold','skip'].includes(item.prepState);});
+        var complete=planned.filter(preparationReady).length;
+        var summary=el('prepSummary');summary.replaceChildren();
+        var heading=document.createElement('div');heading.className='prep-check-heading';
+        var title=document.createElement('h3');title.textContent='🍼 출산 준비물 체크리스트';heading.appendChild(title);
+        var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy;
+        if(pregnancy&&pregnancy.phase!=='BORN'&&isFinite(calendarDay(pregnancy.dueDate))){
+          var days=calendarDay(pregnancy.dueDate)-calendarDay(today());
+          var date=document.createElement('span');date.className='prep-due';date.textContent=(days===0?'예정일 오늘':days>0?'출산 D-'+days:'예정일 D+'+Math.abs(days))+' · '+pregnancy.dueDate.replace(/-/g,'.');heading.appendChild(date);
+        }
+        summary.appendChild(heading);
+        var progressRow=document.createElement('div');progressRow.className='prep-check-heading prep-progress-label';
+        var count=document.createElement('strong');count.textContent=complete+' / '+planned.length+'개 준비 완료';
+        var percent=document.createElement('span');percent.textContent=(planned.length?Math.round(100*complete/planned.length):0)+'%';
+        progressRow.append(count,percent);summary.appendChild(progressRow);
+        var progress=document.createElement('progress');progress.max=planned.length||1;progress.value=complete;progress.setAttribute('aria-label','준비물 완료율');summary.appendChild(progress);
+        var deferred=active.length-planned.length;
+        if(deferred){var note=document.createElement('small');note.textContent='보류·구매 안 함 '+deferred+'개';summary.appendChild(note);}
+        text(el('checklistStatus'),preparationState.loading?'최신 준비물을 확인하는 중…':preparationState.loadError||'');if(!preparationState.loadError)hide(el('prepRetry'));
+        var filters=el('checklistFilters');filters.replaceChildren();
+        [['all','전체'],['todo','미완료만'],['used','당근'],['after','출산 후'],['hold','보류·구매 안 함']].forEach(function(pair){
+          var button=document.createElement('button');button.type='button';button.className='chk-chip'+(preparationState.filter===pair[0]?' on':'');button.textContent=pair[1];button.setAttribute('aria-pressed',String(preparationState.filter===pair[0]));
+          button.addEventListener('click',function(){preparationState.filter=pair[0];renderChecklist(items);Array.from(filters.children).find(function(child){return child.textContent===pair[1];}).focus();});filters.appendChild(button);
         });
-        var category=el('prepCategory'),names=Array.from(new Set(items.map(function(i){return i.category;}).filter(Boolean)));category.innerHTML='<option value="">모든 분류</option>'+names.map(function(n){return '<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>';}).join('');category.value=preparationState.category;
-        var list=el('checklistList');list.innerHTML='';var shown=items.filter(function(i){return !(i.supersededBy&&i.supersededBy.length)&&preparationFilter(i,preparationState.filter)&&(!preparationState.category||i.category===preparationState.category);});
-        shown.sort(function(a,b){return Number(preparationReady(a))-Number(preparationReady(b));});
-        if(!shown.length){var empty=document.createElement('p');empty.className='comment-empty';empty.textContent=items.length?'이 조건에는 준비물이 없어. 전체 목록도 확인해봐.':'첫 준비물을 적어봐.';list.appendChild(empty);}
-        shown.forEach(function(item){
-          var row=document.createElement('article');row.className='prep-item';
-          var top=document.createElement('div');top.className='prep-item-top';var name=document.createElement('strong');name.textContent=item.content;top.appendChild(name);
-          var badge=document.createElement('span');badge.className='prep-badge'+(preparationReady(item)?' ready':'');badge.textContent=PREP_STATES[item.prepState]||'상태 미확인';top.appendChild(badge);row.appendChild(top);
-          var sub=document.createElement('p');sub.className='prep-sub';sub.textContent=checklistSubtitle(item);row.appendChild(sub);
-          if(item.memo){var memo=document.createElement('p');memo.className='prep-sub';memo.textContent=item.memo;row.appendChild(memo);}
-          var actions=document.createElement('div');actions.className='prep-item-actions';
-          var edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='상세·수정';edit.setAttribute('aria-label',item.content+' 상세·수정');edit.addEventListener('click',function(){editPreparationItem(item);});actions.appendChild(edit);
-          if(['hold','skip'].indexOf(item.prepState)<0){var ready=document.createElement('button');ready.type='button';ready.className='secondary';ready.textContent=preparationReady(item)?'준비 상태 변경':item.verification==='pending'?'적합성 확인':item.prepState==='waiting'?'수령 확인':'확보 완료';ready.setAttribute('aria-label',item.content+' '+ready.textContent);ready.addEventListener('click',function(){editPreparationItem(item,true);});actions.appendChild(ready);}row.appendChild(actions);list.appendChild(row);
+        var list=el('checklistList');list.replaceChildren();
+        var groups=new Map();
+        active.forEach(function(item){
+          var category=item.category||'기타';
+          if(!groups.has(category))groups.set(category,[]);
+          groups.get(category).push(item);
+        });
+        groups.forEach(function(all,category){
+          var shown=all.filter(function(item){
+            if(preparationState.filter==='todo')return !preparationReady(item)&&!['hold','skip'].includes(item.prepState);
+            if(preparationState.filter==='used')return item.method==='used';
+            return preparationFilter(item,preparationState.filter);
+          });
+          if(!shown.length)return;
+          var heading=document.createElement('h3');heading.className='prep-group-heading';
+          var label=document.createElement('span');label.textContent=category;
+          var count=document.createElement('small');var groupPlan=all.filter(function(item){return !['hold','skip'].includes(item.prepState);});
+          count.textContent=groupPlan.filter(preparationReady).length+'/'+groupPlan.length;heading.append(label,count);list.appendChild(heading);
+          var group=document.createElement('div');group.className='prep-check-group';
+          shown.forEach(function(item){
+            var row=document.createElement('div');row.className='prep-check-row'+(preparationReady(item)?' checked':'');
+            var box=document.createElement('input');box.type='checkbox';box.className='prep-checkbox';box.checked=preparationReady(item);box.setAttribute('aria-label',item.content+' 준비 완료');
+            box.disabled=preparationState.loading||preparationState.saving||['hold','skip'].includes(item.prepState);
+            box.addEventListener('change',function(){
+              var done=box.checked;box.checked=preparationReady(item);
+              if(done&&item.verification==='pending'){editPreparationItem(item,true);return;}
+              quickCheckPreparation(item,done,box);
+            });
+            var body=document.createElement('div');body.className='prep-check-body';var name=document.createElement('strong');name.textContent=item.content+(item.model&&!item.content.includes(item.model)?' ('+item.model+')':'');body.appendChild(name);
+            var tag=item.prepState==='skip'||item.prepState==='hold'||item.prepState==='waiting'||item.prepState==='partial'?PREP_STATES[item.prepState]:item.method==='used'?'당근':item.timing==='after'?'출산 후':'';
+            if(tag){var badge=document.createElement('span');badge.className='prep-check-tag';badge.textContent=tag;body.appendChild(badge);}
+            var hint=[item.targetQuantity!=null?item.targetQuantity+item.unit:'',item.checkNotes||item.memo].filter(Boolean).join(' · ');
+            if(hint){var sub=document.createElement('p');sub.textContent=hint;body.appendChild(sub);}
+            var edit=document.createElement('button');edit.className='prep-check-edit';edit.type='button';edit.textContent='⋯';edit.setAttribute('aria-label',item.content+' 수정');edit.addEventListener('click',function(){editPreparationItem(item);});
+            row.append(box,body,edit);group.appendChild(row);
+          });list.appendChild(group);
+        });
+        if(!list.children.length){var empty=document.createElement('p');empty.className='comment-empty';empty.textContent=active.length?'이 조건에 맞는 준비물이 없어.':'첫 준비물을 추가해 봐.';list.appendChild(empty);}
+      }
+      function quickCheckPreparation(item,done,box){
+        var token=state.session&&state.session.token;
+        if(!token||preparationState.saving||preparationState.loading)return;
+        var patch={prepState:done?'ready':'planned'};
+        if(done&&item.targetQuantity!=null)patch.currentQuantity=Math.max(item.targetQuantity,item.currentQuantity||0);
+        preparationState.saving=true;
+        el('checklistList').querySelectorAll('input[type="checkbox"]').forEach(function(input){input.disabled=true;});
+        text(el('checklistStatus'),'저장 중…');
+        return callApi('apiSaveChecklistItemV500',[token,item.id,patch,item.version,uuid()],20000).then(unwrap).then(function(result){
+          if(!state.session||state.session.token!==token)return;
+          preparationState.saving=false;
+          Object.assign(item,patch,{version:result.version,done:done});
+          renderChecklist(preparationState.items);
+          state.homeSummaryChecklist=preparationState.items;
+          renderHomeSummary(state.home&&state.home.app&&state.home.app.pregnancy);
+          if(document.activeElement===document.body){
+            var replacement=Array.from(el('checklistList').querySelectorAll('input')).find(function(input){return input.getAttribute('aria-label')===box.getAttribute('aria-label');});
+            if(replacement)replacement.focus({preventScroll:true});
+          }
+        }).catch(function(error){
+          if(!state.session||state.session.token!==token)return;
+          preparationState.saving=false;renderChecklist(preparationState.items);
+          if(error&&error.code==='CONFLICT')loadChecklist();
+          toast(errorMessage(error));
         });
       }
       function preparationField(parent,key,labelText,value,options,type){
@@ -5398,7 +5487,7 @@
         if(preparationState.saving)return;
         if(preparationState.itemDraft&&!confirm('작성 중인 준비물 입력을 닫을까?'))return;
         var draft=Object.assign({id:'',version:null,content:'',prepState:'planned',method:'unknown',timing:'unknown',priority:'unknown',targetQuantity:null,targetMax:null,currentQuantity:null,unit:'개',price:'',spent:'',remainingPrice:'',costScope:'preparation',category:'',owner:'',memo:'',model:'',purchaseUrl:'',checkNotes:'',verification:'not_required',needWeek:0},item||{});
-        if(complete&&!preparationReady(draft)&&draft.verification!=='pending'){draft.prepState='ready';if(draft.targetQuantity!=null)draft.currentQuantity=draft.targetQuantity;}
+        if(complete&&!preparationReady(draft)){draft.prepState='ready';if(draft.targetQuantity!=null)draft.currentQuantity=Math.max(draft.targetQuantity,draft.currentQuantity||0);}
         draft.requestId=uuid();preparationState.itemDraft=draft;renderPreparationItemEditor();
         var editor=el('prepItemEditor');if(editor.scrollIntoView)editor.scrollIntoView({block:'start',behavior:'smooth'});var first=editor.querySelector('input');if(first)first.focus();
       }
@@ -5407,12 +5496,12 @@
         var title=document.createElement('h3');title.textContent=d.id?'준비물 정보 수정':'새 준비물';root.appendChild(title);
         var form=document.createElement('fieldset');form.className='prep-fields';form.disabled=preparationState.saving;var controls={};
         function add(parent,key,label,options,type){var input=preparationField(parent,key,label,d[key],options,type);controls[key]=input;input.addEventListener('input',function(){d[key]=input.value;});input.addEventListener('change',function(){d[key]=input.value;});return input;}
-        add(form,'content','물품명');add(form,'prepState','준비 상태',PREP_STATES);add(form,'method','확보 방식',PREP_METHODS);add(form,'timing','필요 시점',PREP_TIMINGS);add(form,'priority','중요도',PREP_PRIORITIES);add(form,'targetQuantity','목표 최소 수량 · 빈칸은 미확인',null,'number');add(form,'targetMax','목표 최대 수량 · 범위일 때만',null,'number');add(form,'currentQuantity','현재 수량 · 빈칸은 미확인',null,'number');add(form,'unit','수량 단위 · 개/장/팩/벌');
-        var detailsBox=document.createElement('details');detailsBox.className='chk-edit-details';var caption=document.createElement('summary');caption.textContent='자세히 · 비용·제품·검수·담당·출처';detailsBox.appendChild(caption);var extra=document.createElement('div');extra.className='prep-fields';
+        add(form,'content','물품명');add(form,'prepState','준비 상태',PREP_STATES);add(form,'memo','메모',null,'textarea');
+        var detailsBox=document.createElement('details');detailsBox.className='chk-edit-details';var caption=document.createElement('summary');caption.textContent='기존 상세 정보';detailsBox.open=d.verification==='pending'&&d.prepState==='ready';detailsBox.appendChild(caption);var extra=document.createElement('div');extra.className='prep-fields';
         var categories={'':'분류 미정'};PREP_CATEGORIES.concat([d.category||'']).filter(Boolean).forEach(function(c){categories[c]=c;});
-        add(extra,'category','카테고리',categories);add(extra,'owner','담당',{'':'미정','엄마':'엄마','아빠':'아빠','함께':'함께'});add(extra,'price','예상가격 · 항목 전체 원',null,'number');add(extra,'remainingPrice','부족분 예상 비용 · 일부 확보 시',null,'number');add(extra,'spent','실제 지출 · 무료는 0, 미확인은 빈칸',null,'number');add(extra,'costScope','지출 구분',{preparation:'이번 출산 준비 지출',existing:'기존 보유 · 이번 지출에서 제외'});add(extra,'model','상품·모델');add(extra,'purchaseUrl','구매 링크');add(extra,'verification','사용 적합성·안전 확인',{not_required:'추가 확인 항목 없음',pending:'확인 필요',verified:'확인 완료'});add(extra,'needWeek','필요 주차 · 미정은 0',null,'number');add(extra,'checkNotes','제품 호환·검수할 사항',null,'textarea');add(extra,'memo','비고',null,'textarea');detailsBox.appendChild(extra);
+        add(form,'category','분류',categories);add(extra,'method','확보 방식',PREP_METHODS);add(extra,'timing','필요 시점',PREP_TIMINGS);add(extra,'priority','중요도',PREP_PRIORITIES);add(extra,'targetQuantity','목표 최소 수량',null,'number');add(extra,'targetMax','목표 최대 수량',null,'number');add(extra,'currentQuantity','현재 수량',null,'number');add(extra,'unit','수량 단위');add(extra,'owner','담당',{'':'미정','엄마':'엄마','아빠':'아빠','함께':'함께'});add(extra,'price','예상가격 · 항목 전체 원',null,'number');add(extra,'remainingPrice','부족분 예상 비용 · 일부 확보 시',null,'number');add(extra,'spent','실제 지출 · 무료는 0, 미확인은 빈칸',null,'number');add(extra,'costScope','지출 구분',{preparation:'이번 출산 준비 지출',existing:'기존 보유 · 이번 지출에서 제외'});add(extra,'model','상품·모델');add(extra,'purchaseUrl','구매 링크');add(extra,'verification','사용 적합성·안전 확인',{not_required:'추가 확인 항목 없음',pending:'확인 필요',verified:'확인 완료'});add(extra,'needWeek','필요 주차 · 미정은 0',null,'number');add(extra,'checkNotes','제품 호환·검수할 사항',null,'textarea');detailsBox.appendChild(extra);
         var sources=document.createElement('p');sources.className='prep-source';sources.textContent='출처: '+((d.provenance||[]).map(function(p){return (p.label||'원본')+(p.date?' · '+p.date:'');}).join(' / ')||'사용자 입력')+(d.updatedAt?'\n최근 수정 '+d.updatedAt.slice(0,10):'');detailsBox.appendChild(sources);root.appendChild(form);form.appendChild(detailsBox);
-        var status=document.createElement('p');status.className='upload-note';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=d.error||'실제 보유·수령 상태로 기록해 줘. 저장 전까지 기존 값은 유지돼.';root.appendChild(status);
+        var status=document.createElement('p');status.className='upload-note';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=d.error||(d.verification==='pending'&&d.prepState==='ready'?'사용 적합성을 확인한 뒤 저장해 줘.':'');root.appendChild(status);
         var actions=document.createElement('div');actions.className='prep-form-actions';
         var cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';cancel.textContent='취소';cancel.disabled=preparationState.saving;cancel.addEventListener('click',function(){preparationState.itemDraft=null;root.innerHTML='';});actions.appendChild(cancel);
         if(d.id){var del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='삭제';del.disabled=preparationState.saving;del.addEventListener('click',function(){deletePreparationItem(d);});actions.appendChild(del);}
@@ -5429,6 +5518,7 @@
       }
       function savePreparationItem(){
         var token=state.session&&state.session.token,d=preparationState.itemDraft;if(!d||!token||token!==preparationState.owner||preparationState.saving)return Promise.resolve(false);
+        if(d.prepState==='ready'&&d.verification==='pending'){d.error='기존 상세 정보에서 사용 적합성을 확인한 뒤 저장해 줘.';renderPreparationItemEditor();return Promise.resolve(false);}
         if(d.conflict){toast('최신 값과 먼저 비교해 줘. 입력은 유지했어.');return Promise.resolve(false);}
         var payload={};['content','prepState','method','timing','priority','targetQuantity','targetMax','currentQuantity','unit','price','spent','remainingPrice','costScope','category','owner','memo','model','purchaseUrl','checkNotes','verification','needWeek'].forEach(function(k){payload[k]=d[k];});
         var invalidCount=['targetQuantity','targetMax','currentQuantity','needWeek'].some(function(k){var v=payload[k];return v!=null&&String(v)!==''&&(!/^\d+$/.test(String(v))||Number(v)>9999);});
@@ -5540,7 +5630,7 @@
         var overdue=entries.filter(function(entry){ return entry.date<date; });
         var upcoming=entries.filter(function(entry){ return entry.date>date; });
         var groups=[
-          {title:'오늘',entries:todayEntries.slice(0,3)},
+          {title:'오늘',entries:todayEntries.slice(0,3),extra:todayEntries.slice(3)},
           {title:'날짜가 지난 할 일',entries:overdue.slice(-2).reverse()},
           {title:'다음 일정',entries:upcoming.slice(0,2)}
         ];
@@ -5552,7 +5642,7 @@
             if(!group.entries.length) return;
             var section=document.createElement('section'); section.className='home-agenda-group';
             var title=document.createElement('h3'); title.textContent=group.title; section.appendChild(title);
-            group.entries.forEach(function(entry){
+            function appendRow(entry,container){
               var button=document.createElement('button'); button.type='button'; button.className='home-agenda-row';
               var name=document.createElement('strong'); name.textContent=entry.title;
               var detail=document.createElement('small'); detail.textContent=[formatKoreanDate(entry.date),entry.detail].filter(Boolean).join(' · ');
@@ -5562,8 +5652,14 @@
                 if(entry.kind==='checkup') openCheckupNotes();
                 else openChecklist(entry.kind,entry.id);
               });
-              section.appendChild(button);
-            });
+              container.appendChild(button);
+            }
+            group.entries.forEach(function(entry){appendRow(entry,section);});
+            if(group.extra&&group.extra.length){
+              var more=document.createElement('details'),label=document.createElement('summary');
+              label.className='home-text-button';label.textContent='오늘 일정 '+group.extra.length+'개 더 보기';
+              more.appendChild(label);group.extra.forEach(function(entry){appendRow(entry,more);});section.appendChild(more);
+            }
             root.appendChild(section);
           });
         }
@@ -6298,16 +6394,66 @@
       }
 
       // 검진 일정과 질문·결과를 한 화면에서 이어 쓴다.
-      var noteState={owner:'',busy:false,loading:false,loaded:false,seq:0,editingId:'',attempt:null,notes:[],baseline:'',date:'',error:''};
+      var noteState={owner:'',busy:false,loading:false,loaded:false,seq:0,editingId:'',attempt:null,notes:[],baseline:'',date:'',error:'',version:undefined,conflict:false};
       function noteFormData(){
         return {checkupDate:el('noteDate').value,questions:el('noteQuestions').value,result:el('noteResult').value,weight:el('noteWeight').value,bloodPressure:el('noteBp').value,babySize:el('noteBabySize').value};
+      }
+      function noteDraftKey(date){
+        return 'ilkong_checkup_draft_'+currentUserId()+'_'+date;
+      }
+      function storeNoteDraft(){
+        var data=noteFormData();
+        if(!state.session||!isFinite(calendarDay(data.checkupDate))) return;
+        var key=noteDraftKey(data.checkupDate);
+        if(!noteFormDirty()){ storageRemove(key); return; }
+        if(!storageSet(key,JSON.stringify({data:data,baseline:noteState.baseline,id:noteState.editingId,version:noteState.version,attempt:noteState.attempt}))){
+          noteState.error='이 기기에 초안을 보관하지 못했어. 화면을 닫기 전에 저장해 줘.';
+        }
+      }
+      function restoreNoteDraft(date){
+        if(!state.session||!isFinite(calendarDay(date))) return;
+        var draft;
+        try{draft=JSON.parse(storageGet(noteDraftKey(date))||'null');}catch(error){return;}
+        if(!draft||!draft.data||!draft.baseline) return;
+        var latest=noteForDate(date);
+        fillNoteForm(draft.data,date);
+        noteState.editingId=draft.id||'';
+        noteState.version=draft.version;
+        noteState.baseline=draft.baseline;
+        noteState.attempt=draft.attempt||null;
+        noteState.conflict=(latest&&latest.id||'')!==noteState.editingId||!!(latest&&latest.version!==noteState.version);
+        renderNoteFormState('이 기기에 보관한 미저장 노트를 불러왔어.');
+      }
+      function compareCheckupDraft(){
+        if(!noteState.conflict||noteState.loading||noteState.busy) return;
+        var data=noteFormData(), base=JSON.parse(noteState.baseline), id=noteState.editingId;
+        return loadCheckupNotes().then(function(ok){
+          if(!ok||!noteState.conflict) return;
+          var latest=id?noteState.notes.find(function(item){return item.id===id;}):noteForDate(data.checkupDate);
+          if(!latest){renderNoteFormState('다른 기기에서 지운 노트야. 입력은 이 기기에 보관했어.');return;}
+          var fields={questions:'물어볼 것',result:'검진 결과',weight:'체중',bloodPressure:'혈압',babySize:'아기 크기'};
+          var overlap=Object.keys(fields).filter(function(key){
+            return data[key]!==base[key]&&String(latest[key]||'')!==base[key]&&String(latest[key]||'')!==data[key];
+          });
+          if(overlap.length&&!confirm(overlap.map(function(key){
+            return fields[key]+'\n현재 저장된 내용: '+(latest[key]||'비어 있음')+'\n내 입력: '+(data[key]||'비어 있음');
+          }).join('\n\n')+'\n\n겹치는 칸에 내 입력을 유지할까? 취소하면 미저장 상태로 돌아가.'))return;
+          var merged=Object.assign({},latest);
+          Object.keys(fields).forEach(function(key){if(data[key]!==base[key]) merged[key]=data[key];});
+          fillNoteForm(latest);
+          var baseline=noteState.baseline;
+          fillNoteForm(merged);
+          noteState.baseline=baseline;
+          storeNoteDraft();
+          renderNoteFormState('최신 내용과 합쳤어. 확인하고 저장해 줘.');
+        });
       }
       function noteFormDirty(){
         return JSON.stringify(noteFormData())!==noteState.baseline;
       }
       function fillNoteForm(note,date){
         note=note||{};
-        noteState.editingId=note.id||''; noteState.attempt=null;
+        noteState.editingId=note.id||''; noteState.version=note.version; noteState.conflict=false; noteState.attempt=null;
         el('noteDate').value=note.checkupDate||date||'';
         el('noteQuestions').value=note.questions||''; el('noteResult').value=note.result||'';
         el('noteWeight').value=note.weight||''; el('noteBp').value=note.bloodPressure||''; el('noteBabySize').value=note.babySize||'';
@@ -6336,12 +6482,14 @@
         hide(el('weightChartBox')); loadCheckupNotes();
       }
       function renderNoteFormState(message){
+        var compare=el('compareCheckupNote');if(compare)compare.classList.toggle('hidden',!noteState.conflict);
         var locked=noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy;
         ['noteDate','noteQuestions','noteResult','noteWeight','noteBp','noteBabySize','newCheckupNote','saveCheckupNote','saveCheckupNoteBottom'].forEach(function(id){el(id).disabled=locked;});
         var status=message||noteState.error||(noteState.busy?'저장하는 중…':noteState.loading?'기존 노트를 확인하는 중…':noteFormDirty()?'아직 저장하지 않은 내용이 있어.':noteState.editingId?'저장된 노트를 이어 쓰는 중이야.':'질문을 먼저 저장하고 검진 후 결과를 덧붙여봐.');
         text(el('noteStatus'),status);
         var label=noteState.busy?'저장 중…':noteState.editingId?'수정 저장':'노트 저장';
         text(el('saveCheckupNote'),label);text(el('saveCheckupNoteBottom'),label);
+        if(noteState.conflict){el('saveCheckupNote').disabled=true;el('saveCheckupNoteBottom').disabled=true;}
         el('retryCheckupNotes').classList.toggle('hidden',!noteState.error||noteState.loaded);
         text(el('noteHistoryCount'),noteState.loaded?'지난 노트 '+noteState.notes.length+'개':'지난 노트');
         el('noteScheduleSave').disabled=!!(state.checkupBusy||noteState.busy||noteState.loading);
@@ -6353,7 +6501,7 @@
         var date=el('noteDate').value, previous=noteState.date;
         el('noteDate').value=previous;
         if(noteFormDirty()&&!confirm('작성 중인 노트를 저장하지 않고 다른 날짜를 볼까?')) return;
-        fillNoteForm(noteForDate(date),date); noteState.error=''; renderNoteFormState();
+        fillNoteForm(noteForDate(date),date); noteState.error=''; restoreNoteDraft(date); renderNoteFormState();
       }
       function newCheckupNote(){
         if(noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy) return;
@@ -6372,6 +6520,7 @@
             if(!hadLoaded&&!noteState.editingId&&data&&data.nextCheckupDate&&data.nextCheckupDate>=today()) date=data.nextCheckupDate;
             var current=noteState.editingId?noteState.notes.filter(function(note){return note.id===noteState.editingId;})[0]:noteForDate(date);
             fillNoteForm(current,date);
+            if(typeof storageGet==='function') restoreNoteDraft(date);
           }
           if(!state.checkupBusy&&el('noteScheduleDate').value===scheduleInput){
             var next=data&&data.nextCheckupDate>=today()?data.nextCheckupDate:'';
@@ -6417,7 +6566,7 @@
           edit.addEventListener('click',function(){
             if(noteState.busy||noteState.loading) return;
             if(noteFormDirty()&&!confirm('작성 중인 노트를 저장하지 않고 이 노트를 열까?'))return;
-            fillNoteForm(note);noteState.error='';renderNoteFormState();
+            fillNoteForm(note);noteState.error='';restoreNoteDraft(note.checkupDate);renderNoteFormState();
             var sheet=el('checkupNotes').querySelector('.sheet');if(sheet)sheet.scrollTop=0;el('noteQuestions').focus();
           });
           var del=document.createElement('button');del.type='button';del.textContent='삭제';
@@ -6429,7 +6578,7 @@
         if(!state.session||noteState.busy||noteState.loading||state.checkupBusy) return;
         if(!confirm(note.checkupDate+' 검진노트를 지울까?'))return;
         var token=state.session.token;noteState.busy=true;noteState.error='';renderNoteFormState('지우는 중…');
-        return callApi('apiDeleteCheckupNoteV310',[token,note.id],16000).then(unwrap).then(function(){
+        return callApi('apiDeleteCheckupNoteV310',[token,note.id,note.version,uuid()],16000).then(unwrap).then(function(){
           if(!state.session||state.session.token!==token||noteState.owner!==token)return;
           noteState.notes=noteState.notes.filter(function(item){return item.id!==note.id;});
           if(noteState.editingId===note.id)fillNoteForm(null,note.checkupDate);
@@ -6437,27 +6586,31 @@
         }).catch(function(error){
           if(!state.session||state.session.token!==token||noteState.owner!==token)return;
           noteState.busy=false;noteState.error='지우지 못했어: '+errorMessage(error);renderNoteFormState();
+          if(error&&error.code==='CONFLICT')return loadCheckupNotes();
         });
       }
       function saveCheckupNoteAction(){
-        if(noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy||!state.session) return Promise.resolve(false);
+        if(noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy||!state.session||noteState.conflict) return Promise.resolve(false);
         var payload=noteFormData();Object.keys(payload).forEach(function(key){payload[key]=String(payload[key]||'').trim();});
         payload.noteId=noteState.editingId;
+        if(payload.noteId) payload.version=noteState.version;
         if(!payload.checkupDate){toast('검진 날짜를 먼저 골라 줘.');return Promise.resolve(false);}
         var signature=JSON.stringify(payload);
         if(!noteState.attempt||noteState.attempt.signature!==signature)noteState.attempt={signature:signature,id:uuid()};
+        if(typeof storageSet==='function') storeNoteDraft();
         var token=state.session.token;noteState.busy=true;noteState.error='';renderNoteFormState();
         return callApi('apiSaveCheckupNoteV310',[token,payload,noteState.attempt.id],20000).then(unwrap).then(function(data){
           if(!state.session||state.session.token!==token||noteState.owner!==token)return false;
-          var note=Object.assign({},payload,{id:data&&data.noteId||payload.noteId,updatedAt:new Date().toISOString()});
+          var note=Object.assign({},payload,{id:data&&data.noteId||payload.noteId,version:data&&data.version,updatedAt:data&&data.version||new Date().toISOString()});
           if(!note.id)throw new Error('저장 결과를 확인하지 못했어. 다시 저장해 줘.');
           noteState.notes=noteState.notes.filter(function(item){return item.id!==note.id;});noteState.notes.push(note);
           noteState.notes.sort(function(a,b){return b.checkupDate.localeCompare(a.checkupDate);});
+          if(typeof storageRemove==='function') storageRemove(noteDraftKey(note.checkupDate));
           fillNoteForm(note);noteState.busy=false;renderNoteList(noteState.notes);renderWeightChart(noteState.notes);renderNoteFormState('저장됨 ✓ · 검진 후 결과도 이 노트에 이어서 적어봐.');
           toast('검진노트를 저장했어 🏥');return true;
         }).catch(function(error){
           if(!state.session||state.session.token!==token||noteState.owner!==token)return false;
-          noteState.busy=false;noteState.error='저장하지 못했어. 입력은 그대로 있어: '+errorMessage(error);renderNoteFormState();return false;
+          noteState.busy=false;noteState.conflict=!!(error&&error.code==='CONFLICT');noteState.error='저장하지 못했어. 입력은 그대로 있어: '+errorMessage(error);renderNoteFormState();return false;
         });
       }
 
@@ -6787,6 +6940,7 @@
         if(state.saving||state.composerClosing) return;
         if(isImeComposing(state.compositionTarget)){setTimeout(function(){if(!state.saving&&!isImeComposing(state.compositionTarget))savePost();},170);return;}
         var body=el('postBody').value.trim(),title=el('postTitle').value.trim();
+        if(/^Q\.[ \t]+[^\r\n]+\r?\nA\.[ \t\r\n]*$/.test(body)){toast('일콩이에게 남길 답을 먼저 적어 줘.');return;}
         if(state.images.some(function(item){return item.status==='queued'||item.status==='processing';})){toast('사진 준비가 끝날 때까지만 잠깐 기다려 줘.');return;}
         if(state.images.some(function(item){return item.status==='error'||!isPersistentImageDataUrl(item.dataUrl);})){toast('변환에 실패한 사진을 빼고 다시 저장해 줘.');return;}
         var editing=state.composerMode==='edit',existing=editing?(state.editExistingImages||[]).length:0;
@@ -7635,24 +7789,26 @@
         return state.pagedFeeds&&state.pagedFeeds[kind];
       }
       function refreshPagedFeed(){
-        if(state.pagedFeeds) delete state.pagedFeeds[state.activeTab];
-        renderPosts(state.home&&state.home.posts||[]);
+        return fetchPagedFeed(state.activeTab,false,true);
       }
       function pagedResponseIsCurrent(kind,cache,token){
         return !!(state.session&&state.session.token===token&&pagedCache(kind)===cache&&cache.signature===pagedSignature(kind));
       }
-      function fetchPagedFeed(kind,append){
+      function fetchPagedFeed(kind,append,refresh){
         if(!state.session) return Promise.resolve(false);
         state.pagedFeeds=state.pagedFeeds||{};
         var signature=pagedSignature(kind), cache=pagedCache(kind);
         append=!!(append&&cache&&cache.signature===signature);
-        if(!append){
+        var previous=refresh&&cache&&cache.signature===signature?cache:null;
+        if(previous&&previous.loading)return previous.promise;
+        if(!append&&!previous){
           cache={signature:signature,posts:[],groups:[],partners:[],histories:{},offset:0,total:0,hasMore:false,loading:false,error:'',weekly:null};
           state.pagedFeeds[kind]=cache;
         }
         if(cache.loading) return cache.promise;
         var token=state.session.token, offset=append?cache.offset:0;
-        cache.loading=true; cache.error='';
+        cache.loading=true; cache.error=''; cache.refreshing=!!previous;
+        if(previous&&state.activeTab===kind)renderPosts(state.home&&state.home.posts||[]);
         var request=kind==='records'?pagedRequest('search_posts',{filters:libraryFilters(),offset:offset,limit:20}):pagedRequest('question_groups',{offset:offset,limit:10});
         var question=kind==='question'&&!append?weeklyQuestion():'';
         if(question){
@@ -7724,7 +7880,7 @@
           var message=document.createElement('div');message.className='status-card';message.setAttribute('role','status');
           var detail=document.createElement('p');detail.textContent='불러오지 못했어: '+cache.error;message.appendChild(detail);
           var retry=document.createElement('button');retry.className='secondary';retry.type='button';retry.textContent='다시 불러오기';
-          retry.addEventListener('click',function(){ if(cache.offset) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
+          retry.addEventListener('click',function(){ if(cache.offset&&!cache.refreshing) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
         }else if(!feed.children.length){
           if(cache.loading) { var loading=document.createElement('p');loading.className='status-card';loading.textContent=kind==='question'?'질문과 두 사람의 답변을 불러오는 중…':'검색 결과를 불러오는 중…';feed.appendChild(loading); }
           else if(kind==='records'&&state.recordView==='photos'&&!cache.hasMore){
