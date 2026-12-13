@@ -40,16 +40,17 @@
       function renderPreparationHomeSummary(items,born){
         if(born){
           var remaining=items.filter(function(item){
-            return item.timing==='after'&&!preparationReady(item)&&!(item.supersededBy&&item.supersededBy.length)&&item.prepState!=='skip';
+            return item.timing==='after'&&!preparationReady(item)&&!(item.supersededBy&&item.supersededBy.length)&&!['hold','skip'].includes(item.prepState);
           });
           text(el('summaryChecklistTitle'),'출산 후 준비물');
           text(el('summaryChecklistDesc'),remaining.length?'남은 준비물 '+remaining.length+'개':'준비물 목록 보기');
           return;
         }
         var s=preparationSummary(items);
-        text(el('summaryChecklistTitle'),s.total?'출산 전 필수 '+s.done+'/'+s.total:'출산 준비');
+        var held=items.filter(function(i){return i.priority==='essential'&&i.timing==='before'&&i.prepState==='hold'&&!(i.supersededBy||[]).length;}).length;
+        text(el('summaryChecklistTitle'),s.total>held?'출산 전 필수 '+s.done+'/'+(s.total-held):'출산 준비');
         var next=items.filter(function(i){return i.priority==='essential'&&i.timing==='before'&&!preparationReady(i)&&!['hold','skip'].includes(i.prepState)&&!(i.supersededBy||[]).length;})[0];
-        text(el('summaryChecklistDesc'),next?next.content:(s.total?'필수품 준비를 마쳤어':'보유·구매 계획을 확인해봐'));
+        text(el('summaryChecklistDesc'),[next?next.content:held?'':s.total?'필수품 준비를 마쳤어':'보유·구매 계획을 확인해봐',held?'구매 보류 '+held+'개':''].filter(Boolean).join(' · '));
       }
       function openChecklist(tab,taskId){
         preparationOwner();
@@ -149,7 +150,8 @@
         progressRow.append(count,percent);summary.appendChild(progressRow);
         var progress=document.createElement('progress');progress.max=planned.length||1;progress.value=complete;progress.setAttribute('aria-label','준비물 완료율');summary.appendChild(progress);
         var deferred=active.length-planned.length;
-        if(deferred){var note=document.createElement('small');note.textContent='보류·구매 안 함 '+deferred+'개';summary.appendChild(note);}
+        if(deferred){var note=document.createElement('small');var held=active.filter(function(item){return item.prepState==='hold';}).length;
+          note.textContent='구매 보류 '+held+'개 · 구매 안 함 '+(deferred-held)+'개';summary.appendChild(note);}
         text(el('checklistStatus'),preparationState.loading?'최신 준비물을 확인하는 중…':preparationState.loadError||'');if(!preparationState.loadError)hide(el('prepRetry'));
         var filters=el('checklistFilters');filters.replaceChildren();
         [['all','전체'],['todo','미완료만'],['used','당근'],['after','출산 후'],['hold','보류·구매 안 함']].forEach(function(pair){

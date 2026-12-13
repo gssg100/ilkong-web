@@ -21,12 +21,22 @@
         var plan=context&&context.plan, error=!!(context&&context.planError), loaded=!!(context&&context.planAt);
         var date=today(), entries=homeAgendaEntries(pregnancy,plan,date);
         var todayEntries=entries.filter(function(entry){ return entry.date===date; });
+        todayEntries.sort(function(a,b){return Number(b.kind==='checkup')-Number(a.kind==='checkup');});
         var overdue=entries.filter(function(entry){ return entry.date<date; });
-        var upcoming=entries.filter(function(entry){ return entry.date>date; });
+        var checkup=entries.find(function(entry){return entry.kind==='checkup'&&entry.date>date;});
+        var upcoming=entries.filter(function(entry){ return entry.date>date&&entry.kind!=='checkup'; });
+        var next=el('upcomingCheckup');
+        if(next){
+          next.classList.toggle('hidden',!checkup);
+          if(checkup){
+            var left=calendarDay(checkup.date)-calendarDay(date);
+            text(next,'다음 검진 · '+checkup.date.slice(5).replace('-','월 ')+'일  D-'+left+'  ›');
+          }
+        }
         var groups=[
-          {title:'오늘',entries:todayEntries.slice(0,3),extra:todayEntries.slice(3)},
-          {title:'날짜가 지난 할 일',entries:overdue.slice(-2).reverse()},
-          {title:'다음 일정',entries:upcoming.slice(0,2)}
+          {title:'오늘 '+todayEntries.length+'개',today:true,entries:todayEntries.slice(0,3),extra:todayEntries.slice(3)},
+          {title:'다음 일정',entries:upcoming.slice(0,2)},
+          {title:'날짜가 지난 할 일 '+overdue.length+'개',entries:overdue.slice(-2).reverse(),extra:overdue.slice(0,-2).reverse(),past:true}
         ];
         var signature=JSON.stringify(groups);
         if(root.dataset.agenda!==signature){
@@ -39,9 +49,9 @@
             function appendRow(entry,container){
               var button=document.createElement('button'); button.type='button'; button.className='home-agenda-row';
               var name=document.createElement('strong'); name.textContent=entry.title;
-              var detail=document.createElement('small'); detail.textContent=[formatKoreanDate(entry.date),entry.detail].filter(Boolean).join(' · ');
+              var detail=document.createElement('small'); detail.textContent=[group.today?'':formatKoreanDate(entry.date),entry.detail].filter(Boolean).join(' · ');
               var arrow=document.createElement('span'); arrow.textContent='›'; arrow.setAttribute('aria-hidden','true');
-              button.append(name,detail,arrow);
+              button.appendChild(name);if(detail.textContent)button.appendChild(detail);button.appendChild(arrow);
               button.addEventListener('click',function(){
                 if(entry.kind==='checkup') openCheckupNotes();
                 else openChecklist(entry.kind,entry.id);
@@ -51,7 +61,7 @@
             group.entries.forEach(function(entry){appendRow(entry,section);});
             if(group.extra&&group.extra.length){
               var more=document.createElement('details'),label=document.createElement('summary');
-              label.className='home-text-button';label.textContent='오늘 일정 '+group.extra.length+'개 더 보기';
+              label.className='home-text-button';label.textContent=(group.past?'지난 할 일 ':'오늘 일정 ')+group.extra.length+'개 더 보기';
               more.appendChild(label);group.extra.forEach(function(entry){appendRow(entry,more);});section.appendChild(more);
             }
             root.appendChild(section);

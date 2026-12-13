@@ -181,8 +181,8 @@
         '미래의 일콩이가 지금의 우리 집 이야기를 한 편만 읽는다면 어떤 하루를 남겨주고 싶어?',
       ];
 
-      function weeklyQuestion(){
-        var currentDay=calendarDay(today()), start=calendarDay(NEW_QUESTIONS_START);
+      function weeklyQuestion(forDay){
+        var currentDay=calendarDay(typeof forDay==='string'?forDay:today()), start=calendarDay(NEW_QUESTIONS_START);
         if(currentDay<start){
           var publishedWeek=Math.floor((currentDay-calendarDay(PUBLISHED_QUESTIONS_START))/7);
           return PUBLISHED_QUESTIONS[publishedWeek]||'';
@@ -191,6 +191,12 @@
         var familyWeek=weekOffset-WAITING_QUESTIONS.length;
         if(familyWeek>=FAMILY_QUESTIONS.length) return '';
         var app=state.home&&state.home.app, pregnancy=app&&app.pregnancy;
+        var events=app&&app.birthEvents;
+        if(Array.isArray(events)&&events.length){
+          var event=events.filter(function(item){return calendarDay(item.on)<monday;}).pop();
+          if(event)pregnancy={phase:event.birth?'BORN':'PREGNANCY',birthDate:event.birth,birthRecordedOn:event.on};
+          else pregnancy=null;
+        }
         if(pregnancy&&pregnancy.phase==='BORN'){
           var birth=calendarDay(pregnancy.birthDate), recorded=calendarDay(pregnancy.birthRecordedOn);
           // When an older record has no registration date, use the actual birth date.
@@ -202,6 +208,31 @@
           }
         }
         return WAITING_QUESTIONS[weekOffset]||FAMILY_QUESTIONS[familyWeek]||'';
+      }
+      function syncAnswerField(){
+        var match=el('postBody').value.match(/^Q\.[ \t]+([^\r\n]+)\r?\nA\.[ \t]?([\s\S]*)$/);
+        state.answerPrompt=match?match[1]:'';
+        text(el('answerPrompt'),state.answerPrompt);
+        el('normalBodyField').classList.toggle('hidden',!!match);
+        el('answerField').classList.toggle('hidden',!match);
+        el('answerBody').value=match?match[2]:'';
+        el('answerBody').readOnly=!!composerDraftLocked();
+        el('detachQuestion').classList.toggle('hidden',state.composerMode==='edit'||!!composerDraftLocked());
+      }
+      function renderQuestionCalendar(box){
+        var calendar=document.createElement('details');calendar.className='family-calendar';
+        var summary=document.createElement('summary');summary.textContent='지난 주 질문에 답하기';calendar.appendChild(summary);
+        var day=calendarDay(today()), start=calendarDay(PUBLISHED_QUESTIONS_START);
+        var weeks=Math.floor((day-start)/7);
+        for(var i=weeks-1;i>=0;i--){
+          var key=new Date((start+7*i)*86400000).toISOString().slice(0,10), q=weeklyQuestion(key);
+          if(!q)continue;
+          var button=document.createElement('button');button.type='button';button.className='family-option secondary';
+          button.textContent=key.replace(/-/g,'.')+'  ·  '+q;
+          button.dataset.question=q;button.onclick=function(){openWeeklyAnswer(this.dataset.question);};
+          calendar.appendChild(button);
+        }
+        if(calendar.childElementCount>1)box.appendChild(calendar);
       }
       function renderWeeklyPrompt(){
         var box=el('weeklyPrompt'); if(!box) return;
@@ -234,8 +265,9 @@
         if(state.composerMode==='edit'||String(body.value||'').trim()||String(el('postTitle').value||'').trim()||(state.images||[]).length||composerDraftLocked()){
           openComposer(); toast('작성 중인 기록을 먼저 마무리해 줘. 질문 답변은 그다음에 남길 수 있어.'); return;
         }
+        if(question)body.value='Q. '+question+'\nA. ';
         openComposer();
-        if(question){ body.value='Q. '+question+'\nA. '; scheduleDraftSave(); }
+        if(question)scheduleDraftSave();
       }
       function renderQuestionHead(){
         var box=el('questionHead'); if(!box) return;
@@ -255,6 +287,7 @@
           });
         }
         box.querySelector('#refreshQuestions').addEventListener('click',refreshPagedFeed);
+        renderQuestionCalendar(box);
       }
       function questionGroupCard(group,cache,isWeekly){
         var card=document.createElement('section');card.className='question-group';

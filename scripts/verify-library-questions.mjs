@@ -163,7 +163,7 @@ test('the home prompt and question tab show the same prompt and hide its actions
   const home={hidden:true};
   const head={querySelector:id=>buttons[id.slice(1)],insertAdjacentHTML(position,markup){this.innerHTML+=markup;}};
   const c=run(['renderWeeklyPrompt','renderQuestionHead'],{
-    el:id=>id==='weeklyPrompt'?home:head,weeklyQuestion:()=>question,
+    renderQuestionCalendar(){},el:id=>id==='weeklyPrompt'?home:head,weeklyQuestion:()=>question,
     show:node=>{node.hidden=false;},hide:node=>{node.hidden=true;},
     pagedCache:()=>({signature:'old',weekly:{authors:[]}}),pagedSignature:()=>'new',escapeHtml:value=>value,
     refreshPagedFeed(){}

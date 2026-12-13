@@ -48,9 +48,10 @@
             imageBox.innerHTML='<span class="photo-fail">사진 준비 중…</span>';
             var caption=document.createElement('span'); caption.className='memory-meta';
             caption.textContent=item.date.length===10?item.date.slice(5).replace('-','.'):'';
-            button.append(imageBox,caption);
+            var tile=document.createElement('div');tile.className='memory-tile';
+            tile.append(imageBox,button);button.appendChild(caption);
             button.addEventListener('click',function(){openPhotoViewer(item.post.images,item.index,item.post);});
-            grid.appendChild(button);
+            grid.appendChild(tile);
             observeImage(item.photoId,imageBox,'thumbnail');
           });
           section.append(title,grid);

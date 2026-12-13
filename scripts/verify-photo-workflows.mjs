@@ -202,6 +202,7 @@ test('a resumed composer and a save across midnight each use the current KST dat
   let day = '2026-11-23', submitted;
   const deps = composerDeps({today: () => day});
   const c = execute([...validators, 'openComposer', 'refreshDateContext', 'savePost', 'prepareCreateSaveAttempt', 'validClientRequestId'], {
+    syncAnswerField(){},
     ...deps, document: {}, configureComposerMode(){}, syncComposerViewport(){}, focusTextEntryForDesktop(){},
     requirePendingSave: () => Promise.resolve(), uploadImagesSequential: () => Promise.resolve(),
     callApi: () => Promise.resolve({}),

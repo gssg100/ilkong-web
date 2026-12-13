@@ -1,4 +1,66 @@
+      function scopedDraftKeys(user){
+        var keys=['ilkong_health_drafts_'+user,'ilkong_kick_v290_'+user];
+        try{
+          for(var i=0;i<window.localStorage.length;i++){
+            var key=window.localStorage.key(i);
+            if(key&&key.indexOf('ilkong_checkup_draft_'+user+'_')===0)keys.push(key);
+          }
+        }catch(error){}
+        return keys.filter(hasLocalDraft);
+      }
+      function renderDraftInbox(){
+        var user=currentUserId(), root=el('familyDraftList');
+        root.replaceChildren();
+        if(!user)return;
+        function add(label,open){
+          var button=document.createElement('button');button.className='secondary family-option';button.type='button';
+          button.textContent=label+'  ›';button.onclick=function(){if(currentUserId()===user){closeSettingsInner();open();}};
+          root.appendChild(button);
+        }
+        if(hasComposerContent())add('작성 중인 기록',openComposer);
+        if(hasCheckinDraft())add('오늘 한 줄',openCheckin);
+        if(planEditor.dirty)add('출산 계획서 · 앱 실행 중',openBirthPlan);
+        scopedDraftKeys(user).forEach(function(key){
+          if(key===kickStorageKey()){
+            var kick=loadKickSession();if(kick)add(kick.posted?'태동 시간 다시 저장':'태동 이어 세기',openKickCounter);
+          }else if(key.indexOf('ilkong_checkup_draft_')===0){
+            var date=key.slice(-10);
+            if(isFinite(calendarDay(date)))add('검진노트 · '+date,function(){openCheckupNotes(date);});
+          }else{
+            var drafts={};try{drafts=JSON.parse(storageGet(key)||'{}');}catch(e){}
+            Object.keys(drafts).sort().reverse().forEach(function(day){
+              if(!isFinite(calendarDay(day)))return;
+              add('건강 기록 · '+day,function(){
+                resetHealthContext();el('healthDate').value=day;openHealthSheet();
+              });
+            });
+          }
+        });
+        if(!root.childElementCount)text(root,'현재 보관 중인 초안이 없어.');
+      }
+      function loadFamilyChanges(){
+        var token=state.session.token, root=el('familyChanges');
+        var kinds={HEALTH_LOG:'건강 기록',BIRTH_PLAN:'출산 계획서',CHECKUP_NOTE_ADD:'검진노트 추가',CHECKUP_NOTE_EDIT:'검진노트 수정',CHECKUP_NOTE_DELETE:'검진노트 삭제'};
+        var names={weight:'몸무게',systolic:'수축기',diastolic:'이완기',memo:'메모',supplements:'영양제',kickTenMinutes:'태동 시간',free:'메모'};
+        BIRTH_PLAN_QUESTIONS.forEach(function(item){names[item.key]=item.q;});
+        text(root,'확인 중…');
+        callApi('apiGetHealthLogsV470',[token,'history'],16000).then(unwrap).then(function(data){
+          if(!state.session||state.session.token!==token)return;
+          if(!Array.isArray(data.history))throw new Error();
+          root.replaceChildren();
+          data.history.forEach(function(item){
+            var row=document.createElement('p');row.className='family-status';
+            var who=item.actor===currentUserId()?'나':item.actor==='JISU'?'지수':item.actor==='HAKONG'?'하콩':'가족';
+            var fields=(item.fields||'').split(',').map(function(key){return names[key];}).filter(Boolean).join(' · ');
+            text(row,[formatOperationalTime(item.at),who,kinds[item.kind],item.date,fields].filter(Boolean).join(' · '));
+            root.appendChild(row);
+          });
+          if(!data.history.length)text(root,'아직 변경 이력이 없어.');
+        }).catch(function(){if(state.session&&state.session.token===token)text(root,'이력을 확인하지 못했어. 다시 눌러 줘.');});
+      }
       function openSettings(){
+        if(el('familyDrafts').open)renderDraftInbox();
+        el('verifyBackup').onclick=loadBackupProof;
         renderSessionInfo();
         renderOperationalHealth();
         renderNotifySettings();
@@ -40,6 +102,7 @@
         else details.push('아직 동기화 확인 전');
         if(state.lastSyncError) details.push('마지막 확인 실패: '+state.lastSyncError);
         var drafts=[];
+        if(userId&&scopedDraftKeys(userId).length) drafts.push('건강·검진·태동 초안');
         if(userId&&hasLocalDraft(draftKey(userId))) drafts.push('작성 중 기록');
         if(userId&&hasLocalDraft(checkinDraftKey(userId))) drafts.push('오늘 한 줄');
         if(state.pendingRestored||state.images.length||state.saveAttempt) drafts.push('사진 포함 임시저장');
@@ -92,6 +155,9 @@
 
       function logout(){
         if(state.logoutBusy||!state.session) return Promise.resolve(false);
+        if(typeof planEditor!=='undefined'&&(planEditor.busy||planEditor.dirty)){
+          if(planEditor.busy||!confirm('출산 계획서에 저장하지 않은 변경이 있어. 변경을 버리고 로그아웃할까?'))return Promise.resolve(false);
+        }
         if(state.saving||state.composerClosing||state.composerMode==='edit'){
           toast('작성·수정 중인 기록을 마무리하고 로그아웃해 줘.');
           return Promise.resolve(false);
@@ -104,8 +170,8 @@
         }).then(function(pending){
           if(currentUserId()!==oldUser) return false;
           var activeDraft=!!(String(el('postTitle').value||'').trim()||String(el('postBody').value||'').trim()||state.selectedMood||state.images.length||state.saveAttempt);
-          var hasDraft=activeDraft||!!pending||hasLocalDraft(draftKey(oldUser))||hasLocalDraft(checkinDraftKey(oldUser));
-          if(hasDraft&&!confirm('작성 중인 글·사진·오늘 한 줄을 이 기기에 보관할까? 같은 계정으로 다시 로그인하면 복구할 수 있지만, 공유 기기에서는 남아 있어.\n\n[확인] 보관하고 로그아웃 / [취소] 다른 선택')){
+          var hasDraft=scopedDraftKeys(oldUser).length>0||activeDraft||!!pending||hasLocalDraft(draftKey(oldUser))||hasLocalDraft(checkinDraftKey(oldUser));
+          if(hasDraft&&!confirm('글·사진·한 줄·건강·검진·태동 초안을 이 기기에 보관할까? 같은 계정으로 다시 로그인하면 복구할 수 있지만, 공유 기기에서는 남아 있어.\n\n[확인] 보관하고 로그아웃 / [취소] 다른 선택')){
             if(!confirm('초안을 이 기기에서 삭제하고 로그아웃할까? 삭제하면 글과 첨부 사진을 복구할 수 없어.\n\n[확인] 초안 삭제 / [취소] 로그아웃 취소')) return false;
             keepDrafts=false;
           }
@@ -132,6 +198,7 @@
             return idbRemove(pendingSaveKey(oldUser)).then(function(){
               storageRemove(draftKey(oldUser));
               storageRemove(checkinDraftKey(oldUser));
+              scopedDraftKeys(oldUser).forEach(storageRemove);
               return true;
             });
           }).then(function(){
@@ -176,6 +243,13 @@
         state.questionAnswerBusy=false;
         state.checkupBusy=false;
         hide(el('checkupNotes'));
+        if(typeof resetHealthContext==='function'){
+          resetHealthContext();resetPlanEditor();
+          hide(el('healthSheet'));hide(el('birthPlanSheet'));
+          el('familyDrafts').open=false;
+          ['familyChanges','familyDraftList','healthBpList','healthSupplements','answerPrompt'].forEach(function(id){el(id).replaceChildren();});
+          el('answerBody').value='';state.answerPrompt='';
+        }
         if(typeof resetNoteContext==='function') resetNoteContext();
         if(typeof resetPreparationContext==='function') resetPreparationContext();
         ['checkupSave','checkupClear','checkupDateInput'].forEach(function(id){if(el(id))el(id).disabled=false;});
@@ -251,3 +325,17 @@
         for(var i=0;i<buttons.length;i++) buttons[i].classList.remove('active');
       }
 
+
+      function loadBackupProof(){
+        if(!state.session)return;
+        var token=state.session.token,root=el('restoreStatus');
+        text(root,'검증 기록을 확인하는 중…');
+        callApi('apiGetHealthLogsV470',[token,'backupProof'],16000).then(unwrap).then(function(data){
+          if(!state.session||state.session.token!==token)return;
+          var p=data.proof||{};
+          var restored=!!(p.backupAt&&p.restoredAt&&p.databaseVerified===true&&p.referencesVerified===true&&p.hashesVerified===true&&
+            Number.isInteger(p.originals)&&p.originals>0&&p.originals===p.restoredOriginals&&Number.isInteger(p.thumbnails)&&p.thumbnails>=0&&p.thumbnails===p.restoredThumbnails);
+          text(root,'전체 백업 · '+(p.backupAt||'확인 전')+'\n독립 복원 · '+(restored?p.restoredAt:'확인 전')+
+            '\n원본·썸네일 검증 · '+(restored?p.originals+'개 / '+p.thumbnails+'개':'확인 전'));
+        }).catch(function(){if(state.session&&state.session.token===token)text(root,'검증 결과를 불러오지 못했어. 다시 시도해 줘.');});
+      }

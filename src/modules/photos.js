@@ -385,7 +385,8 @@
         var imageId=box.getAttribute('data-image-id'), variant=box.getAttribute('data-image-variant')||'thumbnail';
         box.removeAttribute('data-image-queued'); box.removeAttribute('data-image-loaded');
         box.innerHTML='<button class="photo-fail" type="button">'+escapeHtml(message||'사진을 불러오지 못했어.')+'<br>다시 누르기</button>';
-        box.querySelector('button').addEventListener('click',function(){
+        box.querySelector('button').addEventListener('click',function(event){
+          event.stopPropagation();
           invalidateImageCache(imageId,variant).catch(function(){}).then(function(){ loadImage(imageId,box,variant); });
         });
       }

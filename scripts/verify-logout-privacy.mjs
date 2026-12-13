@@ -19,6 +19,7 @@ const sources = [
   ['function pendingSnapshot(status){', 'function persistPendingSave(status){'],
   ['function persistPendingSave(status){', 'function restorePendingSave(userId){'],
   ['function clearPendingSave(){', 'function discardPendingSave(){'],
+  ['function scopedDraftKeys(user){', 'function renderDraftInbox(){'],
   ['function hasLocalDraft(key){', 'function renderOperationalHealth(){'],
   ['function clearLogoutReadCache(){', 'function resetAppStateForLogout(){'],
 ].map(([start, end]) => sliceBetween(start, end)).join('\n');
