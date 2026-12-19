@@ -5,6 +5,7 @@
         var owner=String(state.session&&state.session.token||'');
         if(healthState.owner===owner) return;
         if(typeof resetPlanEditor==='function') resetPlanEditor();
+        healthState.profileEdited=false;healthState.profileSaving=false;healthState.profileBase=null;healthState.profileLatest=null;
         healthState.owner=owner;healthState.logs=[];healthState.picked=[];healthState.drafts={};healthState.savedDates={};
         healthState.date='';healthState.baseline='';healthState.loaded=false;healthState.loading=false;healthState.saving=false;
         healthState.startWeight=0;healthState.heightCm=0;healthState.bmi=0;healthState.gainRange=null;healthState.birthPlan='';
@@ -41,8 +42,12 @@
           healthState.bmi=Number(data&&data.bmi)||0;
           healthState.gainRange=(data&&data.gainRange)||null;
           healthState.loaded=true;
-          if(el('healthStartWeight')&&!el('healthStartWeight').value&&healthState.startWeight) el('healthStartWeight').value=String(healthState.startWeight);
-          if(el('healthHeight')&&!el('healthHeight').value&&healthState.heightCm) el('healthHeight').value=String(healthState.heightCm);
+          healthState.profileLatest=data.profileBase;
+          if(!healthState.profileEdited||!healthState.profileBase){
+            healthState.profileBase=data.profileBase||{startWeight:String(data.startWeight||''),heightCm:String(data.heightCm||'')};
+            el('healthStartWeight').value=healthState.profileBase.startWeight;
+            el('healthHeight').value=healthState.profileBase.heightCm;
+          }
           fillHealthFormForDate();
           renderHealthCharts();
           return true;
@@ -118,6 +123,12 @@
       function renderHealthFormState(){
         var summary=el('healthEntrySummary'), status=el('healthSaveStatus');
         if(!summary||!status) return;
+        if(el('saveHealthProfile')){
+          var locked=!!(healthState.profileSaving||healthState.saving||healthState.loading||!healthState.loaded||healthState.loadError||!healthState.profileBase);
+          ['healthStartWeight','healthHeight','saveHealthProfile'].forEach(function(id){el(id).disabled=locked;});
+          el('profileReload').disabled=!!(healthState.loading||healthState.profileSaving||healthState.saving);
+          text(el('profileStatus'),healthState.loadError?'기준을 확인하지 못했어. 다시 불러와 줘.':healthState.profileSaving?'기준 저장 중…':healthState.loading?'기준 확인 중…':'변경한 항목만 저장해.');
+        }
         var value=healthFormSnapshot(),date=String(el('healthDate').value||today());
         var dirty=!!healthState.baseline&&healthFormSignature(value)!==healthState.baseline;
         var dateLabel=date===today()?'오늘':date;
@@ -187,6 +198,9 @@
       function renderHealthAlert(){
         var box=el('healthAlert');
         if(!box) return;
+        if(!/^\d*$/.test(el('healthSys').value.trim())||!/^\d*$/.test(el('healthDia').value.trim())){
+          box.className='labor-signal warn';text(box,'혈압은 각 칸에 정수로 입력해 줘.');return;
+        }
         var sys=Number(String((el('healthSys')&&el('healthSys').value)||'').replace(/[^0-9]/g,''))||0;
         var dia=Number(String((el('healthDia')&&el('healthDia').value)||'').replace(/[^0-9]/g,''))||0;
         var level=bloodPressureLevel(sys,dia);
@@ -205,13 +219,21 @@
       }
 
       function saveHealthLog(){
-        if(!state.session||healthState.saving) return Promise.resolve(false);
+        if(!state.session||healthState.saving||healthState.profileSaving) return Promise.resolve(false);
         var token=state.session.token;
+        var invalid=['healthWeight','healthSys','healthDia'].find(function(id){
+          var raw=el(id).value;
+          return raw!==''&&!(id==='healthWeight'?/^\d+(?:\.\d+)?$/:/^\d+$/).test(raw.trim());
+        });
+        if(invalid){
+          healthState.saveError=invalid==='healthWeight'?'몸무게는 숫자와 소수점으로 입력해 줘.':'혈압은 정수로 입력해 줘.';
+          renderHealthFormState();el(invalid).focus();return Promise.resolve(false);
+        }
         var payload={
           date:String((el('healthDate')&&el('healthDate').value)||today()),
-          weight:String((el('healthWeight')&&el('healthWeight').value)||'').replace(/[^0-9.]/g,''),
-          systolic:String((el('healthSys')&&el('healthSys').value)||'').replace(/[^0-9]/g,''),
-          diastolic:String((el('healthDia')&&el('healthDia').value)||'').replace(/[^0-9]/g,''),
+          weight:String((el('healthWeight')&&el('healthWeight').value)||'').trim(),
+          systolic:String((el('healthSys')&&el('healthSys').value)||'').trim(),
+          diastolic:String((el('healthDia')&&el('healthDia').value)||'').trim(),
           supplements:healthState.picked.slice(),
           memo:String((el('healthMemo')&&el('healthMemo').value)||'').trim()
         };
@@ -235,6 +257,8 @@
         if(!healthState.loaded||healthState.loading||healthState.loadError){
           toast('기존 기록을 먼저 확인해 줘. 입력한 내용은 유지할게.');return Promise.resolve(false);
         }
+        var removed=payload.changedFields.filter(function(key){return payload[key]===''&&baseline[keys.indexOf(key)]!=='';});
+        if(removed.length&&!confirm(removed.map(function(k){return labels[keys.indexOf(k)];}).join(' · ')+' 값을 지울까?'))return Promise.resolve(false);
         var overlaps=payload.changedFields.filter(function(key){
           var i=keys.indexOf(key);return JSON.stringify(original[i])!==JSON.stringify(baseline[i]);
         });
@@ -265,18 +289,35 @@
       }
 
       function saveHealthProfile(){
-        if(!state.session) return;
-        var button=el('saveHealthProfile');
-        var payload={
-          startWeight:String((el('healthStartWeight')&&el('healthStartWeight').value)||'').replace(/[^0-9.]/g,''),
-          heightCm:String((el('healthHeight')&&el('healthHeight').value)||'').replace(/[^0-9]/g,'')
-        };
-        if(button){ button.disabled=true; text(button,'저장 중…'); }
-        callApi('apiSaveHealthProfileV470',[state.session.token,payload],20000).then(unwrap).then(function(){
-          toast('기준을 저장했어. 권장 범위를 함께 그려줄게 ⚖️');
+        var base=healthState.profileBase;
+        if(!state.session||!base||!healthState.loaded||healthState.loadError||healthState.loading||healthState.saving||healthState.profileSaving)return;
+        var token=state.session.token, payload={startWeight:el('healthStartWeight').value,heightCm:el('healthHeight').value,base:base};
+        var fields=['startWeight','heightCm'];
+        if(healthState.profileLatest&&fields.some(function(key){return healthState.profileLatest[key]!==base[key]&&payload[key]!==base[key];})){
+          text(el('profileStatus'),'다른 기기의 최신 기준과 달라. 최신 기준을 다시 불러와 줘.');return;
+        }
+        payload.changedFields=fields.filter(function(key){return payload[key]!==base[key];});
+        if(!payload.changedFields.length){toast('변경한 기준이 없어.');return;}
+        if(fields.some(function(key){return payload[key]!==''&&!/^\d+(?:\.\d+)?$/.test(payload[key]);})){
+          toast('몸무게와 키는 숫자로 입력해 줘.');return;
+        }
+        if(payload.changedFields.some(function(key){return !payload[key];})&&!confirm('비운 기준값을 삭제할까?'))return;
+        function current(){return state.session&&state.session.token===token&&healthState.owner===token;}
+        healthState.profileSaving=true;renderHealthFormState();
+        return callApi('apiSaveHealthProfileV470',[token,payload],20000).then(unwrap).then(function(){
+          if(!current())return;
+          healthState.profileEdited=false;healthState.profileSaving=false;toast('변경한 기준을 저장했어.');
           return loadHealthLogs();
-        }).catch(function(error){ toast('저장하지 못했어: '+errorMessage(error)); })
-        .then(function(){ if(button){ button.disabled=false; text(button,'기준 저장'); } });
+        }).catch(function(error){
+          if(!current())return;
+          healthState.profileSaving=false;renderHealthFormState();
+          var message='저장하지 못했어. '+errorMessage(error);
+          if(error.code==='CONFLICT'){
+            message+=' 내 입력은 유지했어. 최신 기준을 다시 불러온 뒤 수정해 줘.';
+            healthState.loadError=message;renderHealthFormState();
+          }
+          text(el('profileStatus'),message);toast(message);
+        });
       }
 
       function renderHealthCharts(){

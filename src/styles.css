@@ -362,3 +362,34 @@
     .home-agenda-row>strong+span{grid-row:1}
     #birthPlanSheet button:disabled{opacity:.56}
     #homeAgenda summary{cursor:pointer;min-height:44px;padding:12px 0}
+
+    /* The compact header keeps the release stamp visible. */
+    .brand #versionText{font-size:11px;line-height:1.35}
+    .family-shortcuts,.baby-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
+    .family-shortcuts button,.baby-actions button,.care-types button,#careFilter{
+      min-height:44px;padding:7px 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+      color:var(--ink);font-size:14px;font-weight:700;word-break:keep-all}
+    .care-launch,.resume-labor{width:100%;background:var(--accent2);margin-top:10px}
+    .resume-labor{margin:0 0 10px;border:2px solid var(--accent)}
+    #weeklyPrompt{margin-top:12px}
+    details.home-agenda-group>summary{font-size:14px;cursor:pointer;padding:12px 0;color:var(--muted)}
+    #careFields{border:0;padding:0;min-width:0;margin:16px 0 8px;display:grid;gap:10px}
+    #careFields legend,.care-head h3{font-size:16px;font-weight:800;padding:0;margin:0 0 6px}
+    .care-types{display:flex;gap:5px;flex-wrap:wrap}
+    .care-types button{flex:1 1 auto;padding:8px}
+    .care-types button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+    .care-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 8px;flex-wrap:wrap}
+    .care-head:first-child{margin-top:0}
+    .care-head #careSave{flex:1}
+    .care-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    #careFields :is(input,select,textarea){display:block;width:100%;min-width:0;padding:10px 8px;border:1px solid var(--line);color:var(--ink);background:var(--card);border-radius:12px;font:inherit;font-size:16px;min-height:44px}
+    #careFields textarea{resize:vertical;height:76px}
+    #careFields label{min-width:0;display:grid;gap:5px;font-size:13px}
+    .care-summary{background:var(--accent2);border-radius:16px;padding:13px 15px;font-size:14px;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+    #careList article{border-bottom:1px solid var(--line);padding:14px 0;line-height:1.6}
+    #careList p{white-space:pre-wrap;margin:5px 0;font-size:15px;overflow-wrap:anywhere}
+    #careMore{width:100%;margin-top:12px}
+    #laborTimer .sheet-head h2{font-size:16px;word-break:keep-all}
+    @media(max-width:359px){#laborTimer .save{padding:8px;font-size:13px}.care-grid{grid-template-columns:1fr}.family-shortcuts button,.baby-actions button{font-size:13px}}
+    .toast{pointer-events:none}
+    .toast button{pointer-events:auto}

@@ -58,10 +58,12 @@
         else if(state.home&&state.home.app&&state.home.app.pregnancy&&state.home.app.pregnancy.phase==='BORN'){
           preparationState.tab='items'; preparationState.filter='after';
         }
+        else if(tab==='items'){preparationState.tab='items';preparationState.filter='all';preparationState.category='';}
         openOverlaySheet('checklist');bindPreparation();renderPreparationTab();
         if(preparationState.itemDraft)renderPreparationItemEditor();
         loadChecklist();
-        loadPreparationPlan().then(function(){
+        return loadPreparationPlan().then(function(ok){
+          if(!ok)return false;
           if(!taskId||preparationState.tab!=='tasks'||el('checklist').classList.contains('hidden')||state.logoutBusy) return;
           var row=Array.prototype.find.call(el('prepTasks').children,function(node){return node.dataset.taskId===String(taskId);});
           if(row){ row.focus({preventScroll:true}); row.scrollIntoView({block:'nearest'}); }
@@ -79,12 +81,14 @@
       }
       function loadChecklist(){
         var token=preparationOwner();if(!token)return Promise.resolve(false);
+        state.checklistSerial=(state.checklistSerial||0)+1;state.homeSummaryChecklistLoading=false;
         var seq=++preparationState.seq;preparationState.loading=true;text(el('checklistStatus'),'준비물을 확인하는 중…');
         return callApi('apiGetChecklistV320',[token],20000).then(unwrap).then(function(data){
           if(!state.session||state.session.token!==token||seq!==preparationState.seq)return false;
-          preparationState.items=Array.isArray(data&&data.items)?data.items:[];state.homeSummaryChecklist=preparationState.items;state.homeSummaryChecklistAt=Date.now();preparationState.loading=false;preparationState.loadError='';
+          if(!data||!Array.isArray(data.items))throw new Error('목록 확인 실패');
+          state.homeSummaryChecklistError=false;preparationState.items=data.items;state.homeSummaryChecklist=preparationState.items;state.homeSummaryChecklistAt=Date.now();preparationState.loading=false;preparationState.loadError='';
           renderHomeSummary(state.home&&state.home.app&&state.home.app.pregnancy);renderChecklist(preparationState.items);return true;
-        }).catch(function(error){if(state.session&&state.session.token===token&&seq===preparationState.seq){preparationState.loading=false;preparationState.loadError=errorMessage(error);text(el('checklistStatus'),'불러오지 못했어. '+preparationState.loadError);show(el('prepRetry'));}return false;});
+        }).catch(function(error){if(state.session&&state.session.token===token&&seq===preparationState.seq){preparationState.loading=false;state.homeSummaryChecklistError=true;renderHomeSummary(state.home&&state.home.app&&state.home.app.pregnancy);preparationState.loadError=errorMessage(error);text(el('checklistStatus'),'불러오지 못했어. '+preparationState.loadError);show(el('prepRetry'));}return false;});
       }
       function loadPreparationPlan(){
         var token=preparationOwner();if(!token)return Promise.resolve(false);
@@ -152,7 +156,7 @@
         var deferred=active.length-planned.length;
         if(deferred){var note=document.createElement('small');var held=active.filter(function(item){return item.prepState==='hold';}).length;
           note.textContent='구매 보류 '+held+'개 · 구매 안 함 '+(deferred-held)+'개';summary.appendChild(note);}
-        text(el('checklistStatus'),preparationState.loading?'최신 준비물을 확인하는 중…':preparationState.loadError||'');if(!preparationState.loadError)hide(el('prepRetry'));
+        text(el('checklistStatus'),preparationState.loading?'최신 준비물을 확인하는 중…':preparationState.loadError||'');if(!preparationState.loadError&&!preparationState.planError)hide(el('prepRetry'));
         var filters=el('checklistFilters');filters.replaceChildren();
         [['all','전체'],['todo','미완료만'],['used','당근'],['after','출산 후'],['hold','보류·구매 안 함']].forEach(function(pair){
           var button=document.createElement('button');button.type='button';button.className='chk-chip'+(preparationState.filter===pair[0]?' on':'');button.textContent=pair[1];button.setAttribute('aria-pressed',String(preparationState.filter===pair[0]));
@@ -210,6 +214,7 @@
           preparationState.saving=false;
           Object.assign(item,patch,{version:result.version,done:done});
           renderChecklist(preparationState.items);
+          state.checklistSerial=(state.checklistSerial||0)+1;state.homeSummaryChecklistLoading=false;state.homeSummaryChecklistError=false;state.homeSummaryChecklistAt=Date.now();
           state.homeSummaryChecklist=preparationState.items;
           renderHomeSummary(state.home&&state.home.app&&state.home.app.pregnancy);
           if(document.activeElement===document.body){

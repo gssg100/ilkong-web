@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '5.5.0';
+      var VERSION = '6.0.0';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-12-13',
+        date: '2026-12-19',
         timezone: 'Asia/Seoul',
         notes: [
+          '진통을 재면서 완료한 회차만 저장하고 홈에서 바로 이어가기',
+          '건강 기준과 검진 날짜 보호, 준비물 새로고침과 초안 정리 개선',
+          '함께 쓰는 수유·기저귀·수면·성장 기록과 인수인계, 접종·검진 일정 추가'
+        ],
+        history: [
+          {version:'5.5.0',date:'2026-12-13',notes:[
           '태동 10회 시간과 건강 기록을 따로 저장하고 실패한 시간만 다시 보내기',
           '출산 계획서와 건강 기록의 동시 수정 확인, 검진 초안 복구와 미저장함 추가',
           '지난 질문과 남은 일정 확인, 사진 재시도와 출생 후 바로가기 개선'
-        ],
-        history: [
+        ]},
           {version:'5.4.0',date:'2026-12-08',notes:[
           '출산 준비물을 진행률과 분류별 체크리스트로 간단하게 정리',
           '검진노트의 동시 수정과 삭제를 보호하고 날짜별 미저장 입력을 복구',
@@ -595,7 +600,7 @@
         };
         el('showChanges').addEventListener('click',loadFamilyChanges);
         el('familyDrafts').addEventListener('toggle',function(){if(this.open)renderDraftInbox();});
-        el('babyWrite').onclick=openHomeComposer;
+        bindNursery();
         el('babyPhoto').onclick=openMemories;
         el('babyItems').onclick=function(){openChecklist('items');preparationState.filter='after';renderChecklist(preparationState.items);};
         el('babyCustomize').onclick=function(){document.querySelector('.tab[data-tab="more"]').click();el('homeShortcutSelect').closest('details').open=true;el('homeShortcutSelect').focus();};
@@ -746,6 +751,12 @@
         el('healthRetry').addEventListener('click',loadHealthLogs);
         ['healthWeight','healthSys','healthDia','healthMemo'].forEach(function(id){el(id).addEventListener('input',healthInputChanged);});
         el('healthTrends').addEventListener('toggle',function(){if(this.open)renderHealthCharts();});
+        ['healthStartWeight','healthHeight'].forEach(function(id){el(id).oninput=function(){healthState.profileEdited=true;};});
+        el('profileReload').onclick=function(){
+          if(!healthState.profileEdited||confirm('입력한 기준값을 버리고 최신 값으로 다시 열까?')){
+            healthState.profileEdited=false;loadHealthLogs();
+          }
+        };
         el('saveHealthProfile').addEventListener('click',saveHealthProfile);
         el('openBirthPlanMore').addEventListener('click',function(){ hide(el('moreSheet')); state.sheetReturn.birthPlanSheet='moreSheet'; openBirthPlan(); });
         el('closeBirthPlan').addEventListener('click',function(){ closeOverlaySheet('birthPlanSheet'); });
@@ -1727,7 +1738,7 @@
         if(fromMore) hide(el('moreSheet'));
         if(key==='health') openHealthSheet();
         else if(key==='notes') openCheckupNotes();
-        else if(key==='checklist') openChecklist();
+        else if(key==='checklist') openChecklist('items');
         else if(key==='kick') openKickCounter();
         if(fromMore) state.sheetReturn[item.sheet]='moreSheet';
       }
@@ -1775,6 +1786,7 @@
       function renderHomeSummary(pregnancy){
         if(!el('homeSummary')) return;
         renderHomeAgenda(pregnancy);
+        if(typeof renderFamilyActions==='function')renderFamilyActions(pregnancy);
         if(el('babyActions'))el('babyActions').classList.toggle('hidden',!(pregnancy&&pregnancy.phase==='BORN'));
         renderHomeRecord();
         var shortcut=shortcutPreferences().home;
@@ -1786,22 +1798,29 @@
           return;
         }
         var items=Array.isArray(state.homeSummaryChecklist)?state.homeSummaryChecklist:[];
-        if(state.homeSummaryChecklistLoading&&!items.length){text(el('summaryChecklistTitle'),'출산 준비');text(el('summaryChecklistDesc'),'준비물 확인 중…');}
+        if(state.homeSummaryChecklistError&&!items.length){
+          text(el('summaryChecklistTitle'),'준비물 확인 실패');text(el('summaryChecklistDesc'),'목록 열어 다시 확인하기');
+        }else if(state.homeSummaryChecklistLoading&&!items.length){text(el('summaryChecklistTitle'),'출산 준비');text(el('summaryChecklistDesc'),'준비물 확인 중…');}
         else renderPreparationHomeSummary(items,pregnancy&&pregnancy.phase==='BORN');
       }
 
       function refreshHomeSummaryChecklist(force){
         if(!state.session||state.homeSummaryChecklistLoading) return;
         if(!force&&state.homeSummaryChecklistAt&&Date.now()-state.homeSummaryChecklistAt<90000) return;
-        var requestToken=state.session.token;
+        var requestToken=state.session.token, serial=state.checklistSerial=(state.checklistSerial||0)+1;
         state.homeSummaryChecklistLoading=true;
         renderHomeSummary(state.home&&state.home.app&&state.home.app.pregnancy);
         callApi('apiGetChecklistV320',[requestToken],16000).then(unwrap).then(function(data){
           if(!state.session||state.session.token!==requestToken) return;
-          state.homeSummaryChecklist=Array.isArray(data&&data.items)?data.items:[];
+          if(serial!==state.checklistSerial)return;
+          if(!data||!Array.isArray(data.items))throw new Error('목록 확인 실패');
+          state.homeSummaryChecklistError=false;
+          state.homeSummaryChecklist=data.items;
           state.homeSummaryChecklistAt=Date.now();
-        }).catch(function(){}).then(function(){
-          if(!state.session||state.session.token!==requestToken) return;
+        }).catch(function(){
+          if(state.session&&state.session.token===requestToken&&serial===state.checklistSerial)state.homeSummaryChecklistError=true;
+        }).then(function(){
+          if(!state.session||state.session.token!==requestToken||serial!==state.checklistSerial) return;
           state.homeSummaryChecklistLoading=false;
           renderHomeSummary(state.home&&state.home.app&&state.home.app.pregnancy);
         });
@@ -2161,7 +2180,7 @@
       }
 
       function overlayOpen(){
-        return !el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
+        return !el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
       }
 
       function shouldPauseAutoRefresh(){
@@ -3227,6 +3246,7 @@
 
       // @include modules/preparation.js
       // @include modules/home.js
+      // @include modules/nursery.js
 
       // --- 타임랩스 영상 내보내기 ---
       var lapseExporting=false;
@@ -3718,6 +3738,7 @@
         if(!el('composer').classList.contains('hidden')){ closeComposer(); return true; }
         if(!el('settings').classList.contains('hidden')){ closeSettings(); return true; }
         if(!el('kickCounter').classList.contains('hidden')){ closeKickCounter(); return true; }
+        if(!el('nursery').classList.contains('hidden')){closeNursery();return true;}
         if(!el('laborTimer').classList.contains('hidden')){ closeLaborTimer(); return true; }
         if(!el('healthSheet').classList.contains('hidden')){ closeOverlaySheet('healthSheet'); return true; }
         if(!el('birthPlanSheet').classList.contains('hidden')){ closeOverlaySheet('birthPlanSheet'); return true; }
@@ -3732,7 +3753,7 @@
         return false;
       }
       function topOpenDialog(){
-        var ids=['photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
+        var ids=['nursery','photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<ids.length;i++){
           var node=el(ids[i]);
           if(node&&!node.classList.contains('hidden')) return node;

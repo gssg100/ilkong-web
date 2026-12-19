@@ -44,8 +44,8 @@
           root.textContent='';
           groups.forEach(function(group){
             if(!group.entries.length) return;
-            var section=document.createElement('section'); section.className='home-agenda-group';
-            var title=document.createElement('h3'); title.textContent=group.title; section.appendChild(title);
+            var section=document.createElement(group.past?'details':'section'); section.className='home-agenda-group';
+            var title=document.createElement(group.past?'summary':'h3'); title.textContent=group.title; section.appendChild(title);
             function appendRow(entry,container){
               var button=document.createElement('button'); button.type='button'; button.className='home-agenda-row';
               var name=document.createElement('strong'); name.textContent=entry.title;
@@ -53,7 +53,7 @@
               var arrow=document.createElement('span'); arrow.textContent='›'; arrow.setAttribute('aria-hidden','true');
               button.appendChild(name);if(detail.textContent)button.appendChild(detail);button.appendChild(arrow);
               button.addEventListener('click',function(){
-                if(entry.kind==='checkup') openCheckupNotes();
+                if(entry.kind==='checkup') openCheckupNotes(entry.date);
                 else openChecklist(entry.kind,entry.id);
               });
               container.appendChild(button);

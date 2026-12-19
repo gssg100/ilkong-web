@@ -55,6 +55,7 @@ class FixedDate extends Date {
 }
 const widgets = {};
 const labor = {
+  toKst:d=>new Date(d.getTime()+9*3600000),
   Date: FixedDate,
   LABOR_WINDOW_MS: 60 * 60 * 1000,
   LABOR_KEEP_MS: 6 * 60 * 60 * 1000,

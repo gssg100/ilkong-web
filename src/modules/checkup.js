@@ -104,6 +104,11 @@
         el('noteScheduleDate').value=date;
         text(el('noteScheduleStatus'),date?'다음 검진 · '+formatKoreanDate(date):'예정된 검진이 없어. 날짜를 정해두면 홈에서도 볼 수 있어.');
         if(typeof targetDate==='string'&&isFinite(calendarDay(targetDate))){
+          if(noteState.busy)return;
+          if(noteFormDirty()&&el('noteDate').value!==targetDate){
+            storeNoteDraft();
+            if(!el('noteDate').value||noteState.error){renderNoteFormState('현재 노트를 저장하거나 초안을 정리한 뒤 이동해 줘.');return;}
+          }else if(noteFormDirty()){loadCheckupNotes();return;}
           fillNoteForm(noteForDate(targetDate),targetDate);
           noteState.requestedDate=targetDate;
         }else if(!el('noteDate').value) fillNoteForm(null,date||today());
@@ -119,7 +124,7 @@
         var status=message||(noteState.orphan?'다른 기기에서 원본을 지웠어. 새 노트로 복사하거나 초안을 정리해 줘.':'')||noteState.error||(noteState.busy?'저장하는 중…':noteState.loading?'기존 노트를 확인하는 중…':noteFormDirty()?'아직 저장하지 않은 내용이 있어.':noteState.editingId?'저장된 노트를 이어 쓰는 중이야.':'질문을 먼저 저장하고 검진 후 결과를 덧붙여봐.');
         text(el('noteStatus'),status);
         var label=noteState.busy?'저장 중…':noteState.editingId?'수정 저장':'노트 저장';
-        text(el('saveCheckupNote'),label);text(el('saveCheckupNoteBottom'),label);
+        text(el('saveCheckupNote'),label);text(el('saveCheckupNoteBottom'),(el('noteDate').value?el('noteDate').value+' · ':'')+label);
         if(noteState.conflict){el('saveCheckupNote').disabled=true;el('saveCheckupNoteBottom').disabled=true;}
         el('retryCheckupNotes').classList.toggle('hidden',!noteState.error||noteState.loaded);
         text(el('noteHistoryCount'),noteState.loaded?'지난 노트 '+noteState.notes.length+'개':'지난 노트');
