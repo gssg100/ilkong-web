@@ -4,17 +4,20 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.0.0';
+      var VERSION = '6.0.1';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-12-19',
+        date: '2026-12-21',
         timezone: 'Asia/Seoul',
         notes: [
+          'HEIC·HEIF 사진을 이 기기에서 자동으로 JPG로 변환해 저장'
+        ],
+        history: [
+          {version:'6.0.0',date:'2026-12-19',notes:[
           '진통을 재면서 완료한 회차만 저장하고 홈에서 바로 이어가기',
           '건강 기준과 검진 날짜 보호, 준비물 새로고침과 초안 정리 개선',
           '함께 쓰는 수유·기저귀·수면·성장 기록과 인수인계, 접종·검진 일정 추가'
-        ],
-        history: [
+        ]},
           {version:'5.5.0',date:'2026-12-13',notes:[
           '태동 10회 시간과 건강 기록을 따로 저장하고 실패한 시간만 다시 보내기',
           '출산 계획서와 건강 기록의 동시 수정 확인, 검진 초안 복구와 미저장함 추가',
@@ -4170,23 +4173,41 @@
           .then(function(){ state.imageQueueRunning=false; renderPreviews(); persistPendingSave(); processImageQueue(); });
       }
 
+      // @include modules/heif.js
       function loadImageFile(file){
-        return new Promise(function(resolve,reject){ var url=URL.createObjectURL(file),img=new Image(); img.onload=function(){URL.revokeObjectURL(url);resolve(img);}; img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('이 사진을 읽지 못했어. JPG로 변환한 뒤 다시 골라 줘.'));}; img.src=url; });
+        return new Promise(function(resolve){
+          var url=URL.createObjectURL(file),img=new Image();
+          img.onload=function(){ URL.revokeObjectURL(url); resolve(img); };
+          img.onerror=function(){ URL.revokeObjectURL(url); resolve(loadHeifPhoto(file)); };
+          img.src=url;
+        });
       }
       function dataUrlBytes(dataUrl){ var comma=String(dataUrl||'').indexOf(','); return comma<0?0:Math.floor((dataUrl.length-comma-1)*3/4); }
-      function drawScaled(img,maxSide){ var scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas'); canvas.width=Math.max(1,Math.round(img.naturalWidth*scale)); canvas.height=Math.max(1,Math.round(img.naturalHeight*scale)); var ctx=canvas.getContext('2d'); if(!ctx) throw new Error('사진 변환 화면을 만들지 못했어.'); ctx.drawImage(img,0,0,canvas.width,canvas.height); return canvas; }
+      function drawScaled(img,maxSide){
+        var width=img.naturalWidth||img.width,height=img.naturalHeight||img.height;
+        var scale=Math.min(1,maxSide/Math.max(width,height)),canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(width*scale));
+        canvas.height=Math.max(1,Math.round(height*scale));
+        var ctx=canvas.getContext('2d');
+        if(!ctx) throw new Error('사진 변환 화면을 만들지 못했어.');
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        return canvas;
+      }
       function compressCanvas(canvas,target,qualities){
         for(var i=0;i<qualities.length;i++){ var out=canvas.toDataURL('image/jpeg',qualities[i]); if(dataUrlBytes(out)<=target||i===qualities.length-1) return out; }
         return canvas.toDataURL('image/jpeg',.65);
       }
       function compressImageAdaptive(file){
         return loadImageFile(file).then(function(img){
-          var sizes=[1600,1450,1300,1150], qualities=[.82,.76,.70,.64], main='',canvas=null;
-          for(var i=0;i<sizes.length;i++){ canvas=drawScaled(img,sizes[i]); main=compressCanvas(canvas,TARGET_IMAGE_BYTES,qualities); if(dataUrlBytes(main)<=TARGET_IMAGE_BYTES) break; }
-          if(dataUrlBytes(main)>1750000) throw new Error('사진을 충분히 줄이지 못했어. 스크린샷으로 저장한 뒤 다시 골라 줘.');
-          var thumbCanvas=drawScaled(img,720), thumb=compressCanvas(thumbCanvas,TARGET_THUMB_BYTES,[.75,.68,.60]);
-          return {dataUrl:main,thumbnailDataUrl:thumb,width:canvas.width,height:canvas.height};
+          try { return compressPhoto(img); } finally { if(img.close) img.close(); }
         });
+      }
+      function compressPhoto(img){
+        var sizes=[1600,1450,1300,1150], qualities=[.82,.76,.70,.64], main='',canvas=null;
+        for(var i=0;i<sizes.length;i++){ canvas=drawScaled(img,sizes[i]); main=compressCanvas(canvas,TARGET_IMAGE_BYTES,qualities); if(dataUrlBytes(main)<=TARGET_IMAGE_BYTES) break; }
+        if(dataUrlBytes(main)>1750000) throw new Error('사진을 충분히 줄이지 못했어. 스크린샷으로 저장한 뒤 다시 골라 줘.');
+        var thumbCanvas=drawScaled(img,720), thumb=compressCanvas(thumbCanvas,TARGET_THUMB_BYTES,[.75,.68,.60]);
+        return {dataUrl:main,thumbnailDataUrl:thumb,width:canvas.width,height:canvas.height};
       }
 
       function renderPreviews(){

@@ -67,7 +67,7 @@ assert.ok(serviceWorker.includes(`var CACHE = 'ilkong-shell-v${version}'`), '[re
 assert.ok(serviceWorker.includes(`v${version}`) && serviceWorker.includes(release.date), '[release-metadata] service worker version/date mismatch');
 assert.ok(refresh.includes(`?updated=${version}`) && refresh.includes(`sw.js?v=${version}`) && refresh.includes(dateLabel), '[release-metadata] refresh page version/date mismatch');
 
-function git(...args) { return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+function git(...args) { return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 2_000_000, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
 try {
   const dirtyApp = !!git('status', '--porcelain', '--', 'index.html', 'sw.js', 'manifest.json', 'refresh.html');
   const base = dirtyApp ? 'HEAD' : 'HEAD^';
