@@ -99,11 +99,66 @@ test('existing-photo replacement sends its ID and updates expected server IDs on
   await c.addEditedPhotos('post',0,[photo]);assert.equal(payload.replaceImageId,'removed');assert.deepEqual(Array.from(state.editExpectedImageIds),['keep','replacement']);assert.equal(photo.uploadedImageId,'replacement');
 });
 
-test('closing an edit durably preserves its photos instead of restoring an empty create draft',async()=>{
-  const deps=composerDeps();deps.state.composerMode='edit';let persisted=0,restored=0;
-  const c=execute(['closeComposer'],{...deps,confirm:()=>true,flushDraftSave:()=>true,persistPendingSave:()=>{persisted++;return Promise.resolve(true);},restoreCreateComposer:()=>restored++});
-  deps.nodes.closeComposer={};deps.nodes.recoveryText={};deps.nodes.recoveryBanner={};c.text=(node,value)=>node.textContent=value;
-  c.closeComposer();await tick();assert.equal(persisted,1);assert.equal(restored,0);assert.equal(deps.state.composerMode,'edit');assert.equal(deps.state.images[0].id,'A');
+
+function exitHarness(editing=false){
+  const deps=composerDeps(), {nodes,state}=deps;
+  Object.assign(state,{composerMode:editing?'edit':'create',pendingPersistChain:Promise.resolve(),composerMutationGeneration:1});
+  const writes=[],removed=[],drafts=[];
+  for(const id of ['composerExitTitle','composerExitNote','composerDrop','composerExitError','recoveryText','recoveryBanner']) nodes[id]={};
+  nodes.composerExit={open:false,showModal(){this.open=true;},close(){this.open=false;},setAttribute(){},removeAttribute(){},querySelectorAll(){return [];}};
+  const c=execute(['closeComposer','finishComposerExit','pendingSnapshot','markComposerMutation','hasComposerContent'],{
+    ...deps,text:(node,value)=>node.textContent=value,currentUserId:()=> 'U1',pendingSaveKey:id=>'pending_'+id,draftKey:id=>'draft_'+id,
+    idbSet:async(key,value)=>writes.push([key,value]),idbRemove:async key=>removed.push(key),
+    window:{localStorage:{removeItem:key=>removed.push(key)}},flushDraftSave:()=>{drafts.push(nodes.postBody.value);return true;},
+    resetComposerView(){state.images=[];nodes.postBody.value='';},syncAnswerField(){},processImageQueue(){},configureComposerMode(){},renderExistingPreviews(){}
+  });
+  return {c,nodes,state,writes,removed,drafts};
+}
+
+test('closing an edit asks first and keeping preserves its photos instead of restoring an empty create draft',async()=>{
+  const {c,nodes,state,writes}=exitHarness(true);
+  c.closeComposer();
+  assert.ok(nodes.composerExit.open);assert.equal(writes.length,0);
+  await c.finishComposerExit(true);
+  assert.equal(writes.length,1);assert.equal(writes[0][1].mode,'edit');assert.equal(writes[0][1].images[0].id,'A');
+  assert.equal(state.composerMode,'edit');assert.equal(nodes.composerExit.open,false);
+});
+
+test('discard waits for pending writes and clears only this user’s draft and queued retry',async()=>{
+  const {c,nodes,state,removed}=exitHarness();
+  state.offlineQueued=true;state.saveAttempt={postId:'saved'};
+  let release;
+  state.pendingPersistChain=new Promise(resolve=>{release=resolve;});
+  c.closeComposer();assert.match(nodes.composerExitNote.textContent,/이미 서버/);
+  const done=c.finishComposerExit(false);
+  assert.equal(c.finishComposerExit(false),undefined);
+  assert.deepEqual(removed,[]);release();await done;
+  assert.deepEqual(removed,['pending_U1','draft_U1']);assert.equal(state.offlineQueued,false);
+  assert.equal(nodes.postBody.value,'');assert.equal(state.images.length,0);
+});
+
+test('discard edit restores suspended photo draft without deleting the original draft key',async()=>{
+  const {c,state,writes,removed}=exitHarness(true);
+  state.composerBackup={body:'original',images:[image('B')]};
+  c.closeComposer();await c.finishComposerExit(false);
+  assert.deepEqual(removed,[]);assert.equal(writes.length,1);
+  const saved=writes[0][1];assert.equal(saved.mode,'create');assert.equal(saved.body,'original');assert.equal(saved.images[0].id,'B');
+});
+
+test('failed removal keeps content available and allows retry',async()=>{
+  const {c,nodes,state}=exitHarness();
+  c.idbRemove=async()=>{throw new Error('storage');};
+  c.closeComposer();await c.finishComposerExit(false);
+  assert.equal(nodes.composerExit.open,true);assert.match(nodes.composerExitError.textContent,/다시/);
+  assert.equal(state.composerClosing,false);assert.equal(state.images.length,1);
+  c.idbRemove=async()=>true;await c.finishComposerExit(false);
+  assert.equal(nodes.composerExit.open,false);
+});
+
+test('text-only drafts also have a discard choice and a durable keep action',async()=>{
+  const {c,nodes,state,drafts}=exitHarness();
+  state.images=[];c.closeComposer();assert.ok(nodes.composerExit.open);assert.match(nodes.composerDrop.textContent,/보관 안 함/);
+  await c.finishComposerExit(true);assert.deepEqual(drafts,['본문']);
 });
 
 test('restart restores edit target, order and completed upload markers',async()=>{

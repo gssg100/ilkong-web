@@ -274,10 +274,12 @@
         var cache=pagedCache('question'), q=weeklyQuestion();
         var ready=cache&&cache.signature===pagedSignature('question')&&!cache.loading&&!cache.error;
         var mine=ready&&answerFor(cache.weekly,currentUserId());
-        box.innerHTML=q?'<div class="question-eyebrow">💬 이번 주 질문</div><h2 id="weeklyQuestionTitle">'+escapeHtml(q)+'</h2>'
+        var refresh='<button id="refreshQuestions" class="home-text-button" type="button">질문 새로고침</button>';
+        box.innerHTML=q?'<div class="question-eyebrow">💬 이번 주 질문'+refresh+'</div><h2 id="weeklyQuestionTitle">'+escapeHtml(q)+'</h2>'
           +'<button id="answerQuestionBtn" class="save" type="button">'+(mine?'내 답변 수정하기':'이 질문에 답하기 ✍️')+'</button>'
           :'<h2>지난 질문과 답변</h2><p class="upload-note">이번 주에 준비된 새 질문은 없어.</p>';
-        box.insertAdjacentHTML('beforeend','<button id="refreshQuestions" class="secondary" type="button" style="width:100%;margin-top:10px">질문 새로고침</button>');
+        if(!q)box.insertAdjacentHTML('beforeend',refresh);
+        if(q&&!ready)box.insertAdjacentHTML('beforeend','<p class="upload-note" role="status">'+(cache&&cache.error?'내 답변 확인 실패 · 질문 새로고침을 눌러 줘.':'기존 답변을 확인하고 있어.')+'</p>');
         if(q){
           var button=box.querySelector('#answerQuestionBtn');
           button.disabled=!ready;

@@ -615,7 +615,13 @@
         // v2.8.6: 기기에 이미 있는 썸네일을 즉시 보여주고, 원본이 도착하면 바꿔치기한다.
         // 원본이 먼저 도착했거나 뷰어가 넘어갔으면 미리보기는 스스로 물러난다.
         var originalState={done:false,failed:false};
-        var stillCurrent=function(){ return !el('photoViewer').classList.contains('hidden')&&state.viewerImages[state.viewerIndex]===item; };
+        var sequence=state.viewerSequence=(state.viewerSequence||0)+1;
+        function offerRetry(){
+          var retry=document.createElement('button');retry.type='button';retry.className='viewer-retry';
+          retry.textContent='원본 다시 시도';retry.onclick=function(){if(stillCurrent())renderViewer();};
+          stage.appendChild(retry);
+        }
+        var stillCurrent=function(){ return state.viewerSequence===sequence&&!el('photoViewer').classList.contains('hidden')&&state.viewerImages[state.viewerIndex]===item; };
         var showPreview=function(url){
           if(!url||originalState.done||!stillCurrent()) return;
           var img=new Image(); img.alt='기록 사진 미리보기'; img.className='viewer-preview'; img.loading='eager';
@@ -625,7 +631,7 @@
             attachZoom(img,stage);
             var tag=document.createElement('span'); tag.className='viewer-original-tag';
             tag.textContent=originalState.failed?'원본을 불러오지 못했어 · 미리보기 표시 중':'원본 불러오는 중…';
-            stage.appendChild(tag);
+            stage.appendChild(tag);if(originalState.failed)offerRetry();
           };
           img.src=url;
         };
@@ -638,6 +644,7 @@
           var preview=stage.querySelector('.viewer-preview');
           if(preview){ var tag=stage.querySelector('.viewer-original-tag'); if(tag) tag.textContent='원본을 불러오지 못했어 · 미리보기 표시 중'; }
           else stage.innerHTML='<span class="viewer-loading">사진을 불러오지 못했어.</span>';
+          offerRetry();
         };
         loadApprovedImage(item.id,'original',0).then(function(img){
           if(!stillCurrent()) return;

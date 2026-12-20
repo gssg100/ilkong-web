@@ -114,7 +114,7 @@
         button.disabled=busy;
         var message=state.saving?'기록을 저장하는 중이야.'
           :queued||state.pendingRestored?''
-          :draft||checkin?'작성 중 · 아직 공유 전'
+          :draft||checkin?((draft?(state.composerMode==='edit'?'수정 중인 기록':'새 글'):'')+(draft&&checkin?' · ':'')+(checkin?'오늘 한 줄':'')+' · 아직 공유 전')
           :state.session&&(state.homeRecordPublished===today()||(!state.homeFromSnapshot&&hasTodayRecordForCurrentUser()))?'저장 완료 · 상대도 볼 수 있어':'';
         text(status,message);
         status.classList.toggle('hidden',!message);

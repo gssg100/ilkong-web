@@ -426,13 +426,15 @@
       function resetPlanEditor(){
         planEditor={seq:planEditor.seq+1};
         el('birthPlanFree').value='';el('birthPlanChoices').replaceChildren();
-        text(el('birthPlanStatus'),'');
+        text(el('birthPlanStatus'),'');text(el('planDraftHint'),'변경한 내용은 이 기기에 임시 보관해. 저장하면 둘이 함께 볼 수 있어.');
       }
       function openBirthPlan(){
         if(!state.session)return;
         resetHealthContext();
         openOverlaySheet('birthPlanSheet','moreSheet');
-        if(planEditor.busy||planEditor.dirty){renderBirthPlan();return;}
+        if(planEditor.busy){renderBirthPlan();return;}
+        if(!planEditor.dirty)recoverPlan();
+        if(planEditor.dirty)text(el('planDraftHint'),'이 기기의 초안과 최신 계획을 비교하고 있어.');
         loadBirthPlan();
       }
       function loadBirthPlan(){
@@ -450,7 +452,7 @@
           if(planEditor.dirty)fields.forEach(function(item){
             var key=item.key, mine=draft[key]||'', original=old[key]||'', other=latest[key]||'';
             if(mine===original)return;
-            if(original!==other&&mine!==other)conflicts.push(item);
+            if(mine!==other&&(original!==other||(planEditor.conflicts||[]).some(function(f){return f.key===key;})))conflicts.push(item);
             merged[key]=mine;
           });
           planEditor.raw=data.birthPlan;planEditor.base=latest;planEditor.draft=merged;
@@ -463,6 +465,7 @@
         });
       }
       function updatePlanState(){
+        if(planEditor.dirty&&!planEditor.busy)rememberPlan();
         var blocked=!planEditor.ready||planEditor.busy||(planEditor.conflicts||[]).length>0;
         el('birthPlanFree').disabled=blocked;
         el('saveBirthPlan').disabled=blocked||!planEditor.dirty;
@@ -511,6 +514,8 @@
         return callApi('apiSaveBirthPlanV470',[token,raw,planEditor.raw],20000).then(unwrap).then(function(){
           if(!state.session||state.session.token!==token||planEditor.seq!==seq)return;
           planEditor.base=JSON.parse(raw);planEditor.draft=JSON.parse(raw);planEditor.raw=raw;
+          var cleared=removeDeviceDraft(familyDraftKey('plan'))||storageSet(familyDraftKey('plan'),'');
+          text(el('planDraftHint'),cleared?'두 사람이 함께 보는 최신 계획이야.':'이 기기에서 초안을 지우지 못했어. 로그아웃할 때 삭제해 줘.');
           planEditor.busy=false;planEditor.dirty=false;planEditor.message='저장됨 ✓';renderBirthPlan();
         }).catch(function(error){
           if(!state.session||state.session.token!==token||planEditor.seq!==seq)return;

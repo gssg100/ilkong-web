@@ -8,6 +8,7 @@
       function renderFamilyActions(p){
         var born=!!(p&&p.phase==='BORN');
         el('pregActions').classList.toggle('hidden',!p||born);
+        updateCareHome(born,false);
         var button=el('openNursery');
         button.classList.toggle('hidden',!born&&!readNursery());
         text(button,readNursery()?'육아 초안 이어 쓰기　›':'수유 · 기저귀 · 수면 · 인수인계　›');
@@ -68,7 +69,7 @@
         text(el('careStatus'),c.pending?'이전 저장 결과를 확인하지 못했어. 같은 요청으로 다시 공유할 수 있어.':c.dirty?'이 기기에 있는 초안을 열었어.':'공유하면 두 사람의 기록에 글로 남아.');
         syncCareControls(c);
       }
-      function openNursery(){
+      function openNursery(filter){
         if(!state.session||state.logoutBusy)return;
         var c=state.nursery;
         if(!c||!careCurrent(c)){
@@ -79,7 +80,9 @@
         if(more)hide(el('moreSheet'));
         openOverlaySheet('nursery',more?'moreSheet':'');
         el('nursery').querySelector('.sheet').scrollTop=0;
-        el('careFilter').selectedIndex=0;loadCare(c,false);
+        el('careFilter').selectedIndex=0;
+        if(typeof filter==='string')el('careFilter').value=filter;
+        loadCare(c,false);
       }
       function closeNursery(){
         var c=state.nursery;
@@ -108,7 +111,7 @@
           return callApi('apiFinishPostV221',[c.owner,result.postId],22000);
         }).then(unwrap).then(function(){
           if(!careCurrent(c))return;
-          c.busy=false;storageRemove(nurseryKey());fillCare(c,null);
+          c.busy=false;storageRemove(nurseryKey());state.careHome=null;fillCare(c,null);
           text(el('careStatus'),'공유 완료 · 기록 탭에서도 볼 수 있어.');toast('육아 기록을 공유했어.');
           el('careFilter').selectedIndex=0;loadCare(c,false);
           renderFamilyActions(state.home&&state.home.app.pregnancy);
@@ -141,7 +144,7 @@
             var type=p.title.slice(5),who=p.authorId===currentUserId()?'나':p.authorName||'가족';
             if(!seen.has(type)){
               seen.add(type);
-              summary.push(type+'　'+(p.recordDate===today()?'오늘':p.recordDate.slice(5))+' '+p.body.split('\n')[0]+(type==='인수인계'?' · '+p.body.slice(6,66):''));
+              summary.push(type+' · '+who+'　'+(p.recordDate===today()?'오늘':p.recordDate.slice(5))+' '+p.body.split('\n')[0]+(type==='인수인계'?' · '+p.body.slice(6,66):''));
             }
             var entry=document.createElement('article'),head=document.createElement('b'),body=document.createElement('p');
             text(head,p.recordDate+' · '+type+' · '+who);text(body,p.body);entry.append(head,body);
@@ -182,7 +185,7 @@
         el('homeHealth').onclick=openHealthSheet;el('homeNotes').onclick=function(){openCheckupNotes();};
         el('retryItems').onclick=function(){refreshHomeSummaryChecklist(true);};
         el('openNursery').onclick=el('nurseryMore').onclick=openNursery;
-        el('careClose').onclick=closeNursery;el('careSave').onclick=saveCare;
+        el('careClose').onclick=function(){closeFamilyEditor('nursery');};el('careSave').onclick=saveCare;
         el('careRefresh').onclick=el('careFilter').onchange=function(){loadCare(state.nursery,false);};
         el('careMore').onclick=function(){loadCare(state.nursery,true);};
         el('careSchedule').onclick=function(){careAppointment('');};

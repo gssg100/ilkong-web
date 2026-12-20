@@ -9,7 +9,7 @@
       function preparationDisplayValue(key,value){var names=key==='prepState'?PREP_STATES:key==='method'?PREP_METHODS:key==='timing'?PREP_TIMINGS:key==='priority'?PREP_PRIORITIES:null;return value==null||value===''?'미확인':names?names[value]||String(value):Array.isArray(value)?value.join(', '):String(value);}
       var PREP_CATEGORIES=['수면·침구','의류·손수건','기저귀·위생','수유','목욕','외출·이동','산모용품','집안·수납','기타'];
       function resetPreparationContext(){
-        preparationState.seq++;preparationState.planSeq++;preparationState.owner='';preparationState.items=[];preparationState.plan=null;preparationState.planLoading=false;preparationState.planAt=0;preparationState.planRequestedAt=0;preparationState.planRevision='';preparationState.planError='';preparationState.tab='items';preparationState.itemDraft=null;preparationState.planDraft=null;preparationState.taskDraft=null;preparationState.loading=false;preparationState.saving=false;preparationState.loadError='';checklistBusy=false;
+        preparationState.recentId='';preparationState.seq++;preparationState.planSeq++;preparationState.owner='';preparationState.items=[];preparationState.plan=null;preparationState.planLoading=false;preparationState.planAt=0;preparationState.planRequestedAt=0;preparationState.planRevision='';preparationState.planError='';preparationState.tab='items';preparationState.itemDraft=null;preparationState.planDraft=null;preparationState.taskDraft=null;preparationState.loading=false;preparationState.saving=false;preparationState.loadError='';checklistBusy=false;
         ['prepItemEditor','prepCareForm','prepTaskEditor','prepTasks','prepEvidence','checklistList','prepSummary','prepServiceCalendar','prepTaskSummary'].forEach(function(id){if(el(id))el(id).innerHTML='';});
         if(el('checkItemInput'))el('checkItemInput').value='';if(el('checklist'))hide(el('checklist'));
       }
@@ -162,6 +162,17 @@
           var button=document.createElement('button');button.type='button';button.className='chk-chip'+(preparationState.filter===pair[0]?' on':'');button.textContent=pair[1];button.setAttribute('aria-pressed',String(preparationState.filter===pair[0]));
           button.addEventListener('click',function(){preparationState.filter=pair[0];renderChecklist(items);Array.from(filters.children).find(function(child){return child.textContent===pair[1];}).focus();});filters.appendChild(button);
         });
+        var recent=active.find(function(item){return item.id&&item.id===preparationState.recentId;});
+        if(recent){
+          var jump=document.createElement('button');jump.type='button';jump.className='home-text-button';
+          jump.textContent='최근 수정 · '+recent.content+' ›';
+          jump.onclick=function(){
+            preparationState.filter='all';renderChecklist(items);
+            var row=Array.from(el('checklistList').querySelectorAll('.prep-check-row')).find(function(node){return node.dataset.itemId===String(recent.id);});
+            if(row){row.scrollIntoView({block:'center'});row.querySelector('button').focus({preventScroll:true});}
+          };
+          summary.appendChild(jump);
+        }
         var list=el('checklistList');list.replaceChildren();
         var groups=new Map();
         active.forEach(function(item){
@@ -182,7 +193,7 @@
           count.textContent=groupPlan.filter(preparationReady).length+'/'+groupPlan.length;heading.append(label,count);list.appendChild(heading);
           var group=document.createElement('div');group.className='prep-check-group';
           shown.forEach(function(item){
-            var row=document.createElement('div');row.className='prep-check-row'+(preparationReady(item)?' checked':'');
+            var row=document.createElement('div');row.dataset.itemId=item.id;row.className='prep-check-row'+(preparationReady(item)?' checked':'');
             var box=document.createElement('input');box.type='checkbox';box.className='prep-checkbox';box.checked=preparationReady(item);box.setAttribute('aria-label',item.content+' 준비 완료');
             box.disabled=preparationState.loading||preparationState.saving||['hold','skip'].includes(item.prepState);
             box.addEventListener('change',function(){
@@ -212,7 +223,7 @@
         return callApi('apiSaveChecklistItemV500',[token,item.id,patch,item.version,uuid()],20000).then(unwrap).then(function(result){
           if(!state.session||state.session.token!==token)return;
           preparationState.saving=false;
-          Object.assign(item,patch,{version:result.version,done:done});
+          preparationState.recentId=item.id;Object.assign(item,patch,{version:result.version,done:done});
           renderChecklist(preparationState.items);
           state.checklistSerial=(state.checklistSerial||0)+1;state.homeSummaryChecklistLoading=false;state.homeSummaryChecklistError=false;state.homeSummaryChecklistAt=Date.now();
           state.homeSummaryChecklist=preparationState.items;
@@ -277,8 +288,8 @@
         if(invalidCount){d.error='수량과 주차는 0 이상의 정수로 적어 줘. 수량을 모르면 빈칸으로 남겨 둬.';renderPreparationItemEditor();return Promise.resolve(false);}
         ['targetQuantity','targetMax','currentQuantity'].forEach(function(k){payload[k]=payload[k]===''||payload[k]==null?null:Number(payload[k]);});payload.quantity=payload.targetQuantity||0;payload.needWeek=Number(payload.needWeek)||0;
         preparationState.saving=true;renderPreparationItemEditor();
-        return callApi('apiSaveChecklistItemV500',[token,d.id,payload,d.version,d.requestId],20000).then(unwrap).then(function(){
-          if(!state.session||state.session.token!==token)return false;preparationState.saving=false;preparationState.itemDraft=null;el('prepItemEditor').innerHTML='';toast('준비물 정보를 저장했어 🌱');return loadChecklist();
+        return callApi('apiSaveChecklistItemV500',[token,d.id,payload,d.version,d.requestId],20000).then(unwrap).then(function(result){
+          if(!state.session||state.session.token!==token)return false;preparationState.recentId=d.id||result.id;preparationState.saving=false;preparationState.itemDraft=null;el('prepItemEditor').innerHTML='';toast('준비물 정보를 저장했어 🌱');return loadChecklist();
         }).catch(function(error){if(state.session&&state.session.token===token){preparationState.saving=false;d.error=errorMessage(error);d.conflict=error&&error.code==='CONFLICT';renderPreparationItemEditor();}return false;});
       }
       function deletePreparationItem(d){

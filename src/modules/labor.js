@@ -254,7 +254,7 @@
           if(!l.items.length){
             stopLaborTimer();if(!el('laborTimer').classList.contains('hidden'))closeOverlaySheet('laborTimer');
           }
-          toast('완료한 진통 '+batch.count+'회를 저장했어.');
+          toast('진통 '+batch.count+'회 저장 완료'+(l.items.length&&!l.items[l.items.length-1].end?' · 현재 측정은 계속하고 있어.':''));
           loadHome({source:'labor',force:true}).catch(function(){toast('저장은 완료됐어. 홈을 다시 불러와 줘.');});
         }).catch(function(error){
           if(!current())return;
