@@ -237,6 +237,9 @@
         state.loginAttemptGeneration++;
         state.loginBusy=false;
         resetFamilyInterface();state.lastGuide=null;
+        state.followingReaction='';
+        if(el('reactionPicker').open) el('reactionPicker').close();
+        el('reactionChoices').replaceChildren();text(el('reactionContext'),'');
         state.composerClosing=false;
         state.editStartGeneration=null;
         if(el('composerExit')&&el('composerExit').open) el('composerExit').close();

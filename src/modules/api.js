@@ -215,7 +215,7 @@
         apiExportBookV310:true,apiExportDataV370:true,apiSetCheckupV291:true,apiSetBirthV289:true,apiSetTripV380:true,
         apiStartPostV221:true,apiUploadPostImageV221:true,apiFinishPostV221:true,apiDeletePostV221:true,apiUpdatePostV280:true,
         apiRestorePostV280:true,apiSetFavoriteV280:true,apiGetImageDataV221:true,apiGetImageDataV280:true,apiGetImageDataV281:true,apiGetImageDataV282:true,apiGetImageDataV283:true,apiAddCommentV230:true,apiAddCommentV280:true,apiDeleteCommentV230:true,
-        apiEditCommentV370:true,apiMarkCommentsReadV260:true,apiMarkCommentsReadV280:true,apiToggleReactionV230:true,apiSetReactionV280:true,
+        apiEditCommentV370:true,apiMarkCommentsReadV260:true,apiMarkCommentsReadV280:true,apiToggleReactionV230:true,apiSetReactionV280:true,apiSetCommentReactionV620:true,
         apiAddCapsuleV310:true,apiDeleteCapsuleV310:true,apiSaveCheckupNoteV310:true,apiDeleteCheckupNoteV310:true,
         apiAddChecklistItemV320:true,apiToggleChecklistItemV320:true,apiDeleteChecklistItemV320:true,apiUpdateChecklistItemV450:true,apiRestoreChecklistItemV450:true,
         apiGetStorageReportV450:true,apiRunCleanupV450:true,apiGetHealthLogsV470:true,apiSaveHealthLogV470:true,apiSaveHealthProfileV470:true,apiSaveBirthPlanV470:true,

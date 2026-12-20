@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../src/modules/reactions.js',import.meta.url),'utf8');
+function fixture(){
+  const state={session:{token:'A'},engagementBusy:{}};
+  const calls=[],updates=[],notices=[];
+  const post={id:'p',reactions:{my:'😂'},comments:[{id:'r',reactions:{my:'🤗'}},{id:'d',deleted:true}]};
+  const ctx=vm.createContext({
+    state,Event,findPost:()=>post,uuid:()=>'request',cssEscape:v=>v,unwrap:v=>v,
+    el:()=>({querySelector:()=>null}),isImeComposing:()=>false,toast:v=>notices.push(v),
+    setEngagementBusy:(id,busy)=>state.engagementBusy[id]=busy,
+    callApi:async(name,args)=>{calls.push([name,...args]);return post;},
+    updateEngagement:(id,data)=>updates.push([id,data]),errorMessage:e=>e.message,refreshHome:()=>{}
+  });
+  vm.runInContext(source,ctx);
+  return {state,calls,updates,notices,ctx};
+}
+const settled=()=>new Promise(resolve=>setImmediate(resolve));
+test('six reactions, including fallback names for legacy count-only pages',()=>{
+  const {ctx}=fixture();
+  assert.deepEqual(Array.from(ctx.reactionOptions,o=>o[0]),['🫶','😂','🥹','❤️','🤗','💪']);
+  const both=ctx.reactionPeople({counts:{'😂':2},my:'😂'});
+  assert.equal(both.length,2);
+  assert.equal(both.filter(p=>p.mine).length,1);
+});
+test('post and reply scopes remain distinct and a second tap in flight is ignored',async()=>{
+  const {ctx,calls,updates}=fixture();
+  ctx.toggleReactionAction('p','🤗','r');
+  ctx.toggleReactionAction('p','❤️','r');
+  await settled();
+  ctx.toggleReactionAction('p','💪');
+  await settled();
+  ctx.toggleReactionAction('p','❤️','r');
+  await settled();
+  ctx.toggleReactionAction('p','🥹','d');
+  ctx.toggleReactionAction('p','🥹','missing');
+  assert.deepEqual(calls,[
+    ['apiSetCommentReactionV620','A','p','','request','r'],
+    ['apiSetReactionV280','A','p','💪','request'],
+    ['apiSetCommentReactionV620','A','p','❤️','request','r']
+  ]);
+  assert.equal(updates.length,3);
+});
+test('an account switch drops a late response and a failed request unlocks without claiming success',async()=>{
+  const {ctx,state,updates,notices}=fixture();
+  ctx.toggleReactionAction('p','🤗','r');
+  state.session={token:'B'};state.engagementBusy={};
+  await settled();
+  assert.equal(updates.length+notices.length,0);
+  ctx.callApi=async()=>{throw Error('offline');};
+  ctx.toggleReactionAction('p','💪','r');await settled();
+  assert.equal(state.engagementBusy.p,false);
+  assert.equal(updates.length,0);
+  assert.match(notices[0],/offline/);
+});
+test('emoji insertion replaces only the selection and rejects a partial emoji at the length limit',()=>{
+  const {ctx,calls}=fixture();let events=0;
+  const input={value:'하나 둘',selectionStart:2,selectionEnd:3,isConnected:true,maxLength:300,
+    setRangeText(s,a,b){this.value=this.value.slice(0,a)+s+this.value.slice(b);},
+    dispatchEvent(e){assert.equal(e.type,'input');events++;},focus(){}};
+  ctx.insertReplyEmoji(input,'❤️');
+  assert.equal(input.value,'하나❤️둘');
+  input.value='가'.repeat(299);input.selectionStart=input.selectionEnd=299;
+  ctx.insertReplyEmoji(input,'🤗');
+  assert.equal(input.value.length,299);assert.equal(events,1);assert.equal(calls.length,0);
+});
