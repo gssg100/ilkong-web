@@ -1,9 +1,9 @@
 /*
- * 일콩 기록 서비스워커 v6.3.0 (업데이트 기준일 2026-12-21 KST)
+ * 일콩 기록 서비스워커 v6.3.1 (업데이트 기준일 2026-12-21 KST)
  * 화면(껍데기)을 기기에 저장해 인터넷이 없어도 앱이 열리게 한다.
  * 백그라운드 Web Push 알림 수신 및 탭 이동 지원.
  */
-var CACHE = 'ilkong-shell-v6.3.0';
+var CACHE = 'ilkong-shell-v6.3.1';
 var CACHE_PREFIX = 'ilkong-shell-';
 var SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -45,8 +45,14 @@ self.addEventListener('fetch', function (event) {
       fetch(request).then(function (response) {
         if (response && response.status === 200 && response.type === 'basic') {
           var copy = response.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(request, copy); }).catch(function () {});
+          var home = new URL('./', self.registration.scope);
+          if (url.pathname === home.pathname || url.pathname === home.pathname + 'index.html') {
+            caches.open(CACHE).then(function (cache) {
+              return cache.put(new URL(url.pathname, home).href, copy);
+            }).catch(function () {});
+          }
         }
+        if (response && response.status >= 500) throw new Error('Temporary server error');
         return response;
       }).catch(function () {
         // 쿼리 문자열·경로가 달라도 오프라인 기본 화면으로 복귀한다.
@@ -111,7 +117,8 @@ self.addEventListener('notificationclick', function (event) {
   // 루트 기준으로 './'를 풀면 깃허브 사용자 페이지로 빠져나가므로 scope를 쓴다.
   var scope = (self.registration && self.registration.scope) || self.location.href;
   var targetUrl = (event.notification.data && event.notification.data.url) || './';
-  var targetAbsolute = new URL(targetUrl, scope).href;
+  var targetAbsolute = scope;
+  try { targetAbsolute = new URL(targetUrl, scope).href; } catch (ignore) {}
   // 서버가 보낸 주소라도 앱 밖으로는 절대 나가지 않는다.
   if (targetAbsolute.indexOf(scope) !== 0) targetAbsolute = scope;
 
@@ -125,12 +132,12 @@ self.addEventListener('notificationclick', function (event) {
             var params = new URLSearchParams(hash.slice(1));
             var postId = hash.indexOf('#post-') === 0 ? hash.slice(6) : params.get('conversation');
             if (postId) {
-              return client.focus().then(function () {
+              return Promise.resolve(client.focus()).then(function () {
                 return new Promise(function (resolve) {
                   var channel = new MessageChannel();
                   var timer = setTimeout(function () {
                     channel.port1.close();
-                    resolve(client.navigate(targetAbsolute));
+                    resolve(self.clients.openWindow ? self.clients.openWindow(targetAbsolute) : undefined);
                   }, 1500);
                   channel.port1.onmessage = function () {
                     clearTimeout(timer);
@@ -142,7 +149,7 @@ self.addEventListener('notificationclick', function (event) {
               });
             }
           }
-          return client.focus().then(function () {
+          return Promise.resolve(client.focus()).then(function () {
             if ('navigate' in client && client.url !== targetAbsolute) return client.navigate(targetAbsolute);
           });
         }

@@ -162,7 +162,7 @@
       }
 
       function logout(){
-        if(Object.values(state.engagementBusy||{}).some(Boolean)||tripBusy){toast('저장 결과를 확인하고 로그아웃해 줘.');return;}
+        if(state.pushBusy||Object.values(state.engagementBusy||{}).some(Boolean)||tripBusy){toast('저장 결과를 확인하고 로그아웃해 줘.');return;}
         if(state.logoutBusy||!state.session) return Promise.resolve(false);
         if(state.checkinBusy||(state.labor&&state.labor.saving)||(state.nursery&&state.nursery.busy)){
           toast('저장이 끝난 뒤 로그아웃해 줘.');return Promise.resolve(false);
@@ -239,6 +239,7 @@
 
       function resetAppStateForLogout(){
         resetConversations();
+        state.pushIssue='';pushBusy(false);
         state.loginAttemptGeneration++;
         state.loginBusy=false;
         resetFamilyInterface();state.lastGuide=null;

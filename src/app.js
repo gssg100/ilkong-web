@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.3.0';
+      var VERSION = '6.3.1';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-21',
         timezone: 'Asia/Seoul',
         notes: [
+          '홈 사진에서도 대화로 이동하고 뒤로 가기로 보던 화면에 복귀',
+          '웹앱 복귀와 재연결 때 새 답글 확인, 대화창 새로고침 추가',
+          '웹 알림 연결 상태와 저장 실패 안내, 답글 보관과 읽음 처리 개선'
+        ],
+        history: [
+          {version:'6.3.0',date:'2026-12-21',notes:[
           '받은 소식에서 댓글·공감·질문 답변과 인수인계를 확인하고 바로 대화하기',
           '답글 대상별로 이어 쓰기, 화면에서 본 댓글만 읽음 처리, 사진에서 답하기',
           '돌봄 입력과 알림 상태 개선, 할 일·여행 초안 보관과 준비물 검색'
-        ],
-        history: [
+          ]},
           {version:'6.2.0',date:'2026-12-21',notes:[
           '댓글과 답글에 공감하고 두 사람이 남긴 반응을 이름과 함께 확인',
           '사랑해·안아줄게·힘내 추가, 글과 댓글에 총 여섯 가지 반응',
@@ -602,6 +607,7 @@
 
       function bind(){
         bindConversations();
+        bindWebContinuity();
         el('retryNotify').onclick=collectNotifyPrefs;
         ['tripName','tripFrom','tripTo'].forEach(function(id){el(id).addEventListener('input',rememberTrip);});
         bindImeStability();
@@ -1675,7 +1681,7 @@
         state.home=home;
         state.homeDateKey=today();
         state.homeFromSnapshot=!!options.fromSnapshot;
-        if(!options.fromSnapshot&&!options.dateOnly)refreshNews(false);
+        if(!options.fromSnapshot&&!options.dateOnly)refreshNews(changed);
         if(!options.fromSnapshot&&!options.dateOnly) state.dateRefreshNeeded=false;
         renderDateFreshness();
         state.revision=String(home.revision||state.revision||'');
@@ -2384,8 +2390,8 @@
             var box=document.createElement('div');
             box.className='photo'; box.setAttribute('data-image-id',String(image.id||'')); box.setAttribute('role','button'); box.setAttribute('tabindex','0'); box.setAttribute('aria-label','사진 '+(index+1)+' 크게 보기');
             box.innerHTML='<span class="photo-fail">사진 준비 중…</span>';
-            box.addEventListener('click',function(){ openPhotoViewer(post.images,index); });
-            box.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();openPhotoViewer(post.images,index);} });
+            box.addEventListener('click',function(){ openPhotoViewer(post.images,index,findPost(post.id)||post); });
+            box.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();openPhotoViewer(post.images,index,findPost(post.id)||post);} });
             grid.appendChild(box); observeImage(image.id,box,'thumbnail');
             if(index===3&&post.images.length>4){ var more=document.createElement('span'); more.className='more-count'; more.textContent='+'+(post.images.length-4); more.setAttribute('aria-hidden','true'); box.appendChild(more); box.setAttribute('aria-label','사진 '+post.images.length+'장 모두 보기'); }
           })(post.images[i],i);
@@ -2423,7 +2429,7 @@
         try { input.setSelectionRange(Math.min(start,300),Math.min(end,300)); } catch(e){}
       }
       function rememberCommentDraft(input){
-        if(!input) return;
+        if(!input||!input.isConnected||!state.session) return;
         var postId=String(input.getAttribute('data-post-id')||'');
         if(!postId) return;
         var value=input.value,info=state.replyTargets[postId]||{},old=draftFor(postId,info.id);
@@ -2622,7 +2628,7 @@
         }
         send.addEventListener('click',submit);
         input.addEventListener('input',function(e){ state.lastInteractionAt=Date.now(); if(e.isComposing||isImeComposing(input)) return; limitCommentInput(input); rememberDraft(); });
-        input.addEventListener('focus',function(){ state.lastInteractionAt=Date.now(); });
+        input.addEventListener('focus',function(){ state.lastInteractionAt=Date.now();keepReplyVisible(); });
         input.addEventListener('focusout',function(){
           setTimeout(function(){ flushPendingEngagementUpdate(postId); },220);
         });
@@ -2793,12 +2799,17 @@
       }
 
 
+      // @include modules/pwa.js
       // @include modules/conversation.js
       // @include modules/reactions.js
 
       function addCommentAction(postId,content,input){
         content=String(content||'').trim();
         if(!content){ toast('댓글 내용을 입력해 줘.'); return; }
+        if(navigator.onLine===false){
+          rememberCommentDraft(input);
+          toast('오프라인이야. 연결되면 등록을 다시 눌러 줘.');return;
+        }
         if(state.engagementBusy[postId]) return;
         state.openComments[postId]=true;
         var parent=state.replyTargets[String(postId)]||null;
@@ -2811,7 +2822,7 @@
           .then(function(data){
             if(!state.session||owner!==state.session.token)return;
             var active=(state.replyTargets[postId]||{}).id||'',row=draftFor(postId,key);
-            var field=threadRoot().querySelector('.post[data-post-id="'+cssEscape(postId)+'"] .comment-form textarea');
+            var field=input.isConnected?input:threadRoot().querySelector('.post[data-post-id="'+cssEscape(postId)+'"] .comment-form textarea');
             var value=active===key&&field?field.value:row?row.value:'';
             if(value.startsWith(raw))value=value.slice(raw.length);
             writeThreadDraft(postId,key,value,false,{name:parent&&parent.name,quote:parent&&parent.quote});
@@ -3472,9 +3483,13 @@
         }catch(manifestError){}
         try{
           if(navigator.serviceWorker&&window.isSecureContext){
-            window.addEventListener('load',function(){
-        navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(VERSION),{updateViaCache:'none'}).catch(function(){});
-            });
+            function registerWorker(){
+              navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(VERSION),{updateViaCache:'none'}).catch(function(){
+                if(navigator.onLine!==false)text(el('pushStatus'),'오프라인 화면과 알림 준비에 실패했어. 연결을 확인하고 다시 열어 줘.');
+              });
+            }
+            if(document.readyState==='complete')registerWorker();
+            else window.addEventListener('load',registerWorker,{once:true});
           }
         }catch(swError){}
         // Supabase가 현재 운영 경로다. PWA에서는 브라우저 GAS iframe fallback 자체를 끈다.
@@ -3569,13 +3584,13 @@
       // ===== v3.7.0 알림 설정 / 데이터 내보내기 =====
       var NOTIFY_KEY='ilkong_notify_v370';
       function notifyPrefs(){
-        var raw=storageGet(NOTIFY_KEY);
+        var raw=storageGet(NOTIFY_KEY+'_'+currentUserId())||storageGet(NOTIFY_KEY);
         var pref={post:true,comment:true,quiet:false};
         try{ if(raw){ var parsed=JSON.parse(raw); if(parsed&&typeof parsed==='object'){ pref.post=parsed.post!==false; pref.comment=parsed.comment!==false; pref.quiet=!!parsed.quiet; } } }catch(prefError){}
         return pref;
       }
       function saveNotifyPrefs(pref){
-        storageSet(NOTIFY_KEY,JSON.stringify(pref));
+        var kept=storageSet(NOTIFY_KEY+'_'+currentUserId(),JSON.stringify(pref));
         try{
           if(window.IlkongNotify&&typeof window.IlkongNotify.setPrefs==='function') window.IlkongNotify.setPrefs(JSON.stringify(pref));
         }catch(bridgeError){}
@@ -3584,7 +3599,7 @@
         if(pref.comment) parts.push('댓글·답글·공감');
         var label=parts.length?'선택 항목 · '+parts.join(' · '):'알림을 모두 꺼둔 상태';
         if(pref.quiet) label+=' · 밤에는 조용히';
-        if(el('notifyStatus')) text(el('notifyStatus'),label);
+        if(el('notifyStatus')) text(el('notifyStatus'),label+(kept?'':' · 기기 저장 공간을 확인해 줘.'));
       }
 
       function urlBase64ToUint8Array(base64String) {
@@ -3602,123 +3617,7 @@
         return !!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
       }
 
-      function checkPushSubscriptionStatus() {
-        var statusEl = el('pushStatus');
-        var enableBtn = el('enablePushBtn');
-        var activeTools = el('pushActiveTools');
-        if (!statusEl || !enableBtn || !activeTools) return;
-
-        if(window.IlkongNotify){
-          text(statusEl,'Android 앱 알림은 휴대폰 설정에서 허용해 줘. 공감 알림과 대화 이동은 앱 3.12 이상에서 지원해. 중복되면 브라우저 알림을 꺼 줘.');
-          hide(enableBtn);hide(activeTools);return;
-        }
-        if (!isPushSupported()) {
-          var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-          if (isIos && !window.navigator.standalone) {
-            text(statusEl, '📱 아이폰은 사파리 공유 버튼(↑) ➡️ [홈 화면에 추가]한 앱 아이콘으로 실행해야 알림을 켤 수 있어.');
-          } else {
-            text(statusEl, '현재 환경에서는 웹 푸시 알림을 지원하지 않아.');
-          }
-          enableBtn.disabled = true;
-          enableBtn.textContent = '이 환경에서는 알림 미지원';
-          hide(activeTools);
-          return;
-        }
-
-        if (Notification.permission === 'denied') {
-          text(statusEl, '⚠️ 알림 권한이 차단되어 있어. 브라우저나 휴대폰 설정에서 일콩 기록의 알림을 허용해 줘.');
-          show(enableBtn);enableBtn.disabled = true;
-          enableBtn.textContent = '기기 설정에서 허용 필요';
-          hide(activeTools);
-          return;
-        }
-
-        navigator.serviceWorker.ready.then(function (reg) {
-          return reg.pushManager.getSubscription();
-        }).then(function (sub) {
-          if (sub) {
-            hide(enableBtn);
-            show(activeTools);
-            text(statusEl, '✅ 이 브라우저에 알림이 등록되어 있어.');
-          } else {
-            show(enableBtn);
-            enableBtn.disabled = false;
-            enableBtn.textContent = '🔔 이 기기에서 알림 켜기';
-            hide(activeTools);
-            text(statusEl, '버튼을 눌러 알림을 켜면 상대방이 남긴 새 기록과 댓글 소식을 실시간으로 받아.');
-          }
-        }).catch(function (err) {
-          text(statusEl, '알림 상태 확인 중: ' + (err.message || '알 수 없는 상태'));
-        });
-      }
-
-      function enablePushNotifications() {
-        if (!isPushSupported()) {
-          toast('현재 기기나 브라우저에서는 푸시 알림을 지원하지 않아.');
-          return;
-        }
-        var btn = el('enablePushBtn');
-        if (btn) { btn.disabled = true; btn.textContent = '알림 등록 중…'; }
-        text(el('pushStatus'), '알림 권한을 요청하는 중이야…');
-
-        Notification.requestPermission().then(function (permission) {
-          if (permission !== 'granted') {
-            text(el('pushStatus'), '⚠️ 알림 권한이 허용되지 않았어. 설정에서 허용해 줘.');
-            if (btn) { btn.disabled = false; btn.textContent = '🔔 이 기기에서 알림 켜기'; }
-            toast('알림 권한이 허용되지 않았어.');
-            return;
-          }
-          return navigator.serviceWorker.ready.then(function (reg) {
-            return reg.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-            });
-          }).then(function (sub) {
-            var subJson = sub.toJSON();
-            return callApi('apiSubscribePush', [state.session.token, {
-              endpoint: sub.endpoint,
-              keys: {
-                p256dh: subJson.keys && subJson.keys.p256dh,
-                auth: subJson.keys && subJson.keys.auth
-              },
-              prefs: notifyPrefs(),
-              userAgent: navigator.userAgent
-            }]);
-          }).then(unwrap).then(function () {
-            toast('🔔 알림이 켜졌어! 이제 상대 소식을 실시간으로 받아.');
-            checkPushSubscriptionStatus();
-          });
-        }).catch(function (error) {
-          console.error('enablePush error:', error);
-          text(el('pushStatus'), '알림 켜기 실패: ' + (error.message || '다시 시도해 줘.'));
-          if (btn) { btn.disabled = false; btn.textContent = '🔔 이 기기에서 알림 켜기'; }
-          toast('알림을 켜지 못했어: ' + (error.message || ''));
-        });
-      }
-
-      function disablePushNotifications() {
-        var btn = el('disablePushBtn');
-        if (btn) btn.disabled = true;
-        navigator.serviceWorker.ready.then(function (reg) {
-          return reg.pushManager.getSubscription();
-        }).then(function (sub) {
-          if (sub) {
-            var endpoint = sub.endpoint;
-            return sub.unsubscribe().then(function () {
-              if (state.session) {
-                return callApi('apiUnsubscribePush', [state.session.token, { endpoint: endpoint }]).catch(function () {});
-              }
-            });
-          }
-        }).then(function () {
-          toast('이 기기에서 알림을 껐어.');
-          checkPushSubscriptionStatus();
-        }).catch(function (error) {
-          toast('알림 해제 중 오류: ' + (error.message || ''));
-        }).finally(function () {
-          if (btn) btn.disabled = false;
-        });
-      }
+      // @include modules/push.js
 
       function sendTestPushAction() {
         var btn = el('testPushBtn');
@@ -3742,32 +3641,6 @@
         if(el('notifyQuiet')) el('notifyQuiet').checked=pref.quiet;
         saveNotifyPrefs(pref);
         checkPushSubscriptionStatus();
-      }
-      function collectNotifyPrefs(){
-        var prefs={post:el('notifyPost').checked,comment:el('notifyComment').checked,quiet:el('notifyQuiet').checked};
-        saveNotifyPrefs(prefs);
-        var token=state.session&&state.session.token,seq=state.notifyJob={};
-        hide(el('retryNotify'));
-        if(!window.IlkongNotify&&state.session&&'serviceWorker' in navigator&&'PushManager' in window){
-          navigator.serviceWorker.ready.then(function(reg){
-            return reg.pushManager.getSubscription();
-          }).then(function(sub){
-            if(sub&&state.session&&token===state.session.token&&seq===state.notifyJob){
-              return callApi('apiSubscribePush',[state.session.token,{
-                endpoint: sub.endpoint,
-                keys: { p256dh: '', auth: '' },
-                prefs: prefs,
-                onlyUpdatePrefs: true
-              }],10000).then(unwrap).then(function(){
-                if(seq===state.notifyJob)toast('알림 설정을 저장했어 🌙');
-              });
-            }
-          }).catch(function(){
-            if(seq!==state.notifyJob||!state.session||token!==state.session.token)return;
-            text(el('notifyStatus'),'이 기기에만 반영됐어. 알림 서버에 다시 저장해 줘.');
-            show(el('retryNotify'));
-          });
-        }
       }
       var exportBusy=false;
       function markBackupComplete(){

@@ -9,6 +9,7 @@
         el('settingsBack').classList.toggle('hidden',!active);
         text(el('settingsTitle'),active?active.textContent:'이 기기 설정');
         root.querySelector('.sheet').scrollTop=0;
+        if(group==='notify')checkPushSubscriptionStatus();
         if(group==='drafts'){el('familyDrafts').open=true;renderDraftInbox();}
         if(group!=='account')['pinCurrent','pinNew','pinNew2'].forEach(function(id){el(id).value='';});
         var target=active?el('settingsBack'):nav.querySelector('[data-setting="'+(previous||'')+'"]');

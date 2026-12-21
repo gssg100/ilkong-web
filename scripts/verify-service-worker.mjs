@@ -117,4 +117,35 @@ for (const outside of [
 }
 assert.deepEqual(await clickNotification('./', ['https://gssg100.github.io/another-app/', scope]), [['focus', scope]]);
 
-console.log('[sw-check] passed: incomplete-install rejection, owned caches only, offline navigation fallback, notification scope and window reuse (13 cases)');
+// A transient HTTP failure must not replace a working offline application.
+runtime.fetch=async()=>({status:503});
+listeners.fetch({request,respondWith(promise){job=promise;}});
+assert.equal(await job,cacheResponse);
+
+// Reuse a live editor without a page navigation when the app acknowledges a link.
+runtime.URLSearchParams=URLSearchParams;
+runtime.setTimeout=setTimeout;
+runtime.clearTimeout=clearTimeout;
+runtime.MessageChannel=class {
+  constructor(){
+    this.port1={close(){}};
+    this.port2={postMessage:value=>this.port1.onmessage({data:value})};
+  }
+};
+const routed=[];
+runtime.self.clients.matchAll=async()=>[{
+  url:scope,focus:async()=>routed.push('focus'),
+  navigate:async()=>assert.fail('must not reload the open editor'),
+  postMessage(data,ports){
+    routed.push(data.kind,data.postId,data.commentId);
+    ports[0].postMessage('ok');
+  }
+}];
+listeners.notificationclick({
+  notification:{data:{url:'./#conversation=demo&comment=reply2'},close(){}},
+  waitUntil(promise){job=promise;}
+});
+await job;
+assert.deepEqual(routed,['focus','ilkong-conversation','demo','reply2']);
+
+console.log('[sw-check] passed: incomplete-install rejection, owned caches only, offline navigation fallback, notification scope and window reuse, live conversation routing and HTTP fallback');

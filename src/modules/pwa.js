@@ -1,0 +1,125 @@
+      // Only track temporary layers. At the feed the browser retains its usual Back action.
+      function bindWebNavigation(){
+        if(!IS_EXTERNAL_WEB||!window.history||!history.pushState)return;
+        var marker='ilkongLayers',level=0,moving=false,guard=0;
+        function depth(){
+          if(!state.session)return 0;
+          var panel=document.querySelector('.overlay:not(.hidden),.viewer:not(.hidden)');
+          var count=panel?1:0;
+          if(state.discussion&&state.discussion.back)count++;
+          if(state.viewerRecordOpen&&(panel===el('photoViewer')||state.discussion&&state.discussion.back==='photoViewer'))count++;
+          if(panel&&state.sheetReturn[panel.id])count++;
+          if(panel===el('settings')&&state.settingsGroup)count++;
+          if(document.querySelector('dialog[open]'))count++;
+          return count;
+        }
+        function sync(){
+          if(moving)return;
+          var next=depth();
+          try{
+            if(next<level){
+              moving=true;
+              clearTimeout(guard);
+              guard=setTimeout(function(){moving=false;level=Number(history.state&&history.state[marker])||0;},1200);
+              history.go(next-level);return;
+            }
+            while(level<next){
+              history.pushState({ilkongLayers:level+1},'',location.href);
+              level++;
+            }
+          }catch(ignore){moving=false;}
+        }
+        if(history.state&&history.state[marker])history.replaceState(null,'',location.href);
+        window.addEventListener('popstate',function(event){
+          var old=level;
+          level=Number(event.state&&event.state[marker])||0;
+          clearTimeout(guard);
+          if(!moving&&level<old&&depth()){
+            var dialog=document.querySelector('dialog[open]');
+            if(dialog){if(!state.composerClosing)dialog.close();}
+            else if(!state.saving)closeTopDialogFromKeyboard();
+          }
+          moving=false;
+          if(level>old&&depth()===0){history.replaceState(null,'',location.href);level=0;}
+          sync();
+        });
+        var observer=new MutationObserver(sync);
+        document.querySelectorAll('.overlay,.viewer,dialog,#settingsTitle,[data-setting]').forEach(function(node){
+          observer.observe(node,{attributes:true,attributeFilter:['class','open','aria-pressed'],childList:node.id==='settingsTitle'});
+        });
+      }
+      function discussionNotice(message){
+        var note=el('discussionNotice');
+        text(note,message||'');note.classList.toggle('hidden',!message);
+      }
+      function refreshDiscussion(manual,commentId){
+        var current=state.discussion;
+        if(!current||!state.session||state.logoutBusy||current.loading||state.engagementBusy[current.id])return;
+        if(!current.post){
+          if(current.retry)current.retry();
+          return;
+        }
+        var card=el('discussionBody').querySelector('.post'),owner=state.session.token,previous=current.post;
+        if(!card)return;
+        if(navigator.onLine===false){discussionNotice('오프라인 · 연결되면 대화를 다시 확인할게.');return;}
+        current.loading=true;
+        var revision=state.homeApplyGeneration;
+        if(manual)discussionNotice('새 답글을 확인하는 중…');
+        callApi('apiConversationV630',[owner,current.id],18000).then(unwrap).then(function(data){
+          if(!state.session||state.session.token!==owner||current!==state.discussion)return;
+          if(!data||!data.post||data.post.id!==current.id)throw Error();
+          if(revision!==state.homeApplyGeneration||state.engagementBusy[current.id]||state.commentReadMarking[current.id]){
+            discussionNotice('새로고침을 눌러 최신 대화를 확인해 줘.');return;
+          }
+          var post=data.post,changed=JSON.stringify(previous.comments)!==JSON.stringify(post.comments)||JSON.stringify(previous.reactions)!==JSON.stringify(post.reactions);
+          if(changed&&(state.commentComposing||card.querySelector('.comment-edit-input')||el('reactionPicker').open)){
+            discussionNotice('대화가 바뀌었어. 입력을 마치고 새로고침해 줘.');return;
+          }
+          var field=card.querySelector('.comment-form textarea'),sheet=el('discussion').querySelector('.sheet');
+          var top=field.getBoundingClientRect().top;
+          current.post=post;
+          if(changed){
+            updateEngagement(post.id,post);
+            if(document.activeElement===field)sheet.scrollTop+=field.getBoundingClientRect().top-top;
+          }
+          var fresh=postUnread(post);
+          discussionNotice(changed&&fresh.length?'새 댓글·답글 '+fresh.length+'개 · 아래에서 확인해 줘.':manual?'최신 대화를 확인했어.':'');
+          if(commentId)revealConversation(current.id,commentId);
+          else if(manual&&fresh.length)revealConversation(current.id,fresh[0].id);
+        }).catch(function(error){
+          if(state.discussion!==current)return;
+          discussionNotice(error&&error.code==='NOT_FOUND'?'더 이상 볼 수 없는 기록이야.':'연결을 확인해 줘. 이전 대화를 표시하고 있어.');
+        }).finally(function(){current.loading=false;});
+      }
+      function onWebReturn(){
+        if(document.hidden||navigator.onLine===false||!state.session||state.logoutBusy)return;
+        if(state.discussion){refreshDiscussion(false);return;}
+        if(!el('newsSheet').classList.contains('hidden')){refreshNews(true);return;}
+        if(state.homeFromSnapshot||!state.home){
+          if(!unsafeToApplyHomeResponse())refreshHome({source:'reconnect',silent:true,force:true});
+          else refreshNews(true);
+        }else refreshNews(false);
+      }
+      function bindWebContinuity(){
+        bindWebNavigation();
+        el('refreshDiscussion').onclick=function(){refreshDiscussion(true);};
+        document.addEventListener('visibilitychange',function(){
+          if(document.hidden)document.querySelectorAll('[data-since]').forEach(function(node){delete node.dataset.since;});
+          else onWebReturn();
+        });
+        window.addEventListener('pageshow',function(e){if(e.persisted)onWebReturn();});
+        function refreshReplyStatus(){
+          if(state.session)threadRoot().querySelectorAll('.comment-form textarea').forEach(replyStatus);
+        }
+        window.addEventListener('online',function(){refreshReplyStatus();onWebReturn();});
+        window.addEventListener('offline',refreshReplyStatus);
+        window.addEventListener('offline',function(){
+          if(state.discussion)discussionNotice('오프라인 · 연결되면 대화를 다시 확인할게.');
+          if(!el('newsSheet').classList.contains('hidden'))text(el('newsState'),'오프라인 · 마지막으로 확인한 소식이야.');
+        });
+        window.setInterval(function(){
+          if(document.hidden||!state.session||state.logoutBusy||navigator.onLine===false)return;
+          if(state.discussion)refreshDiscussion(false);
+          else if(!el('newsSheet').classList.contains('hidden'))refreshNews(false);
+        },AUTO_REFRESH_MS);
+      }

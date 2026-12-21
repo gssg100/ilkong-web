@@ -30,7 +30,20 @@
         });
       }
       function insertReplyEmoji(input,emoji){
-        if(!input.isConnected||isImeComposing(input)) return;
+        if(!input.isConnected)return;
+        if(isImeComposing(input)){
+          // Some mobile IMEs emit the final input after compositionend.
+          var owner=state.session&&state.session.token,serial=state.compositionSerial;
+          var postId=input.dataset.postId,target=postId&&state.replyTargets[postId];
+          setTimeout(function(){
+            if(!input.isConnected||!state.session||owner!==state.session.token||!input.getClientRects().length)return;
+            if(isImeComposing(input)||state.compositionSerial!==serial||postId&&(state.replyTargets[postId]!==target||state.engagementBusy[postId])){
+              toast('한글 입력을 마치고 이모티콘을 다시 골라 줘.');return;
+            }
+            insertReplyEmoji(input,emoji);
+          },190);
+          return;
+        }
         var start=input.selectionStart,end=input.selectionEnd;
         if(input.value.length-(end-start)+emoji.length>input.maxLength){
           toast('글자 수가 꽉 찼어. 조금만 줄여 줘.');return;
@@ -126,10 +139,11 @@
       }
       function followReactionLink(){
         if(!state.session||!state.home||state.homeFromSnapshot||overlayOpen()||feedInputIsActive())return;
-        var h=location.hash,args=new URLSearchParams(h.slice(1));
+        var h=state.pendingConversation||location.hash,args=new URLSearchParams(h.slice(1));
         var postId=h.startsWith('#post-')?h.slice(6):args.get('conversation'),id=args.get('comment')||'';
         if(!postId||![postId,id||'none'].every(function(v){return !Object.prototype.hasOwnProperty.call(Object.prototype,v)&&/^[A-Za-z0-9._:-]{1,128}$/.test(v);}))return;
-        try{history.replaceState(null,'',location.pathname+location.search);}catch(e){location.hash='';}
+        state.pendingConversation='';
+        if(location.hash)try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){location.hash='';}
         openDiscussion(postId,id);
       }
       function toggleReactionAction(postId,emoji,commentId){
