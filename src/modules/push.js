@@ -19,7 +19,7 @@
       }
       function pushBusy(busy){
         state.pushBusy=busy;
-        ['notifyPost','notifyComment','notifyQuiet','enablePushBtn','disablePushBtn','retryNotify','testPushBtn'].forEach(function(id){el(id).disabled=busy;});
+        ['notifyPost','notifyComment','notifyReaction','notifyHidePreview','notifyQuiet','enablePushBtn','disablePushBtn','retryNotify','testPushBtn'].forEach(function(id){el(id).disabled=busy;});
       }
       function checkPushSubscriptionStatus(){
         var token=state.session&&state.session.token;
@@ -109,7 +109,7 @@
       }
       async function collectNotifyPrefs(event){
         if(!state.session||state.pushBusy)return;
-        var token=state.session.token,prefs={post:el('notifyPost').checked,comment:el('notifyComment').checked,quiet:el('notifyQuiet').checked};
+        var token=state.session.token,prefs={post:el('notifyPost').checked,comment:el('notifyComment').checked,reaction:el('notifyReaction').checked,hidePreview:el('notifyHidePreview').checked,quiet:el('notifyQuiet').checked};
         var retry=event&&event.currentTarget===el('retryNotify');
         saveNotifyPrefs(prefs);
         if(window.IlkongNotify||!isPushSupported()||Notification.permission!=='granted')return;

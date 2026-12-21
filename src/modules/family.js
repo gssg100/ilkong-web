@@ -114,7 +114,7 @@
         }
         if(id==='checkin'){
           if(state.checkinBusy)return;
-          if(state.checkinMood||state.checkinCondition||state.checkinAttempt||el('checkinNote').value.trim()){
+          if(state.checkinMood||state.checkinCondition||state.checkinWish||state.checkinAttempt||el('checkinNote').value.trim()){
             return askDraftExit(id,'오늘 한 줄',persistCheckinDraft,function(){
               if(!removeDeviceDraft(checkinDraftKey(currentUserId())))return false;
               restoreCheckinDraft();return true;

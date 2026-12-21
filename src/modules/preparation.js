@@ -342,7 +342,7 @@
         tasks.slice().sort(function(a,b){return Number(a.done)-Number(b.done)||String(a.dueDate||'9999').localeCompare(String(b.dueDate||'9999'));}).forEach(function(task){
           var row=document.createElement('div');row.className='prep-task';row.tabIndex=-1;row.dataset.taskId=String(task.id);var label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=!!task.done;input.disabled=preparationState.saving;input.addEventListener('change',function(){var tasks=plan.data.tasks.map(function(t){return Object.assign({},t,t.id===task.id?{done:input.checked}:{});});input.disabled=true;savePreparationPlanPatch({tasks:tasks},plan.version).then(function(ok){if(!ok){input.checked=!!task.done;input.disabled=false;}});});label.appendChild(input);var title=document.createElement('span');title.textContent=task.title;label.appendChild(title);row.appendChild(label);
           var p=document.createElement('p');p.className='prep-sub';p.textContent=[task.dueDate||'날짜 미정',task.certainty==='confirmed'?'확정':task.certainty==='conditional'?'조건부':'확인 필요',task.owner,task.note].filter(Boolean).join(' · ');row.appendChild(p);
-          var edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='일정·내용 수정';edit.disabled=preparationState.saving;edit.addEventListener('click',function(){editPreparationTask(task);});row.appendChild(edit);root.appendChild(row);
+          var edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='일정·내용 수정';edit.disabled=preparationState.saving;edit.addEventListener('click',function(){editPreparationTask(task);});row.appendChild(edit);if(task.sourceUrl)addTaskOrigin(row,task);root.appendChild(row);
         });
       }
       function editPreparationTask(task){
@@ -356,6 +356,7 @@
           if(!removeDeviceDraft(key))return;
         }
         var d=Object.assign({id:uuid(),title:'',done:false,dueDate:'',certainty:'unverified',owner:'함께',note:'',sourceUrl:'',baseVersion:preparationState.plan.version},task||{}),root=el('prepTaskEditor');preparationState.taskDraft=d;root.innerHTML='';
+        if(d.sourceUrl)addTaskOrigin(root,d);
         var fields=document.createElement('fieldset');fields.className='prep-fields';[['title','할 일'],['dueDate','목표 날짜',null,'date'],['certainty','일정 확실성',{confirmed:'확정',conditional:'조건부',unverified:'확인 필요'}],['owner','담당',{'엄마':'엄마','아빠':'아빠','함께':'함께'}],['note','메모',null,'textarea']].forEach(function(f){var input=preparationField(fields,f[0],f[1],d[f[0]],f[2],f[3]);if(f[0]==='owner')input.id='prepTask_owner';
           input.addEventListener('input',function(){
             d[f[0]]=input.value;

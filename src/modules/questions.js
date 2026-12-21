@@ -213,6 +213,7 @@
         var match=el('postBody').value.match(/^Q\.[ \t]+([^\r\n]+)\r?\nA\.[ \t]?([\s\S]*)$/);
         state.answerPrompt=match?match[1]:'';
         text(el('answerPrompt'),state.answerPrompt);
+        el('pickSavedMoment').classList.toggle('hidden',!state.answerPrompt.includes('우리의 한 장면')||!!composerDraftLocked());
         el('normalBodyField').classList.toggle('hidden',!!match);
         el('answerField').classList.toggle('hidden',!match);
         el('answerBody').value=match?match[2]:'';
@@ -232,6 +233,7 @@
           button.dataset.question=q;button.onclick=function(){openWeeklyAnswer(this.dataset.question);};
           calendar.appendChild(button);
         }
+        renderMomentChoices(box);
         if(calendar.childElementCount>1)box.appendChild(calendar);
       }
       function renderWeeklyPrompt(){
@@ -299,11 +301,13 @@
         }
         var total=document.createElement('p');total.className='question-progress';
         var partners=questionPartners(cache), answered=partners.filter(function(partner){return !!answerFor(group,partner.id);}).length;
-        total.textContent=answered+' / '+partners.length+'명 답변';card.appendChild(total);
+        var moment=String(group.questionText||'').includes('우리의 한 장면');
+        if(moment)card.appendChild(reactionButton('home-text-button','사진과 두 사람의 한 줄 보기 ›',function(){openPair(group.questionText);}));
+        total.textContent=moment?'우리의 한 장면':answered+' / '+partners.length+'명 답변';card.appendChild(total);
         var pair=document.createElement('div');pair.className='question-pair';card.appendChild(pair);
         partners.forEach(function(partner){
           var answer=answerFor(group,partner.id), panel=document.createElement('div');panel.className='question-answer';
-          var status=document.createElement('p');status.className='answer-status'+(answer?' answered':'');status.textContent=partner.emoji+' '+partner.name+' · '+(answer?'답변 완료':'아직 답변 없음');panel.appendChild(status);
+          var status=document.createElement('p');status.className='answer-status'+(answer?' answered':'');status.textContent=partner.emoji+' '+partner.name+' · '+(moment?'한 줄':answer?'답변 완료':'아직 답변 없음');panel.appendChild(status);
           if(answer&&answer.post){
             var post=postCard(answer.post), body=post.querySelector('.post-text');
             if(body) body.textContent=String(answer.post.body||'').replace(/^Q\.[ \t]+[^\r\n]+\r?\n?/,'').replace(/^A\.[ \t]*/,'');

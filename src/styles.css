@@ -478,7 +478,6 @@
     .reaction-people:not(:empty){display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
     .reaction-person{padding:4px 9px;border-radius:14px;font-size:13px;line-height:1.5;background:var(--card);border:1px solid var(--line);color:var(--ink);overflow-wrap:anywhere}
     .reaction-person.mine{background:var(--accent2)}
-    .comment-item:focus .comment-bubble{outline:2px solid var(--accent);outline-offset:2px}
     .reaction-jump{margin-top:6px;min-height:44px;padding:7px 10px;width:100%;background:var(--accent2);border:none;border-radius:12px;text-align:left;color:var(--ink);font-size:13px;font-weight:700;overflow-wrap:anywhere}
     #reactionPicker{padding:0;border:1px solid var(--line);border-radius:24px;width:min(360px,calc(100vw - 28px));background:var(--card);color:var(--ink);max-height:90dvh;overscroll-behavior:contain}
     #reactionPicker::backdrop{background:rgba(24,21,17,.52)}
@@ -530,3 +529,35 @@
     #discussion .sheet{scroll-padding-bottom:calc(24px + var(--safe-bottom))}
     .comment-form{scroll-margin-block:80px}
     @supports(height:100dvh){@media(max-width:540px){.overlay .sheet{max-height:100dvh}}}
+
+    .together-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%}
+    #newsShortcuts{margin:0 0 12px}
+    #newsShortcuts button{flex:auto;min-height:44px}
+    #quickLine{min-width:64px;min-height:48px;white-space:nowrap}
+    .home-write-actions .quick-main{min-width:0;flex:1}
+    .news-entry details,.suggestions{margin:6px 0;color:var(--ink)}
+    .news-entry summary,.suggestions summary{padding:12px 6px;cursor:pointer;min-height:44px;font-size:14px}
+    .suggestions button,.moment-choices button{margin:4px 5px 4px 0;min-height:44px}
+    .comment-item .reply-quote{display:block;text-align:left;max-width:100%;min-width:0;font-size:13px;line-height:1.45;color:var(--ink);background:var(--accent2);padding:11px 9px;border:0;border-left:3px solid var(--accent);border-radius:7px;margin:6px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .comment-item button.reply-quote{min-height:44px;width:100%}
+    .pin-button[aria-pressed=true],#wishChoices button[aria-pressed=true]{background:var(--accent2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
+    .comment-actions .together-row{justify-content:flex-start;border-top:1px solid var(--line)}
+    #nextNews{grid-row:1;grid-column:2;min-height:44px;color:var(--ink);font-weight:700;white-space:nowrap}
+    #discussionTitle:has(+ #nextNews:not(.hidden)){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    #pairBody>.upload-note{margin:0 0 16px}
+    #pairBody>.moment-week{margin-bottom:5px;color:var(--muted);font-size:13px}
+    .photo-strip{display:flex;align-items:center;gap:12px;max-width:100%;margin:8px 14px;padding:5px 12px 5px 5px;border:none;background:var(--accent2);color:var(--ink);border-radius:14px;font-size:14px;font-weight:700}
+    .photo-strip .photo{width:62px;height:54px;border-radius:10px}
+    #threadPhotos,#chooseMoment{width:min(94vw,620px);padding:14px;background:var(--card);color:var(--ink);border:none;border-radius:20px;max-height:90dvh;overscroll-behavior:contain}
+    #threadPhotos::backdrop,#chooseMoment::backdrop{background:rgba(0,0,0,.72)}
+    #threadImage{margin:10px auto;display:grid;place-items:center;min-height:100px}
+    #threadImage img{max-height:62dvh;max-width:100%;object-fit:contain}
+    .moment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0}
+    .moment-grid button{width:100%;padding:0;border-radius:10px;border:0}
+    .moment-choices,.moment-answer{margin:16px 0;padding:15px;border-radius:16px;background:var(--accent2);color:var(--ink);overflow-wrap:anywhere}
+    .moment-choices p,.moment-answer p{margin:7px 0;font-size:14px;white-space:pre-wrap;line-height:1.6}
+    #pairBody h3{font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+    #pairBody>.save{min-height:48px;width:100%}
+    #pickSavedMoment{margin:8px 0;min-height:44px}
+    #pairBody .photo-strip{margin-inline:0}
+    .prep-task .home-text-button{min-height:44px;white-space:normal}

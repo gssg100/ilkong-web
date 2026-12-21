@@ -300,7 +300,7 @@
         state.homeSummaryChecklist=[];
         state.homeSummaryChecklistAt=0;
         state.homeSummaryChecklistLoading=false;
-        state.checkinMood=''; state.checkinCondition=''; state.checkinAttempt=null; state.checkinBusy=false; state.recordView='list';
+        state.checkinWish=''; state.checkinMood=''; state.checkinCondition=''; state.checkinAttempt=null; state.checkinBusy=false; state.recordView='list';
         state.lastSyncAt=0; state.lastSyncError='';
         state.revision='';
         state.homeFingerprint='';

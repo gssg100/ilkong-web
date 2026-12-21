@@ -95,7 +95,7 @@
         if(!state.session) return false;
         try{
           var draft=JSON.parse(storageGet(checkinDraftKey(currentUserId()))||'null');
-          return !!(draft&&(draft.note||draft.mood||draft.condition||draft.attempt));
+          return !!(draft&&(draft.note||draft.mood||draft.condition||draft.wish||draft.attempt));
         }catch(error){return false;}
       }
 

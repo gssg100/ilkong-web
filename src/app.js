@@ -4,17 +4,23 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.3.1';
+      var VERSION = '6.6.0';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-12-21',
+        date: '2026-12-22',
         timezone: 'Asia/Seoul',
         notes: [
+          '안 본 댓글만 모아 보고 원문과 사진을 보며 답하기',
+          '나중에 답하기와 댓글 보관, 댓글에서 할 일 초안 만들기',
+          '오늘 한 줄에 원하는 반응 표시, 질문에서 둘의 사진과 한 줄 모아 보기',
+          '공감 알림 따로 설정하고 웹 알림 내용 숨기기'
+        ],
+        history: [
+          {version:'6.3.1',date:'2026-12-21',notes:[
           '홈 사진에서도 대화로 이동하고 뒤로 가기로 보던 화면에 복귀',
           '웹앱 복귀와 재연결 때 새 답글 확인, 대화창 새로고침 추가',
           '웹 알림 연결 상태와 저장 실패 안내, 답글 보관과 읽음 처리 개선'
-        ],
-        history: [
+          ]},
           {version:'6.3.0',date:'2026-12-21',notes:[
           '받은 소식에서 댓글·공감·질문 답변과 인수인계를 확인하고 바로 대화하기',
           '답글 대상별로 이어 쓰기, 화면에서 본 댓글만 읽음 처리, 사진에서 답하기',
@@ -823,7 +829,7 @@
         el('themeLight').addEventListener('click',function(){ applyThemeMode('light'); });
         el('themeDark').addEventListener('click',function(){ applyThemeMode('dark'); });
         el('changePin').addEventListener('click',changePinAction);
-        ['notifyPost','notifyComment','notifyQuiet'].forEach(function(id){ el(id).addEventListener('change',collectNotifyPrefs); });
+        ['notifyPost','notifyComment','notifyReaction','notifyHidePreview','notifyQuiet'].forEach(function(id){ el(id).addEventListener('change',collectNotifyPrefs); });
         if(el('enablePushBtn')) el('enablePushBtn').addEventListener('click',enablePushNotifications);
         if(el('disablePushBtn')) el('disablePushBtn').addEventListener('click',disablePushNotifications);
         if(el('testPushBtn')) el('testPushBtn').addEventListener('click',sendTestPushAction);
@@ -2231,7 +2237,7 @@
       }
 
       function overlayOpen(){
-        return !!state.discussion||!el('newsSheet').classList.contains('hidden')||el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
+        return !!state.discussion||!el('pairSheet').classList.contains('hidden')||!el('newsSheet').classList.contains('hidden')||el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
       }
 
       function shouldPauseAutoRefresh(){
@@ -2484,6 +2490,7 @@
           var people=document.createElement('div');people.className='reaction-people';
           paintPeople(people,comment.reactions);
           actions.before(people);
+          if(isReply)quoteComment(item,post,comment,readOnly);
         }
         if(!comment.deleted&&!readOnly){
           var react=reactionButton('comment-action comment-react','공감',function(){openReactionPicker(post,comment);});
@@ -2499,6 +2506,7 @@
             var del=document.createElement('button'); del.type='button'; del.className='comment-action'; del.textContent='삭제'; del.addEventListener('click',function(){ deleteCommentAction(post.id,comment.id); }); actions.appendChild(del);
             if(draftFor(post.id,comment.id,true))startCommentEdit(post.id,comment,item,true);
           }
+          commentTools(actions,post,comment);
         }
         return item;
       }
@@ -2521,7 +2529,7 @@
         var row=document.createElement('div');
         row.style.display='flex'; row.style.gap='6px'; row.style.marginTop='6px';
         var save=document.createElement('button'); save.type='button'; save.className='comment-send'; save.textContent='저장';
-        var cancel=document.createElement('button'); cancel.type='button'; cancel.className='comment-action'; cancel.textContent='취소';
+        var cancel=document.createElement('button'); cancel.type='button'; cancel.className='comment-action cancel-comment-edit'; cancel.textContent='취소';
         function close(){
           writeThreadDraft(postId,comment.id,'',true);
           if(input.parentNode) input.parentNode.removeChild(input);
@@ -2590,8 +2598,10 @@
         });
         if(!postUnread(post).length)hide(next);
         panel.appendChild(next);
+        if((post.comments||[]).length>=4)panel.appendChild(reactionButton('home-text-button','댓글 쓰러 가기 ↓',function(){input.focus();keepReplyVisible();}));
         panel.appendChild(list);
         var replyTarget=document.createElement('div'); replyTarget.className='reply-target hidden'; panel.appendChild(replyTarget);
+        if(post.title==='오늘 한 줄 체크인'&&post.authorId!==currentUserId())suggestReplies(post,panel);
         var form=document.createElement('div');
         form.className='comment-form';
         var input=document.createElement('textarea');
@@ -2800,6 +2810,7 @@
 
 
       // @include modules/pwa.js
+      // @include modules/together.js
       // @include modules/conversation.js
       // @include modules/reactions.js
 
@@ -2821,6 +2832,7 @@
           .then(unwrap)
           .then(function(data){
             if(!state.session||owner!==state.session.token)return;
+            if(key)forgetLater(postId,key);
             var active=(state.replyTargets[postId]||{}).id||'',row=draftFor(postId,key);
             var field=input.isConnected?input:threadRoot().querySelector('.post[data-post-id="'+cssEscape(postId)+'"] .comment-form textarea');
             var value=active===key&&field?field.value:row?row.value:'';
@@ -3585,8 +3597,8 @@
       var NOTIFY_KEY='ilkong_notify_v370';
       function notifyPrefs(){
         var raw=storageGet(NOTIFY_KEY+'_'+currentUserId())||storageGet(NOTIFY_KEY);
-        var pref={post:true,comment:true,quiet:false};
-        try{ if(raw){ var parsed=JSON.parse(raw); if(parsed&&typeof parsed==='object'){ pref.post=parsed.post!==false; pref.comment=parsed.comment!==false; pref.quiet=!!parsed.quiet; } } }catch(prefError){}
+        var pref={post:true,comment:true,reaction:true,hidePreview:false,quiet:false};
+        try{ if(raw){ var parsed=JSON.parse(raw); if(parsed&&typeof parsed==='object'){ pref.post=parsed.post!==false; pref.comment=parsed.comment!==false; pref.reaction=typeof parsed.reaction==="boolean"?parsed.reaction:pref.comment; pref.hidePreview=parsed.hidePreview===true; pref.quiet=!!parsed.quiet; } } }catch(prefError){}
         return pref;
       }
       function saveNotifyPrefs(pref){
@@ -3596,8 +3608,10 @@
         }catch(bridgeError){}
         var parts=[];
         if(pref.post) parts.push('새 기록');
-        if(pref.comment) parts.push('댓글·답글·공감');
+        if(pref.comment) parts.push('댓글·답글');
+        if(pref.reaction) parts.push('공감');
         var label=parts.length?'선택 항목 · '+parts.join(' · '):'알림을 모두 꺼둔 상태';
+        if(pref.hidePreview) label+=' · 내용 숨김';
         if(pref.quiet) label+=' · 밤에는 조용히';
         if(el('notifyStatus')) text(el('notifyStatus'),label+(kept?'':' · 기기 저장 공간을 확인해 줘.'));
       }
@@ -3638,6 +3652,7 @@
         var pref=notifyPrefs();
         if(el('notifyPost')) el('notifyPost').checked=pref.post;
         if(el('notifyComment')) el('notifyComment').checked=pref.comment;
+        el('notifyReaction').checked=pref.reaction;el('notifyHidePreview').checked=pref.hidePreview;
         if(el('notifyQuiet')) el('notifyQuiet').checked=pref.quiet;
         saveNotifyPrefs(pref);
         checkPushSubscriptionStatus();
@@ -3706,6 +3721,7 @@
       }
       function closeTopDialogFromKeyboard(){
         if(state.discussion){closeDiscussion();return true;}
+        if(!el('pairSheet').classList.contains('hidden')){closeOverlaySheet('pairSheet');return true;}
         if(!el('newsSheet').classList.contains('hidden')){closeOverlaySheet('newsSheet');return true;}
         if(!el('tripSheet').classList.contains('hidden')){closeTripEditor();return true;}
         if(!el('photoViewer').classList.contains('hidden')){
@@ -3731,7 +3747,7 @@
         return false;
       }
       function topOpenDialog(){
-        var ids=['discussion','newsSheet','nursery','photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
+        var ids=['discussion','pairSheet','newsSheet','nursery','photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<ids.length;i++){
           var node=el(ids[i]);
           if(node&&!node.classList.contains('hidden')) return node;
@@ -4492,10 +4508,15 @@
         var lines=[];
         if(mood) lines.push('오늘의 기분: '+mood);
         if(condition) lines.push('오늘의 컨디션: '+condition);
+        if(state.checkinWish) lines.push('지금 내 마음 · '+state.checkinWish);
         if(note) lines.push(note);
         return lines.join('\n');
       }
       function renderCheckinChoices(){
+        el('wishChoices').querySelectorAll('button').forEach(function(b){
+          var on=b.textContent===state.checkinWish;
+          b.setAttribute('aria-pressed',String(on));b.classList.toggle('on',on);
+        });
         var moods=document.querySelectorAll('.checkin-mood');
         for(var i=0;i<moods.length;i++){
           var moodOn=(moods[i].getAttribute('data-checkin-mood')||'')===state.checkinMood;
@@ -4514,19 +4535,20 @@
         if(!userId||!el('checkinNote')) return;
         var attempt=state.checkinAttempt;
         var safeAttempt=attempt&&validClientRequestId(attempt.requestId)?{requestId:attempt.requestId,postId:String(attempt.postId||''),signature:String(attempt.signature||'')} : null;
-        var draft={note:String(el('checkinNote').value||'').slice(0,1000),mood:String(state.checkinMood||''),condition:String(state.checkinCondition||''),attempt:safeAttempt};
-        var stored=draft.note||draft.mood||draft.condition||draft.attempt?storageSet(checkinDraftKey(userId),JSON.stringify(draft)):removeDeviceDraft(checkinDraftKey(userId));
+        var draft={wish:state.checkinWish||"",note:String(el('checkinNote').value||'').slice(0,1000),mood:String(state.checkinMood||''),condition:String(state.checkinCondition||''),attempt:safeAttempt};
+        var stored=draft.note||draft.mood||draft.condition||draft.wish||draft.attempt?storageSet(checkinDraftKey(userId),JSON.stringify(draft)):removeDeviceDraft(checkinDraftKey(userId));
         if(!stored)text(el('checkinStatus'),'기기에 보관하지 못했어. 저장 공간을 확인해 줘.');
         renderHomeRecord();return stored;
       }
       function restoreCheckinDraft(){
-        state.checkinMood=''; state.checkinCondition=''; state.checkinAttempt=null;
+        state.checkinWish=''; state.checkinMood=''; state.checkinCondition=''; state.checkinAttempt=null;
         var note='';
         try{
           var raw=storageGet(checkinDraftKey(currentUserId()));
           var draft=raw?JSON.parse(raw):null;
           if(draft&&typeof draft==='object'){
             note=String(draft.note||'').slice(0,1000);
+            state.checkinWish=String(draft.wish||'');
             state.checkinMood=String(draft.mood||'');
             state.checkinCondition=String(draft.condition||'');
             if(draft.attempt&&validClientRequestId(draft.attempt.requestId)) state.checkinAttempt={requestId:String(draft.attempt.requestId),postId:String(draft.attempt.postId||''),signature:String(draft.attempt.signature||'')};
@@ -4536,7 +4558,7 @@
         renderCheckinChoices();
       }
       function openCheckin(fromComposer){
-        restoreCheckinDraft();
+        checkinLock(false);restoreCheckinDraft();
         text(el('checkinStatus'),'');
         text(el('saveCheckin'),'남기기');
         el('saveCheckin').disabled=false;
@@ -4552,14 +4574,14 @@
         var note=String(el('checkinNote').value||'').trim();
         var mood=String(state.checkinMood||'');
         var condition=String(state.checkinCondition||'');
-        if(!note&&!mood&&!condition){ toast('기분, 컨디션, 한 줄 중 하나를 남겨 줘.'); return; }
+        if(!note&&!mood&&!condition&&!state.checkinWish){ toast('기분, 컨디션, 한 줄 중 하나를 남겨 줘.'); return; }
         var payload={recordDate:today(),title:'오늘 한 줄 체크인',body:checkinBody(note,mood,condition),category:'일상',mood:mood,imageCount:0};
         var signature=JSON.stringify({recordDate:payload.recordDate,title:payload.title,body:payload.body,category:payload.category,mood:payload.mood});
         var attempt=prepareCheckinAttempt(signature);
         payload.requestId=attempt.requestId;
         // 저장 직전에 시작된 오래된 홈 조회가 새 체크인을 덮어쓰지 않도록 막는다.
         invalidateHomeResponses();
-        state.checkinBusy=true;
+        state.checkinBusy=true;checkinLock(true);
         state.lastInteractionAt=Date.now();
         el('saveCheckin').disabled=true;
         text(el('saveCheckin'),'저장 중…');
@@ -4576,7 +4598,7 @@
         }).then(unwrap).then(function(){
           if(!state.session||state.session.token!==checkinOwner)return;
           storageRemove(checkinDraftKey(currentUserId()));
-          state.checkinAttempt=null; state.checkinMood=''; state.checkinCondition='';
+          state.checkinAttempt=null; state.checkinWish=''; state.checkinMood=''; state.checkinCondition='';
           state.homeRecordPublished=today();
           closeOverlaySheet('checkin'); renderHomeRecord();
           toast('오늘 한 줄을 남겼어 ☀️');
@@ -4587,7 +4609,7 @@
           toast(errorMessage(error));
         }).then(function(){
           if(!state.session||state.session.token!==checkinOwner)return;
-          state.checkinBusy=false;
+          state.checkinBusy=false;checkinLock(false);
           el('saveCheckin').disabled=false;
           text(el('saveCheckin'),'남기기');
         });

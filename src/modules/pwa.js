@@ -6,7 +6,7 @@
           if(!state.session)return 0;
           var panel=document.querySelector('.overlay:not(.hidden),.viewer:not(.hidden)');
           var count=panel?1:0;
-          if(state.discussion&&state.discussion.back)count++;
+          if(state.discussion&&state.discussion.back)count+=state.sheetReturn[state.discussion.back]?2:1;
           if(state.viewerRecordOpen&&(panel===el('photoViewer')||state.discussion&&state.discussion.back==='photoViewer'))count++;
           if(panel&&state.sheetReturn[panel.id])count++;
           if(panel===el('settings')&&state.settingsGroup)count++;
