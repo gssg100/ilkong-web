@@ -1,0 +1,292 @@
+      // Device drafts are keyed by the signed-in person, post and exact reply target.
+      function threadDrafts(){
+        var user=currentUserId();
+        if(!state.threadStore||state.threadStore.user!==user){
+          var rows=[];
+          try{rows=JSON.parse(storageGet('ilkong_discussion_'+user)||'[]');}catch(e){}
+          state.threadStore={user:user,rows:Array.isArray(rows)?rows.filter(function(d){return d&&d.postId&&typeof d.value==='string';}):[]};
+        }
+        return state.threadStore.rows;
+      }
+      function draftFor(postId,parent,edit){
+        return threadDrafts().find(function(d){return d.postId===postId&&d.parent===(parent||'')&&!!d.edit===!!edit;});
+      }
+      function writeThreadDraft(postId,parent,value,edit,options){
+        if(!state.session||state.logoutBusy)return;
+        var rows=threadDrafts(),old=draftFor(postId,parent,edit);
+        if(old)rows.splice(rows.indexOf(old),1);
+        if(value||edit&&options)rows.unshift(Object.assign({postId:postId,parent:parent||'',edit:!!edit,value:value},options||{}));
+        var key='ilkong_discussion_'+currentUserId();
+        state.threadStore.failed=!(rows.length?storageSet(key,JSON.stringify(rows)):removeDeviceDraft(key));
+        if(state.threadStore.failed)toast('이 기기에 보관하지 못했어. 창을 닫기 전에 내용을 복사해 줘.');
+      }
+      function restoreThread(post){
+        var id=post.id;
+        if(state.replyTargets[id]||state.commentDrafts[id])return;
+        var d=threadDrafts().find(function(row){return row.postId===id&&!row.edit;});
+        if(!d)return;
+        if(d.parent)state.replyTargets[id]={id:d.parent,name:d.name,quote:d.quote};
+        state.commentDrafts[id]=d.value;
+      }
+      function threadRoot(){return state.discussion?el('discussionBody'):el('feed');}
+      function replyStatus(input){
+        var id=input.dataset.postId,info=state.replyTargets[id],row=draftFor(id,info&&info.id);
+        var box=input.closest('.comments-panel').querySelector('.reply-status');
+        if(!box)return;
+        text(box,row?(row.operation?'전송 확인 전 · 같은 내용으로 다시 보내기 가능':state.threadStore.failed?'기기 저장 실패 · 화면을 닫기 전에 복사해 줘.':'이 기기에만 보관 중'):'');
+        input.closest('.comment-form').querySelector('.comment-send').textContent=row&&row.operation?'재시도':'등록';
+      }
+      function selectReply(postId,comment,input){
+        if(!input||state.engagementBusy[postId])return;
+        rememberCommentDraft(input);
+        if(comment)state.replyTargets[postId]={id:comment.id,name:comment.authorName||'상대',quote:String(comment.content||'').slice(0,55)};
+        else delete state.replyTargets[postId];
+        var d=draftFor(postId,comment&&comment.id),value=d?d.value:'';
+        state.commentDrafts[postId]=value;
+        input.value=value;
+        renderReplyTarget(postId,input.closest('.comments-panel').querySelector('.reply-target'),input);
+        input.focus();keepReplyVisible();
+      }
+      function showThreadDrafts(root){
+        threadDrafts().slice().forEach(function(row){
+          var line=document.createElement('div');line.className='local-discussion';
+          var label=row.edit?'수정 중인 댓글':row.parent?'답글 · '+(row.name||'상대'):'댓글';
+          var open=reactionButton('secondary family-option',label+' · '+row.value.slice(0,32)+'  ›',function(){
+            closeSettingsInner();openDiscussion(row.postId,row.parent,{draft:row});
+          });
+          var discard=reactionButton('comment-action','버리기',function(){
+            if(!confirm('이 기기에만 남은 '+label+' 초안을 버릴까?'))return;
+            writeThreadDraft(row.postId,row.parent,'',row.edit);
+            if(row.edit){
+              var edit=el('feed').querySelector('[data-comment-id="'+cssEscape(row.parent)+'"] .comment-edit-input');
+              if(edit)edit.closest('.comment-bubble').querySelector('div:last-child .comment-action:last-child').click();
+            }
+            if(!row.edit&&((state.replyTargets[row.postId]||{}).id||'')===row.parent){
+              delete state.replyTargets[row.postId];delete state.commentDrafts[row.postId];
+              var field=el('feed').querySelector('.post[data-post-id="'+cssEscape(row.postId)+'"] .comment-form textarea');
+              if(field){field.value='';renderReplyTarget(row.postId,field.closest('.comments-panel').querySelector('.reply-target'),field);}
+            }
+            renderDraftInbox();
+          });
+          line.append(open,discard);root.append(line);
+        });
+      }
+      function keepReplyVisible(){
+        var field=document.activeElement;
+        if(!field||!field.classList.contains('comment-input'))return;
+        clearTimeout(state.replyViewportTimer);
+        state.replyViewportTimer=setTimeout(function(){
+          if(document.activeElement!==field||!field.isConnected)return;
+          var r=field.getBoundingClientRect(),vh=window.visualViewport;
+          var bottom=vh?vh.height+vh.offsetTop:innerHeight;
+          if(r.bottom>bottom-68||r.top<(vh?vh.offsetTop:0)+70)field.scrollIntoView({block:'center',behavior:'instant'});
+        },130);
+      }
+      function postUnread(post){
+        return (post.comments||[]).filter(function(c){return c.unread&&!c.deleted;});
+      }
+      function watchUnread(){
+        if(!state.session||document.hidden||el('reactionPicker').open||(!state.discussion&&overlayOpen()))return;
+        var root=threadRoot(),owner=state.session.token,groups=new Map();
+        if(!root.querySelector('[data-unread]'))return;
+        root.querySelectorAll('.comments-panel:not(.hidden) [data-unread]').forEach(function(node){
+          var r=node.getBoundingClientRect(),x=Math.round(r.left+r.width/2),y=Math.round(r.top+Math.min(43,r.height/2));
+          var visible=r.width&&r.top>=0&&y<innerHeight&&node.contains(document.elementFromPoint(x,y));
+          if(!visible){delete node.dataset.since;return;}
+          if(!node.dataset.since)node.dataset.since=String(Date.now());
+          if(Date.now()-Number(node.dataset.since)<800)return;
+          var postId=node.closest('.post').dataset.postId;
+          if(state.commentReadMarking[postId]||state.engagementBusy[postId])return;
+          if(!groups.has(postId))groups.set(postId,[]);
+          groups.get(postId).push(node.dataset.commentId);
+        });
+        groups.forEach(function(ids,postId){
+          ids=ids.slice(0,50);
+          state.commentReadMarking[postId]=true;
+          var cooldown=8000;
+          callApi('apiViewCommentsV630',[owner,postId,ids],12000).then(unwrap).then(function(){
+            if(!state.session||state.session.token!==owner)return;
+            cooldown=400;
+            var post=findPost(postId,function(p){
+              (p.comments||[]).forEach(function(c){if(ids.includes(c.id))c.unread=false;});
+              if(p.commentState)p.commentState.unreadCount=postUnread(p).length;
+            });
+            if(!post)return;
+            var card=root.querySelector('.post[data-post-id="'+cssEscape(postId)+'"]');
+            if(card){
+              card.querySelectorAll('[data-unread]').forEach(function(n){if(ids.includes(n.dataset.commentId))delete n.dataset.unread;});
+              var count=postUnread(post).length,toggle=card.querySelector('.comment-toggle');
+              text(toggle,count?'새 댓글 '+count+'개':'댓글 '+post.commentState.count);
+              toggle.classList.toggle('has-new',!!count);
+              if(!count)hide(card.querySelector('.next-unread'));
+            }
+            (state.news||[]).forEach(function(n){if(n.type==='comment'&&ids.includes(n.commentId))n.unread=false;});
+            paintNewsSummary();
+          }).catch(function(){}).then(function(){
+            setTimeout(function(){if(state.session&&state.session.token===owner)delete state.commentReadMarking[postId];},cooldown);
+          });
+        });
+      }
+      function paintNewsSummary(){
+        var list=state.news||[],unread=list.filter(function(n){return n.unread;}).length;
+        text(el('newsLabel'),unread?'새 댓글·답글 '+unread+'개':list.length?'최근 소식 보기':'소식 보기');
+        var hand=list.find(function(n){return n.type==='handover'&&!n.mine&&!n.confirmed;});
+        var button=el('homeHandover'),enabled=storageGet('ilkong_hide_handover_'+currentUserId())!=='1';
+        button.classList.toggle('hidden',!hand||!enabled);
+        text(button,hand&&enabled?'인수인계 · '+hand.preview.replace(/^\d\d:\d\d\s*/, '').slice(0,40)+'  ›':'');
+      }
+      function refreshNews(force){
+        if(!state.session||state.logoutBusy)return;
+        var owner=state.session.token,stamp=Date.now();
+        if(!force&&state.newsAt&&stamp-state.newsAt<25000)return;
+        state.newsAt=stamp;
+        var job=state.newsJob={};
+        text(el('newsState'),'소식을 확인하는 중…');
+        return callApi('apiFamilyActivityV630',[owner],18000).then(unwrap).then(function(data){
+          if(!state.session||state.session.token!==owner||state.newsJob!==job)return;
+          if(!data||!Array.isArray(data.events))throw Error();
+          state.news=data.events;paintNewsSummary();
+          text(el('newsState'),state.news.length?'최신순 · 새 댓글은 말풍선을 보면 읽음으로 바뀌어.':'아직 받은 소식이 없어.');
+          if(!el('newsSheet').classList.contains('hidden'))renderNews();
+        }).catch(function(){
+          if(state.newsJob!==job)return;
+          text(el('newsState'),'소식을 확인하지 못했어. 새로고침해 줘.');
+          text(el('newsLabel'),'다시 확인');
+        });
+      }
+      function openNews(filter){
+        state.newsFilter=filter||'all';state.newsLimit=20;
+        openOverlaySheet('newsSheet');el('newsSheet').querySelector('.sheet').scrollTop=0;
+        el('newsFilter').value=state.newsFilter;
+        renderNews();refreshNews(true);
+      }
+      function renderNews(){
+        var root=el('newsList'),items=(state.news||[]).filter(function(n){return state.newsFilter==='all'||n.type===state.newsFilter;});
+        root.replaceChildren();
+        items.slice(0,state.newsLimit).forEach(function(n){
+          var row=document.createElement('article');row.className='news-entry';
+          var jump=reactionButton('news-jump','',function(){openDiscussion(n.postId,n.commentId,{back:'newsSheet'});});
+          var meta=document.createElement('small'),title=document.createElement('strong'),snippet=document.createElement('span');
+          meta.textContent=(n.unread?'● 새 소식 · ':'')+(n.mine?'나':n.authorName||'상대')+(n.createdAt?' · '+shortDateTime(n.createdAt):'');
+          title.textContent=n.title+'  ›';
+          snippet.textContent=n.preview||'기록 보기';
+          jump.append(meta,title);
+          if(n.context){var context=document.createElement('small');context.textContent='“'+n.context+'”';jump.appendChild(context);}
+          jump.appendChild(snippet);row.appendChild(jump);
+          if(n.type==='handover'&&!n.mine&&!n.confirmed){
+            var ack=reactionButton('secondary','확인했어',function(){
+              var owner=state.session.token;ack.disabled=true;
+              callApi('apiConfirmHandoverV630',[owner,n.postId,n.version],16000).then(unwrap).then(function(data){
+                if(!state.session||state.session.token!==owner)return;
+                if(!data||!data.confirmed)throw Error();
+                n.confirmed=true;paintNewsSummary();renderNews();refreshNews(true);
+                toast('확인했다고 표시했어.');
+              }).catch(function(){if(state.session&&state.session.token===owner){ack.disabled=false;toast('최신 인수인계를 다시 확인해 줘.');refreshNews(true);}});
+            });
+            row.appendChild(ack);
+          }
+          root.appendChild(row);
+        });
+        if(!items.length&&state.news&&state.news.length)text(root,'이 종류의 소식은 아직 없어.');
+        if(items.length>state.newsLimit)root.appendChild(reactionButton('secondary','이전 소식 더 보기',function(){state.newsLimit+=20;renderNews();}));
+      }
+      function closeDiscussion(){
+        var discussion=state.discussion;
+        if(!discussion)return;
+        if(state.engagementBusy[discussion.id]){toast('전송 결과를 확인한 뒤 닫아 줘.');return;}
+        state.discussion=null;el('discussionBody').replaceChildren();
+        hide(el('discussion'));
+        if(discussion.back)show(el(discussion.back));
+        if(discussion.focus&&discussion.focus.isConnected)discussion.focus.focus({preventScroll:true});
+        var post=findPost(discussion.id);
+        if(post){
+          var card=el('feed').querySelector('.post[data-post-id="'+cssEscape(post.id)+'"]');
+          if(card){
+            var field=card.querySelector('.comment-form textarea');
+            if(field)field.value=state.commentDrafts[post.id]||'';
+            updateEngagementDom(card,post);
+          }
+        }
+        if(discussion.back==='photoViewer'&&discussion.post){state.viewerPost=discussion.post;state.viewerRecordOpen=false;toggleViewerRecord();}
+        if(discussion.back==='newsSheet')refreshNews(true);
+      }
+      function openDiscussion(postId,commentId,options){
+        if(!state.session||state.discussion)return;
+        options=options||{};
+        var owner=state.session.token,root=el('discussionBody'),dialog=el('discussion');
+        var current=state.discussion={id:postId,back:options.back,focus:document.activeElement};
+        if(options.back)hide(el(options.back));
+        show(dialog);el('closeDiscussion').focus();text(root,'대화를 불러오는 중…');
+        callApi('apiConversationV630',[owner,postId],18000).then(unwrap).then(function(data){
+          if(!state.session||owner!==state.session.token||current!==state.discussion)return;
+          if(!data||!data.post||data.post.id!==postId)throw Error();
+          var post=current.post=data.post,d=options.draft;
+          if(d&&!d.edit){
+            state.commentDrafts[postId]=d.value;
+            if(d.parent)state.replyTargets[postId]={id:d.parent,name:d.name,quote:d.quote};
+            else delete state.replyTargets[postId];
+          }
+          state.openComments[postId]=true;
+          var card=postCard(post);
+          card.querySelector('.post-actions').remove();
+          var photos=card.querySelector('.photos');if(photos)photos.remove();
+          card.querySelector('.comments-panel').id='discussionPanel';card.querySelector('.comment-toggle').setAttribute('aria-controls','discussionPanel');
+          root.replaceChildren(card);
+          if(commentId)revealConversation(postId,commentId);
+          if(options.write||d&&!d.edit)card.querySelector('.comment-form textarea').focus();
+          if(d&&d.edit){
+            var item=card.querySelector('[data-comment-id="'+cssEscape(d.parent)+'"]');
+            if(item&&item.querySelector('.comment-edit-input'))item.querySelector('.comment-edit-input').focus();
+            else{var saved=document.createElement('p');text(saved,'기기에 남은 수정본 · '+d.value);root.prepend(saved);}
+          }
+        }).catch(function(){
+          if(state.discussion!==current)return;
+          text(root,'기록을 불러올 수 없어. 연결 상태나 삭제 여부를 확인해 줘.');
+          if(options.draft){var backup=document.createElement('textarea');backup.readOnly=true;backup.value=options.draft.value;backup.setAttribute('aria-label','보관된 문장');root.appendChild(backup);}
+          root.appendChild(reactionButton('secondary','다시 시도',function(){closeDiscussion();openDiscussion(postId,commentId,options);}));
+        });
+      }
+      function resetConversations(){
+        state.tripBaseline=null;state.notifyJob=null;
+        ['tripName','tripFrom','tripTo','prepSearch'].forEach(function(id){el(id).value='';});
+        el('prepWho').replaceChildren();hide(el('retryNotify'));
+        state.news=null;state.newsAt=0;state.newsJob=null;state.threadStore=null;state.discussion=null;
+        ['newsSheet','discussion','homeHandover'].forEach(function(id){hide(el(id));});
+        ['discussionBody','newsList','homeHandover','newsState'].forEach(function(id){el(id).replaceChildren();});
+        text(el('newsLabel'),'소식 보기');
+      }
+      function bindConversations(){
+        window.ilkongOpen=function(postId,commentId){
+          var link='#conversation='+encodeURIComponent(postId)+'&comment='+encodeURIComponent(commentId||'');
+          try{history.replaceState(null,'',link);}catch(e){location.hash=link;}
+          followReactionLink();
+        };
+        el('openNews').onclick=function(){openNews();};
+        el('homeHandover').onclick=function(){openNews('handover');};
+        el('closeNews').onclick=function(){closeOverlaySheet('newsSheet');};
+        el('refreshNews').onclick=function(){refreshNews(true);};
+        el('newsFilter').onchange=function(){state.newsFilter=this.value;state.newsLimit=20;renderNews();};
+        el('closeDiscussion').onclick=closeDiscussion;
+        el('viewerReply').onclick=function(){if(state.viewerPost)openDiscussion(state.viewerPost.id,'',{back:'photoViewer',write:true});};
+        el('showHandover').onchange=function(){storageSet('ilkong_hide_handover_'+currentUserId(),this.checked?'0':'1');paintNewsSummary();};
+        if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(event){
+          var data=event.data;
+          if(!data||data.kind!=='ilkong-conversation'||!event.ports[0])return;
+          event.ports[0].postMessage('ok');
+          window.ilkongOpen(data.postId,data.commentId);
+        });
+        window.addEventListener('resize',keepReplyVisible);
+        if(window.visualViewport)window.visualViewport.addEventListener('resize',keepReplyVisible);
+        window.setInterval(function(){
+          if(!document.hidden&&state.session&&!state.logoutBusy){
+            watchUnread();
+            if(location.hash&&!overlayOpen())followReactionLink();
+          }
+        },500);
+        window.ilkongBack=function(){
+          var dialog=document.querySelector('dialog[open]');
+          if(dialog){if(!state.composerClosing)dialog.close();return true;}
+          if(state.saving)return true;
+          return closeTopDialogFromKeyboard();
+        };
+      }

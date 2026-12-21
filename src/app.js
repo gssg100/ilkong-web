@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.2.0';
+      var VERSION = '6.3.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-21',
         timezone: 'Asia/Seoul',
         notes: [
+          '받은 소식에서 댓글·공감·질문 답변과 인수인계를 확인하고 바로 대화하기',
+          '답글 대상별로 이어 쓰기, 화면에서 본 댓글만 읽음 처리, 사진에서 답하기',
+          '돌봄 입력과 알림 상태 개선, 할 일·여행 초안 보관과 준비물 검색'
+        ],
+        history: [
+          {version:'6.2.0',date:'2026-12-21',notes:[
           '댓글과 답글에 공감하고 두 사람이 남긴 반응을 이름과 함께 확인',
           '사랑해·안아줄게·힘내 추가, 글과 댓글에 총 여섯 가지 반응',
           '답글을 쓸 때 이모티콘 넣기, 공감 알림에서 대화로 바로 이동'
-        ],
-        history: [
+          ]},
           {version:'6.1.0',date:'2026-12-21',notes:[
           '글을 닫을 때 보관하기, 보관 안 함, 계속 쓰기 중에서 선택',
           '출산 계획서와 편지 초안 복원, 봉인 전 편지와 개봉일 확인',
@@ -596,6 +601,9 @@
       }
 
       function bind(){
+        bindConversations();
+        el('retryNotify').onclick=collectNotifyPrefs;
+        ['tripName','tripFrom','tripTo'].forEach(function(id){el(id).addEventListener('input',rememberTrip);});
         bindImeStability();
         var userButtons=document.querySelectorAll('.user-btn');
         for(var i=0;i<userButtons.length;i++) userButtons[i].addEventListener('click',selectUser);
@@ -698,7 +706,7 @@
         function applyRange(){
           var from=el('rangeFrom').value||'', to=el('rangeTo').value||'';
           var invalid=!!(from&&to&&from>to);
-          text(el('rangeWarning'),invalid?'시작일이 종료일보다 늦어. 날짜를 다시 골라 줘.':'');
+          text(el('rangeWarning'),invalid?'시작일이 종료일보다 늦어. 아래는 이전 조건의 결과야. 날짜를 다시 골라 줘.':'');
           el('rangeWarning').classList.toggle('hidden',!invalid);
           el('rangeFrom').setAttribute('aria-invalid',invalid?'true':'false');
           el('rangeTo').setAttribute('aria-invalid',invalid?'true':'false');
@@ -815,8 +823,8 @@
         if(el('testPushBtn')) el('testPushBtn').addEventListener('click',sendTestPushAction);
         el('exportData').addEventListener('click',exportDataAction);
         el('openTrip').addEventListener('click',function(){ hide(el('moreSheet')); openTripSheet(); state.sheetReturn.tripSheet='moreSheet'; });
-        el('closeTrip').addEventListener('click',function(){ closeOverlaySheet('tripSheet'); });
-        el('tripSheet').addEventListener('click',function(e){ if(e.target===el('tripSheet')) closeOverlaySheet('tripSheet'); });
+        el('closeTrip').addEventListener('click',function(){ closeTripEditor(); });
+        el('tripSheet').addEventListener('click',function(e){ if(e.target===el('tripSheet')) closeTripEditor(); });
         el('saveTrip').addEventListener('click',function(){
           var from=String(el('tripFrom').value||'').trim(), to=String(el('tripTo').value||'').trim();
           if(!from||!to){ toast('출발일과 도착일을 모두 골라 줘.'); return; }
@@ -1667,6 +1675,7 @@
         state.home=home;
         state.homeDateKey=today();
         state.homeFromSnapshot=!!options.fromSnapshot;
+        if(!options.fromSnapshot&&!options.dateOnly)refreshNews(false);
         if(!options.fromSnapshot&&!options.dateOnly) state.dateRefreshNeeded=false;
         renderDateFreshness();
         state.revision=String(home.revision||state.revision||'');
@@ -2139,12 +2148,12 @@
 
       function captureFeedView(){
         var view={scrollY:window.scrollY||0,anchorId:'',anchorTop:0,focusedCommentId:''};
-        var inputs=el('feed').querySelectorAll('.comment-input');
+        var inputs=el('feed').querySelectorAll('.comment-form .comment-input');
         for(var i=0;i<inputs.length;i++){
           var card=inputs[i].closest('.post');
           if(card){
             var postId=card.getAttribute('data-post-id');
-            var draft=getCommentValue(inputs[i]);
+            var draft=inputs[i].value;
             if(draft) state.commentDrafts[postId]=draft;
             else delete state.commentDrafts[postId];
             if(document.activeElement===inputs[i]) view.focusedCommentId=postId;
@@ -2171,7 +2180,7 @@
             var cards=el('feed').querySelectorAll('.post');
             for(var i=0;i<cards.length;i++){
               if(cards[i].getAttribute('data-post-id')===postId){
-                var input=cards[i].querySelector('.comment-input');
+                var input=cards[i].querySelector('.comment-form .comment-input');
                 if(input){ setCommentValue(input,state.commentDrafts[postId]); resizeCommentInput(input); }
                 break;
               }
@@ -2179,7 +2188,7 @@
           });
           if(view.focusedCommentId&&hasFinePointer()&&(!document.activeElement||document.activeElement===document.body)){
             var focusedCard=el('feed').querySelector('[data-post-id="'+cssEscape(view.focusedCommentId)+'"]');
-            var focusedInput=focusedCard&&focusedCard.querySelector('.comment-input');
+            var focusedInput=focusedCard&&focusedCard.querySelector('.comment-form .comment-input');
             if(focusedInput) focusedInput.focus();
           }
           if(view.anchorId){
@@ -2205,7 +2214,7 @@
       function hasUnsavedComment(){
         var drafts=Object.keys(state.commentDrafts||{});
         for(var d=0;d<drafts.length;d++) if(String(state.commentDrafts[drafts[d]]||'').trim()) return true;
-        var inputs=el('feed').querySelectorAll('.comment-input');
+        var inputs=el('feed').querySelectorAll('.comment-form .comment-input');
         for(var i=0;i<inputs.length;i++) if(getCommentValue(inputs[i])) return true;
         return false;
       }
@@ -2216,14 +2225,13 @@
       }
 
       function overlayOpen(){
-        return el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
+        return !!state.discussion||!el('newsSheet').classList.contains('hidden')||el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
       }
 
       function shouldPauseAutoRefresh(){
         if(!state.session||document.hidden||state.saving||state.refreshing||state.loadingAll||state.checkingUpdates||overlayOpen()||anyEngagementBusy()||state.commentComposing) return true;
         var active=document.activeElement;
         if(active&&(/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)||active.isContentEditable)) return true;
-        if(hasUnsavedComment()) return true;
         if(Date.now()-state.lastInteractionAt<1400) return true;
         return false;
       }
@@ -2238,6 +2246,7 @@
       }
 
       function checkForUpdates(){
+        if(!document.hidden&&state.session&&feedInputIsActive())refreshNews(false);
         refreshDateContext();
         if(shouldPauseAutoRefresh()) return;
         // v2.8.6: 연속 3회 이상 실패하면 60초 간격으로 물러난다(오프라인에서 소음·배터리 절약).
@@ -2417,9 +2426,11 @@
         if(!input) return;
         var postId=String(input.getAttribute('data-post-id')||'');
         if(!postId) return;
-        var value=getCommentValue(input);
+        var value=input.value,info=state.replyTargets[postId]||{},old=draftFor(postId,info.id);
         if(value) state.commentDrafts[postId]=value;
         else delete state.commentDrafts[postId];
+        writeThreadDraft(postId,info.id,value,false,{name:info.name,quote:info.quote,operation:old&&old.value===value?old.operation:''});
+        replyStatus(input);
       }
       function resizeCommentInput(input){
         if(!input||document.activeElement===input||isImeComposing(input)) return;
@@ -2463,6 +2474,7 @@
         var actions=item.querySelector('.comment-actions');
         if(!comment.deleted){
           item.dataset.commentId=comment.id;
+          if(comment.unread&&!readOnly)item.dataset.unread='true';
           var people=document.createElement('div');people.className='reaction-people';
           paintPeople(people,comment.reactions);
           actions.before(people);
@@ -2479,13 +2491,14 @@
             edit.addEventListener('click',function(){ startCommentEdit(post.id,comment,item); });
             actions.appendChild(edit);
             var del=document.createElement('button'); del.type='button'; del.className='comment-action'; del.textContent='삭제'; del.addEventListener('click',function(){ deleteCommentAction(post.id,comment.id); }); actions.appendChild(del);
+            if(draftFor(post.id,comment.id,true))startCommentEdit(post.id,comment,item,true);
           }
         }
         return item;
       }
 
       // v3.7.0: 댓글 수정 — 말풍선 자리에서 바로 고친다.
-      function startCommentEdit(postId,comment,item){
+      function startCommentEdit(postId,comment,item,resume){
         var bubble=item.querySelector('.comment-bubble');
         if(!bubble||bubble.querySelector('.comment-edit-input')) return;
         var textBox=bubble.querySelector('.comment-text');
@@ -2495,13 +2508,16 @@
         var input=document.createElement('textarea');
         input.className='comment-input comment-edit-input';
         input.maxLength=300;
-        input.value=String(comment.content||'');
+        var draft=draftFor(postId,comment.id,true),original=draft?draft.original:comment.content;
+        input.value=draft?draft.value:String(comment.content||'');
+        input.addEventListener('input',function(){writeThreadDraft(postId,comment.id,input.value,true,{original:original});});
         input.setAttribute('aria-label','댓글 수정');
         var row=document.createElement('div');
         row.style.display='flex'; row.style.gap='6px'; row.style.marginTop='6px';
         var save=document.createElement('button'); save.type='button'; save.className='comment-send'; save.textContent='저장';
         var cancel=document.createElement('button'); cancel.type='button'; cancel.className='comment-action'; cancel.textContent='취소';
         function close(){
+          writeThreadDraft(postId,comment.id,'',true);
           if(input.parentNode) input.parentNode.removeChild(input);
           if(row.parentNode) row.parentNode.removeChild(row);
           if(textBox) textBox.classList.remove('hidden');
@@ -2514,18 +2530,21 @@
           if(value===String(comment.content||'')){ close(); return; }
           if(state.engagementBusy[postId]) return;
           setEngagementBusy(postId,true);
-          save.disabled=true;
+          if(original!==comment.content&&!confirm('원문이 바뀌었어. 현재 댓글을 내 수정본으로 바꿀까?')){setEngagementBusy(postId,false);return;}
+          var owner=state.session.token;
+          save.disabled=input.disabled=cancel.disabled=true;
           callApi('apiEditCommentV370',[state.session.token,comment.id,value],20000).then(unwrap)
-            .then(function(data){ toast('댓글을 수정했어 ✍️'); updateEngagement(postId,data); })
-            .catch(function(error){ toast(errorMessage(error)); save.disabled=false; })
+            .then(function(data){ if(!state.session||state.session.token!==owner)return;close();toast('댓글을 수정했어 ✍️'); updateEngagement(postId,data); })
+            .catch(function(error){ toast(errorMessage(error)); save.disabled=input.disabled=cancel.disabled=false; })
             .then(function(){ setEngagementBusy(postId,false); });
         });
         row.appendChild(insertButton({id:postId},input)); row.appendChild(save); row.appendChild(cancel);
         bubble.appendChild(input); bubble.appendChild(row);
-        setTimeout(function(){ try{ input.focus(); }catch(focusError){} },60);
+        if(!resume)setTimeout(function(){ try{ input.focus(); }catch(focusError){} },60);
       }
 
       function buildEngagement(post){
+        restoreThread(post);
         var postId=String(post.id||'');
         var engagement=document.createElement('div');
         engagement.className='engagement'+(state.engagementBusy[postId]?' engagement-busy':'');
@@ -2559,6 +2578,12 @@
         var list=document.createElement('div');
         list.className='comment-list';
         renderCommentList(list,post);
+        var next=reactionButton('secondary next-unread','새 댓글로 이동 ↓',function(){
+          var first=postUnread(findPost(postId)||post)[0];
+          if(first)revealConversation(postId,first.id);
+        });
+        if(!postUnread(post).length)hide(next);
+        panel.appendChild(next);
         panel.appendChild(list);
         var replyTarget=document.createElement('div'); replyTarget.className='reply-target hidden'; panel.appendChild(replyTarget);
         var form=document.createElement('div');
@@ -2608,6 +2633,7 @@
         form.appendChild(input);
         form.appendChild(send);
         panel.appendChild(form);
+        var status=document.createElement('div');status.className='reply-status';status.setAttribute('role','status');panel.appendChild(status);
         renderReplyTarget(postId,replyTarget,input);
         engagement.appendChild(panel);
         toggle.addEventListener('click',function(){
@@ -2616,28 +2642,33 @@
           toggle.setAttribute('aria-expanded',state.openComments[postId]?'true':'false');
           summary.hidden=state.openComments[postId]||!summary.firstChild;
           if(state.openComments[postId]){
-            markCommentsReadAction(postId);
             if(!comments.length&&unreadCount===0) focusTextEntryForDesktop(input,80);
-          }
+          }else panel.querySelectorAll('[data-since]').forEach(function(node){delete node.dataset.since;});
         });
         return engagement;
       }
 
       function setReplyTarget(postId,comment){
-        state.replyTargets[String(postId)]={id:String(comment.id),name:String(comment.authorName||'상대')};
-        state.openComments[String(postId)]=true;
-        var card=el('feed').querySelector('[data-post-id="'+cssEscape(postId)+'"]');
-        var engagement=card&&card.querySelector('.engagement');
-        if(engagement){ var panel=engagement.querySelector('.comments-panel'); if(panel) panel.classList.remove('hidden'); var target=engagement.querySelector('.reply-target'); var input=engagement.querySelector('.comment-form .comment-input'); renderReplyTarget(postId,target,input); input.focus(); input.scrollIntoView({block:'center'}); }
+        var card=threadRoot().querySelector('.post[data-post-id="'+cssEscape(postId)+'"]');
+        if(card)selectReply(postId,comment,card.querySelector('.comment-form textarea'));
       }
 
       function renderReplyTarget(postId,target,input){
         if(!target) return;
         var info=state.replyTargets[String(postId)];
-        if(input){input.placeholder=info?'답글을 남겨봐':'댓글을 남겨봐';input.setAttribute('aria-label',info?'답글 입력':'댓글 입력');}
+        if(input){replyStatus(input);input.placeholder=info?'답글을 남겨봐':'댓글을 남겨봐';input.setAttribute('aria-label',info?'답글 입력':'댓글 입력');}
         if(!info){ target.classList.add('hidden'); target.innerHTML=''; return; }
-        target.classList.remove('hidden'); target.innerHTML='<span><strong>@'+escapeHtml(info.name)+'</strong>에게 답글 쓰는 중</span><button type="button" aria-label="답글 취소">✕</button>';
-        target.querySelector('button').addEventListener('click',function(){ delete state.replyTargets[String(postId)]; renderReplyTarget(postId,target,input); focusTextEntryForDesktop(input,50); });
+        target.classList.remove('hidden'); target.innerHTML='<span><strong>@'+escapeHtml(info.name)+'</strong>에게 답글 · '+escapeHtml(info.quote||'')+'</span><button type="button" aria-label="답글 취소">✕</button>';
+        target.querySelector('button').addEventListener('click',function(){ selectReply(postId,null,input); });
+        var post=findPost(postId);
+        if(post&&!(post.comments||[]).some(function(c){return c.id===info.id&&!c.deleted;})){
+          target.querySelector('span').textContent='삭제된 댓글에 쓰던 답글이야.';
+          target.appendChild(reactionButton('comment-action','일반 댓글로 옮기기',function(){
+            if(draftFor(postId,'')){toast('쓰던 일반 댓글이 있어. 미저장함에서 먼저 정리해 줘.');return;}
+            var value=input.value;selectReply(postId,null,input);input.value=value;rememberCommentDraft(input);
+            if(!state.threadStore.failed)writeThreadDraft(postId,info.id,'',false);
+          }));
+        }
       }
 
       function shortDateTime(value){
@@ -2663,16 +2694,17 @@
           Object.keys(cache.histories||{}).forEach(function(key){posts=posts.concat(cache.histories[key].posts||[]);});
         });
         posts=posts.concat(state.home&&Array.isArray(state.home.posts)?state.home.posts:[]);
+        if(state.discussion&&state.discussion.post)posts.push(state.discussion.post);
         var found=null;
         for(var i=0;i<posts.length;i++) if(String(posts[i].id)===String(postId)){
           if(each) each(posts[i]);
-          if(!found||state.activeTab==='home') found=posts[i];
+          if(!found||state.activeTab==='home'||state.discussion&&posts[i]===state.discussion.post) found=posts[i];
         }
         return found;
       }
 
       function commentInputOwnsIme(card){
-        var input=card&&card.querySelector('.comment-input');
+        var input=card&&card.querySelector('.comment-form .comment-input');
         return !!(input&&(document.activeElement===input||state.compositionTarget===input||input.__ilkongImeComposing));
       }
 
@@ -2681,7 +2713,7 @@
         if(!state.pendingEngagementUpdates[key]) return;
         var post=findPost(key);
         if(!post){ delete state.pendingEngagementUpdates[key]; return; }
-        var cards=el('feed').querySelectorAll('.post');
+        var cards=threadRoot().querySelectorAll('.post');
         for(var i=0;i<cards.length;i++){
           if(cards[i].getAttribute('data-post-id')!==key) continue;
           if(commentInputOwnsIme(cards[i])) return;
@@ -2706,7 +2738,7 @@
         post.reactions=post.reactions||{counts:{},my:''};
         if(data.revision) state.revision=String(data.revision);
         state.homeFingerprint=fingerprintHome(state.home);
-        var cards=el('feed').querySelectorAll('.post');
+        var cards=threadRoot().querySelectorAll('.post');
         for(var i=0;i<cards.length;i++){
           if(cards[i].getAttribute('data-post-id')===String(postId)){
             if(options.deferWhileCommentInput&&commentInputOwnsIme(cards[i])){
@@ -2740,13 +2772,14 @@
         if(panel) panel.classList.toggle('hidden',state.openComments[postId]!==true);
         var list=engagement.querySelector('.comment-list');
         if(list) renderCommentList(list,post);
-        renderReplyTarget(postId,engagement.querySelector('.reply-target'),engagement.querySelector('.comment-input'));
+        engagement.querySelector('.next-unread').classList.toggle('hidden',!postUnread(post).length);
+        renderReplyTarget(postId,engagement.querySelector('.reply-target'),engagement.querySelector('.comment-form .comment-input'));
       }
 
       function setEngagementBusy(postId,busy){
         if(busy&&!state.engagementBusy[postId]) invalidateHomeResponses();
         state.engagementBusy[postId]=busy;
-        var cards=el('feed').querySelectorAll('.post');
+        var cards=threadRoot().querySelectorAll('.post');
         for(var i=0;i<cards.length;i++){
           if(cards[i].getAttribute('data-post-id')===String(postId)){
             var engagement=cards[i].querySelector('.engagement');
@@ -2760,33 +2793,7 @@
       }
 
 
-      function markCommentsReadAction(postId){
-        if(!state.session || state.commentReadMarking[postId]) return;
-        var post=findPost(postId);
-        var unread=Number(post&&post.commentState&&post.commentState.unreadCount||0);
-        if(unread<=0) return;
-        invalidateHomeResponses();
-        var token=state.session.token;
-        state.commentReadMarking[postId]=true;
-        callApi('apiMarkCommentsReadV280',[state.session.token,postId,post&&post.commentState&&post.commentState.latestCommentId||''],12000)
-          .then(unwrap)
-          .then(function(data){
-            if(!state.session||token!==state.session.token||!data||!data.commentState) return;
-            // A delayed read receipt must never replace a newer reaction or an active editor.
-            var latest=findPost(postId);
-            if(!latest||!latest.commentState||latest.commentState.latestCommentId!==data.commentState.latestCommentId) return;
-            findPost(postId,function(copy){copy.commentState=data.commentState;});
-            state.commentUnreadSeen[postId]=Number(data.commentState.unreadCount||0);
-            var toggle=el('feed').querySelector('.post[data-post-id="'+cssEscape(postId)+'"] .comment-toggle');
-            if(toggle&&!state.commentUnreadSeen[postId]){
-              toggle.classList.remove('has-new');
-              toggle.textContent=data.commentState.count?'댓글 '+data.commentState.count:'댓글 쓰기';
-            }
-          })
-          .catch(function(){})
-          .then(function(){ if(state.session&&token===state.session.token) state.commentReadMarking[postId]=false; });
-      }
-
+      // @include modules/conversation.js
       // @include modules/reactions.js
 
       function addCommentAction(postId,content,input){
@@ -2795,15 +2802,33 @@
         if(state.engagementBusy[postId]) return;
         state.openComments[postId]=true;
         var parent=state.replyTargets[String(postId)]||null;
-        var signature=content+'|'+(parent?parent.id:'');
-        var operation=state.commentOperations[String(postId)];
-        if(!operation||operation.signature!==signature) operation=state.commentOperations[String(postId)]={signature:signature,id:uuid()};
+        var owner=state.session.token,raw=input.value,key=parent?parent.id:'',saved=draftFor(postId,key);
+        var operation=saved&&saved.value===raw&&saved.operation||uuid();
+        writeThreadDraft(postId,key,raw,false,{operation:operation,name:parent&&parent.name,quote:parent&&parent.quote});
         setEngagementBusy(postId,true);
-        callApi('apiAddCommentV280',[state.session.token,postId,content,parent?parent.id:'',operation.id],20000)
+        callApi('apiAddCommentV280',[owner,postId,content,key,operation],20000)
           .then(unwrap)
-          .then(function(data){ delete state.commentDrafts[String(postId)]; delete state.replyTargets[String(postId)]; delete state.commentOperations[String(postId)]; if(input){ setCommentValue(input,''); resizeCommentInput(input); } updateEngagement(postId,data); })
-          .catch(function(error){ toast(errorMessage(error)); })
-          .then(function(){ setEngagementBusy(postId,false); });
+          .then(function(data){
+            if(!state.session||owner!==state.session.token)return;
+            var active=(state.replyTargets[postId]||{}).id||'',row=draftFor(postId,key);
+            var field=threadRoot().querySelector('.post[data-post-id="'+cssEscape(postId)+'"] .comment-form textarea');
+            var value=active===key&&field?field.value:row?row.value:'';
+            if(value.startsWith(raw))value=value.slice(raw.length);
+            writeThreadDraft(postId,key,value,false,{name:parent&&parent.name,quote:parent&&parent.quote});
+            if(active===key){
+              if(value)state.commentDrafts[postId]=value;
+              else{delete state.commentDrafts[postId];delete state.replyTargets[postId];}
+              if(field){field.value=value;resizeCommentInput(field);}
+            }
+            updateEngagement(postId,data);
+          })
+          .catch(function(error){
+            if(!state.session||owner!==state.session.token)return;
+            if(input.isConnected)replyStatus(input);
+            if(error&&(error.code==='CONFLICT'||error.code==='VALIDATION')){toast(errorMessage(error));return;}
+            toast('전송을 확인하지 못했어. 연결 후 다시 시도해 줘.');
+          })
+          .then(function(){if(state.session&&owner===state.session.token)setEngagementBusy(postId,false);});
       }
 
       function deleteCommentAction(postId,commentId){
@@ -2979,6 +3004,7 @@
       function currentPregnancyWeekInfo(){
         var pregnancy=pregnancyForToday(state.home&&state.home.app&&state.home.app.pregnancy,state.home&&state.home.asOfDate);
         if(!pregnancy||pregnancy.valid===false) return null;
+        if(pregnancy.phase==='BORN')return {phase:'BORN',week:NaN,day:0};
         var week=Number(pregnancy.week);
         if(!isFinite(week)) return null;
         var day=Number(pregnancy.day);
@@ -3009,7 +3035,13 @@
           if(upcoming) headHtml+='<br>다음 검사: '+escapeHtml(upcoming.name)+' ('+upcoming.from+(upcoming.to>upcoming.from?'~'+upcoming.to:'')+'주)';
           head.innerHTML=headHtml;
         } else {
-          head.innerHTML='임신 주수 정보가 준비되면 지금 시기에 맞는 항목이 강조돼.';
+          if(info&&info.phase==='BORN'){
+            head.innerHTML='<strong>함께 돌보는 하루</strong><p>돌봄을 기록하고 다음에 챙길 일을 인수인계에 남겨 줘. 받은 소식에서 서로의 확인 여부를 볼 수 있어.</p>';
+            [['돌봄 기록',function(){openNursery();}],['인수인계',function(){openNews('handover');}],['함께 할 일',function(){openChecklist('tasks');}]].forEach(function(pair){
+              head.appendChild(reactionButton('secondary',pair[0],function(){closeOverlaySheet('guidebook');pair[1]();}));
+            });
+            var past=document.createElement('p');text(past,'이전 단계 · 임신 가이드');head.appendChild(past);
+          }else head.innerHTML='임신 주수 정보가 준비되면 지금 시기에 맞는 항목이 강조돼.';
         }
         var tests=el('guideTests'); tests.innerHTML='';
         PRENATAL_TESTS.forEach(function(t){
@@ -3490,20 +3522,40 @@
         if(trip&&trip.from&&trip.to){ show(seg); text(seg,'✈️ '+(trip.name||'여행')); }
         else { hide(seg); if(state.recordSegment==='TRIP'){ state.recordSegment='ALL'; state.viewFilter='ALL'; } }
       }
+      function tripValues(){return {name:el('tripName').value,from:el('tripFrom').value,to:el('tripTo').value};}
+      function rememberTrip(){
+        var key='ilkong_trip_'+currentUserId(),value=JSON.stringify(tripValues());
+        var ok=value===state.tripBaseline?removeDeviceDraft(key):storageSet(key,value);
+        text(el('tripStatus'),!ok?'기기에 보관하지 못했어.':value===state.tripBaseline?'공유된 설정과 같아.':'이 기기에만 보관 중 · 저장하면 공유돼.');
+        return ok;
+      }
+      function closeTripEditor(){
+        if(tripBusy)return;
+        if(JSON.stringify(tripValues())===state.tripBaseline)return closeOverlaySheet('tripSheet');
+        askDraftExit('tripSheet','여행 설정',rememberTrip,function(){return removeDeviceDraft('ilkong_trip_'+currentUserId());});
+      }
       function openTripSheet(){
         openOverlaySheet('tripSheet');
         var trip=tripInfo()||{};
         el('tripName').value=trip.name||'';
         el('tripFrom').value=trip.from||'';
         el('tripTo').value=trip.to||'';
+        state.tripBaseline=JSON.stringify(tripValues());
+        var draft;try{draft=JSON.parse(storageGet('ilkong_trip_'+currentUserId()));}catch(e){}
+        if(draft){
+          el('tripName').value=draft.name;el('tripFrom').value=draft.from;el('tripTo').value=draft.to;
+          text(el('tripStatus'),'이 기기의 초안 · 공유된 일정 '+(trip.from?trip.from+' ~ '+trip.to:'없음'));return;
+        }
         text(el('tripStatus'),trip.from?('현재 설정: '+trip.from+' ~ '+trip.to):'아직 여행 설정이 없어.');
       }
       var tripBusy=false;
       function saveTripAction(name,from,to){
         if(tripBusy||!state.session) return;
+        ['tripName','tripFrom','tripTo'].forEach(function(id){el(id).disabled=true;});
         tripBusy=true; el('saveTrip').disabled=true; el('clearTrip').disabled=true;
         text(el('tripStatus'),'저장하는 중…');
         callApi('apiSetTripV380',[state.session.token,name,from,to],20000).then(unwrap).then(function(){
+          removeDeviceDraft('ilkong_trip_'+currentUserId());state.tripBaseline=JSON.stringify(tripValues());
           toast(from?'여행 기간을 저장했어 ✈️':'여행 설정을 지웠어.');
           return refreshHome({source:'trip',silent:true,force:true});
         }).then(function(){
@@ -3511,7 +3563,7 @@
           text(el('tripStatus'),trip.from?('현재 설정: '+trip.from+' ~ '+trip.to):'여행 설정이 없어.');
           renderTripSegment();
         }).catch(function(error){ text(el('tripStatus'),errorMessage(error)); })
-        .then(function(){ tripBusy=false; el('saveTrip').disabled=false; el('clearTrip').disabled=false; });
+        .then(function(){ tripBusy=false; ['tripName','tripFrom','tripTo'].forEach(function(id){el(id).disabled=false;}); el('saveTrip').disabled=false; el('clearTrip').disabled=false; });
       }
 
       // ===== v3.7.0 알림 설정 / 데이터 내보내기 =====
@@ -3529,8 +3581,8 @@
         }catch(bridgeError){}
         var parts=[];
         if(pref.post) parts.push('새 기록');
-        if(pref.comment) parts.push('댓글');
-        var label=parts.length?parts.join(' · ')+' 알림 받는 중':'알림을 모두 꺼둔 상태';
+        if(pref.comment) parts.push('댓글·답글·공감');
+        var label=parts.length?'선택 항목 · '+parts.join(' · '):'알림을 모두 꺼둔 상태';
         if(pref.quiet) label+=' · 밤에는 조용히';
         if(el('notifyStatus')) text(el('notifyStatus'),label);
       }
@@ -3556,6 +3608,10 @@
         var activeTools = el('pushActiveTools');
         if (!statusEl || !enableBtn || !activeTools) return;
 
+        if(window.IlkongNotify){
+          text(statusEl,'Android 앱 알림은 휴대폰 설정에서 허용해 줘. 공감 알림과 대화 이동은 앱 3.12 이상에서 지원해. 중복되면 브라우저 알림을 꺼 줘.');
+          hide(enableBtn);hide(activeTools);return;
+        }
         if (!isPushSupported()) {
           var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
           if (isIos && !window.navigator.standalone) {
@@ -3571,8 +3627,8 @@
 
         if (Notification.permission === 'denied') {
           text(statusEl, '⚠️ 알림 권한이 차단되어 있어. 브라우저나 휴대폰 설정에서 일콩 기록의 알림을 허용해 줘.');
-          enableBtn.disabled = false;
-          enableBtn.textContent = '알림 권한 다시 요청하기';
+          show(enableBtn);enableBtn.disabled = true;
+          enableBtn.textContent = '기기 설정에서 허용 필요';
           hide(activeTools);
           return;
         }
@@ -3583,7 +3639,7 @@
           if (sub) {
             hide(enableBtn);
             show(activeTools);
-            text(statusEl, '✅ 이 기기에서 실시간 푸시 알림을 정상적으로 받고 있어.');
+            text(statusEl, '✅ 이 브라우저에 알림이 등록되어 있어.');
           } else {
             show(enableBtn);
             enableBtn.disabled = false;
@@ -3598,7 +3654,7 @@
 
       function enablePushNotifications() {
         if (!isPushSupported()) {
-          showToast('현재 기기나 브라우저에서는 푸시 알림을 지원하지 않아.');
+          toast('현재 기기나 브라우저에서는 푸시 알림을 지원하지 않아.');
           return;
         }
         var btn = el('enablePushBtn');
@@ -3609,7 +3665,7 @@
           if (permission !== 'granted') {
             text(el('pushStatus'), '⚠️ 알림 권한이 허용되지 않았어. 설정에서 허용해 줘.');
             if (btn) { btn.disabled = false; btn.textContent = '🔔 이 기기에서 알림 켜기'; }
-            showToast('알림 권한이 허용되지 않았어.');
+            toast('알림 권한이 허용되지 않았어.');
             return;
           }
           return navigator.serviceWorker.ready.then(function (reg) {
@@ -3628,15 +3684,15 @@
               prefs: notifyPrefs(),
               userAgent: navigator.userAgent
             }]);
-          }).then(function () {
-            showToast('🔔 알림이 켜졌어! 이제 상대 소식을 실시간으로 받아.');
+          }).then(unwrap).then(function () {
+            toast('🔔 알림이 켜졌어! 이제 상대 소식을 실시간으로 받아.');
             checkPushSubscriptionStatus();
           });
         }).catch(function (error) {
           console.error('enablePush error:', error);
           text(el('pushStatus'), '알림 켜기 실패: ' + (error.message || '다시 시도해 줘.'));
           if (btn) { btn.disabled = false; btn.textContent = '🔔 이 기기에서 알림 켜기'; }
-          showToast('알림을 켜지 못했어: ' + (error.message || ''));
+          toast('알림을 켜지 못했어: ' + (error.message || ''));
         });
       }
 
@@ -3655,10 +3711,10 @@
             });
           }
         }).then(function () {
-          showToast('이 기기에서 알림을 껐어.');
+          toast('이 기기에서 알림을 껐어.');
           checkPushSubscriptionStatus();
         }).catch(function (error) {
-          showToast('알림 해제 중 오류: ' + (error.message || ''));
+          toast('알림 해제 중 오류: ' + (error.message || ''));
         }).finally(function () {
           if (btn) btn.disabled = false;
         });
@@ -3667,10 +3723,10 @@
       function sendTestPushAction() {
         var btn = el('testPushBtn');
         if (btn) { btn.disabled = true; btn.textContent = '알림 발송 중…'; }
-        callApi('apiSendTestPush', [state.session.token, {}]).then(function () {
-          showToast('🔔 테스트 알림을 보냈어! 잠시 후 화면 상단이나 잠금 화면을 확인해 봐.');
+        callApi('apiSendTestPush', [state.session.token, {}]).then(unwrap).then(function () {
+          toast('🔔 테스트 알림을 보냈어! 잠시 후 화면 상단이나 잠금 화면을 확인해 봐.');
         }).catch(function (error) {
-          showToast('테스트 알림 실패: ' + (error.message || ''));
+          toast('테스트 알림 실패: ' + (error.message || ''));
         }).finally(function () {
           setTimeout(function () {
             if (btn) { btn.disabled = false; btn.textContent = '테스트 알림 보내보기 🚀'; }
@@ -3679,6 +3735,7 @@
       }
 
       function renderNotifySettings(){
+        el('showHandover').checked=storageGet('ilkong_hide_handover_'+currentUserId())!=='1';
         var pref=notifyPrefs();
         if(el('notifyPost')) el('notifyPost').checked=pref.post;
         if(el('notifyComment')) el('notifyComment').checked=pref.comment;
@@ -3689,21 +3746,27 @@
       function collectNotifyPrefs(){
         var prefs={post:el('notifyPost').checked,comment:el('notifyComment').checked,quiet:el('notifyQuiet').checked};
         saveNotifyPrefs(prefs);
-        if(state.session&&'serviceWorker' in navigator&&'PushManager' in window){
+        var token=state.session&&state.session.token,seq=state.notifyJob={};
+        hide(el('retryNotify'));
+        if(!window.IlkongNotify&&state.session&&'serviceWorker' in navigator&&'PushManager' in window){
           navigator.serviceWorker.ready.then(function(reg){
             return reg.pushManager.getSubscription();
           }).then(function(sub){
-            if(sub){
+            if(sub&&state.session&&token===state.session.token&&seq===state.notifyJob){
               return callApi('apiSubscribePush',[state.session.token,{
                 endpoint: sub.endpoint,
                 keys: { p256dh: '', auth: '' },
                 prefs: prefs,
                 onlyUpdatePrefs: true
-              }],10000).then(function(){
-                toast('알림 설정을 저장했어 🌙');
+              }],10000).then(unwrap).then(function(){
+                if(seq===state.notifyJob)toast('알림 설정을 저장했어 🌙');
               });
             }
-          }).catch(function(){});
+          }).catch(function(){
+            if(seq!==state.notifyJob||!state.session||token!==state.session.token)return;
+            text(el('notifyStatus'),'이 기기에만 반영됐어. 알림 서버에 다시 저장해 줘.');
+            show(el('retryNotify'));
+          });
         }
       }
       var exportBusy=false;
@@ -3734,8 +3797,7 @@
           var link=document.createElement('a'); link.href=url; link.download=name;
           document.body.appendChild(link); link.click(); document.body.removeChild(link);
           if(revoke) setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(revokeError){} },4000);
-          markBackupComplete();
-          text(el('exportStatus'),'기록 데이터 JSON 파일을 내려받았어 💾 (기록 '+(data.counts&&data.counts.posts||0)+'개 · 댓글 '+(data.counts&&data.counts.comments||0)+'개)');
+          text(el('exportStatus'),'다운로드를 요청했어. 저장된 JSON 파일을 확인해 줘. (기록 '+(data.counts&&data.counts.posts||0)+'개 · 댓글 '+(data.counts&&data.counts.comments||0)+'개)');
         }).catch(function(error){ text(el('exportStatus'),'내보내지 못했어: '+errorMessage(error)); })
         .then(function(){ exportBusy=false; el('exportData').disabled=false; });
       }
@@ -3770,6 +3832,9 @@
         restoreDialogFocus();
       }
       function closeTopDialogFromKeyboard(){
+        if(state.discussion){closeDiscussion();return true;}
+        if(!el('newsSheet').classList.contains('hidden')){closeOverlaySheet('newsSheet');return true;}
+        if(!el('tripSheet').classList.contains('hidden')){closeTripEditor();return true;}
         if(!el('photoViewer').classList.contains('hidden')){
           if(state.viewerRecordOpen) toggleViewerRecord(); else closePhotoViewer();
           return true;
@@ -3793,7 +3858,7 @@
         return false;
       }
       function topOpenDialog(){
-        var ids=['nursery','photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
+        var ids=['discussion','newsSheet','nursery','photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<ids.length;i++){
           var node=el(ids[i]);
           if(node&&!node.classList.contains('hidden')) return node;
@@ -3968,7 +4033,8 @@
               if(!confirm('이 편지를 지울까? 내용은 다시 볼 수 없어.')) return;
               callApi('apiDeleteCapsuleV310',[state.session.token,letter.id],16000).then(unwrap).then(loadCapsules).catch(function(error){ toast(errorMessage(error)); });
             });
-            actions.appendChild(del); item.appendChild(actions);
+            actions.appendChild(del);
+            if(draftFor(post.id,comment.id,true))startCommentEdit(post.id,comment,item,true); item.appendChild(actions);
           }
           list.appendChild(item);
         });

@@ -1,9 +1,9 @@
 /*
- * 일콩 기록 서비스워커 v6.2.0 (업데이트 기준일 2026-12-21 KST)
+ * 일콩 기록 서비스워커 v6.3.0 (업데이트 기준일 2026-12-21 KST)
  * 화면(껍데기)을 기기에 저장해 인터넷이 없어도 앱이 열리게 한다.
  * 백그라운드 Web Push 알림 수신 및 탭 이동 지원.
  */
-var CACHE = 'ilkong-shell-v6.2.0';
+var CACHE = 'ilkong-shell-v6.3.0';
 var CACHE_PREFIX = 'ilkong-shell-';
 var SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -120,11 +120,31 @@ self.addEventListener('notificationclick', function (event) {
       for (var i = 0; i < clientList.length; i++) {
         var client = clientList[i];
         if (client.url && client.url.indexOf(scope) === 0 && 'focus' in client) {
-          client.focus();
-          if ('navigate' in client && client.url !== targetAbsolute) {
-            client.navigate(targetAbsolute);
+          var hash = new URL(targetAbsolute).hash;
+          if (hash && typeof MessageChannel !== 'undefined' && 'postMessage' in client) {
+            var params = new URLSearchParams(hash.slice(1));
+            var postId = hash.indexOf('#post-') === 0 ? hash.slice(6) : params.get('conversation');
+            if (postId) {
+              return client.focus().then(function () {
+                return new Promise(function (resolve) {
+                  var channel = new MessageChannel();
+                  var timer = setTimeout(function () {
+                    channel.port1.close();
+                    resolve(client.navigate(targetAbsolute));
+                  }, 1500);
+                  channel.port1.onmessage = function () {
+                    clearTimeout(timer);
+                    channel.port1.close();
+                    resolve();
+                  };
+                  client.postMessage({kind:'ilkong-conversation', postId:postId, commentId:params.get('comment') || ''}, [channel.port2]);
+                });
+              });
+            }
           }
-          return;
+          return client.focus().then(function () {
+            if ('navigate' in client && client.url !== targetAbsolute) return client.navigate(targetAbsolute);
+          });
         }
       }
       if (self.clients.openWindow) {

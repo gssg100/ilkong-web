@@ -132,6 +132,7 @@ function harness({ choices, photos = true, existingPending = true, failPhotoWrit
       return failServerLogout ? Promise.reject(new Error('network unavailable')) : Promise.resolve({ ok: true });
     },
     stopAutoRefresh() {},
+    tripBusy: false,
     resetAppStateForLogout() { state.reset = true; },
     hide() {}, show() {},
     setLoginStatus(message) { state.loginStatus = message; },

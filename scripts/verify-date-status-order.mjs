@@ -92,6 +92,7 @@ test('KST day rollover recalculates once, retains failed refresh work and avoids
       assert.equal(options.dateOnly, true);
       state.homeDateKey = day;
     },
+    document: { hidden: false }, feedInputIsActive: () => false,
     shouldPauseAutoRefresh: () => paused,
     refreshHome(options) {
       refreshes++;

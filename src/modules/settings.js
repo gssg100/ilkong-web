@@ -1,5 +1,5 @@
       function scopedDraftKeys(user){
-        var keys=['ilkong_plan_draft_'+user,'ilkong_letter_draft_'+user,'ilkong_labor_v460_'+user,'ilkong_nursery_v600_'+user,'ilkong_health_drafts_'+user,'ilkong_kick_v290_'+user];
+        var keys=['ilkong_discussion_'+user,'ilkong_trip_'+user,'ilkong_task_'+user,'ilkong_plan_draft_'+user,'ilkong_letter_draft_'+user,'ilkong_labor_v460_'+user,'ilkong_nursery_v600_'+user,'ilkong_health_drafts_'+user,'ilkong_kick_v290_'+user];
         try{
           for(var i=0;i<window.localStorage.length;i++){
             var key=window.localStorage.key(i);
@@ -17,6 +17,9 @@
           button.textContent=label+'  ›';button.onclick=function(){if(currentUserId()===user){closeSettingsInner();open();}};
           root.appendChild(button);
         }
+        showThreadDrafts(root);
+        if(hasLocalDraft('ilkong_trip_'+user))add('여행 설정 이어 쓰기',openTripSheet);
+        if(hasLocalDraft('ilkong_task_'+user))add('할 일 이어 쓰기',function(){openChecklist('tasks');});
         if(hasComposerContent())add('작성 중인 기록',openComposer);
         if(hasCheckinDraft())add('오늘 한 줄',openCheckin);
         if(planEditor.dirty||hasLocalDraft(familyDraftKey('plan')))add('출산 계획서',openBirthPlan);
@@ -107,7 +110,7 @@
         else details.push('아직 동기화 확인 전');
         if(state.lastSyncError) details.push('마지막 확인 실패: '+state.lastSyncError);
         var drafts=[];
-        if(userId&&scopedDraftKeys(userId).length) drafts.push('건강·검진·태동·진통·육아 초안');
+        if(userId&&scopedDraftKeys(userId).length) drafts.push('댓글·일정·건강·돌봄 등 기기 초안');
         if(userId&&hasLocalDraft(draftKey(userId))) drafts.push('작성 중 기록');
         if(userId&&hasLocalDraft(checkinDraftKey(userId))) drafts.push('오늘 한 줄');
         if(state.pendingRestored||state.images.length||state.saveAttempt) drafts.push('사진 포함 임시저장');
@@ -159,6 +162,7 @@
       }
 
       function logout(){
+        if(Object.values(state.engagementBusy||{}).some(Boolean)||tripBusy){toast('저장 결과를 확인하고 로그아웃해 줘.');return;}
         if(state.logoutBusy||!state.session) return Promise.resolve(false);
         if(state.checkinBusy||(state.labor&&state.labor.saving)||(state.nursery&&state.nursery.busy)){
           toast('저장이 끝난 뒤 로그아웃해 줘.');return Promise.resolve(false);
@@ -234,6 +238,7 @@
       }
 
       function resetAppStateForLogout(){
+        resetConversations();
         state.loginAttemptGeneration++;
         state.loginBusy=false;
         resetFamilyInterface();state.lastGuide=null;

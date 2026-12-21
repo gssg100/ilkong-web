@@ -56,7 +56,7 @@
       function syncCareControls(c){
         el('careFields').disabled=!!(c.busy||c.pending);
         el('careClear').disabled=el('careSave').disabled=!!c.busy;
-        text(el('careSave'),c.busy?'공유 중…':c.pending?'다시 공유':'기록 공유');
+        text(el('careSave'),c.busy?'공유 중…':c.pending?'다시 공유':c.type+' 공유');
       }
       function fillCare(c,d){
         d=d||{};
@@ -81,7 +81,13 @@
         openOverlaySheet('nursery',more?'moreSheet':'');
         el('nursery').querySelector('.sheet').scrollTop=0;
         el('careFilter').selectedIndex=0;
-        if(typeof filter==='string')el('careFilter').value=filter;
+        if(typeof filter==='string'&&filter){
+          el('careFilter').value=filter;
+          if(el('careFilter').value===filter&&!c.busy){
+            if(!c.dirty&&!c.pending){showCareFields(filter);syncCareControls(c);}
+            else if(c.type!==filter)text(el('careStatus'),filter+' 목록을 열었어. 입력창은 쓰던 '+c.type+' 초안을 유지했어. 새로 쓰려면 먼저 초안을 정리해 줘.');
+          }
+        }
         loadCare(c,false);
       }
       function closeNursery(){
@@ -205,7 +211,7 @@
           b.onclick=function(){
             if(b.dataset.care===state.nursery.type)return;
             if((el('careValue').value||el('careLength').value)&&!confirm('종류를 바꾸면 입력한 측정값은 지워져. 바꿀까?'))return;
-            showCareFields(b.dataset.care);rememberCare();
+            showCareFields(b.dataset.care);syncCareControls(state.nursery);if(state.nursery.dirty)rememberCare();
           };
         });
       }

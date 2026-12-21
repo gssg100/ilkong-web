@@ -102,11 +102,19 @@
           summary.appendChild(reactionButton('reaction-jump',label+'  ›',function(){
             revealConversation(post.id,first.comment.id);
           }));
+          if(received.length>1){
+            var more=document.createElement('details'),labelAll=document.createElement('summary');
+            labelAll.textContent='공감 '+received.length+'개 모두 보기';more.appendChild(labelAll);
+            received.forEach(function(pair){
+              more.appendChild(reactionButton('reaction-jump',pair.person.emoji+' '+pair.comment.content.slice(0,55)+' ›',function(){revealConversation(post.id,pair.comment.id);}));
+            });
+            summary.appendChild(more);
+          }
         }
         summary.hidden=!!state.openComments[post.id]||!received.length;
       }
       function revealConversation(postId,id){
-        var card=el('feed').querySelector('.post[data-post-id="'+cssEscape(postId)+'"]');
+        var card=(state.discussion?el('discussionBody'):el('feed')).querySelector('.post[data-post-id="'+cssEscape(postId)+'"]');
         if(!card) return false;
         var toggle=card.querySelector('.comment-toggle');
         if(toggle.getAttribute('aria-expanded')!=='true') toggle.click();
@@ -117,28 +125,12 @@
         return true;
       }
       function followReactionLink(){
-        if(!state.session||!state.home||state.homeFromSnapshot||state.followingReaction||!location.hash.startsWith('#conversation=')) return;
-        var args=new URLSearchParams(location.hash.slice(1)),postId=args.get('conversation'),id=args.get('comment');
-        if(![postId,id].every(function(v){return v&&!Object.prototype.hasOwnProperty.call(Object.prototype,v)&&/^[A-Za-z0-9._:-]{1,128}$/.test(v);})) return;
-        if(overlayOpen()||feedInputIsActive()) return;
-        var token=state.session.token,hash=location.hash;
-        state.followingReaction=hash;
-        if(state.activeTab!=='home') activateTab('home');
-        function done(){
-          if(state.followingReaction!==hash) return;
-          state.followingReaction='';
-          if(location.hash===hash){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){location.hash='';}}
-        }
-        function locate(){
-          if(!state.session||state.session.token!==token||state.activeTab!=='home'||overlayOpen()||feedInputIsActive()||location.hash!==hash){done();return;}
-          if(revealConversation(postId,id)){done();return;}
-          var offset=state.nextOffset;
-          if(!state.hasMore||state.loadingMore||state.loadingAll){done();toast('알림의 기록을 찾지 못했어.');return;}
-          loadMorePosts(true).then(function(){
-            if(state.nextOffset>offset) requestAnimationFrame(locate);else done();
-          });
-        }
-        requestAnimationFrame(locate);
+        if(!state.session||!state.home||state.homeFromSnapshot||overlayOpen()||feedInputIsActive())return;
+        var h=location.hash,args=new URLSearchParams(h.slice(1));
+        var postId=h.startsWith('#post-')?h.slice(6):args.get('conversation'),id=args.get('comment')||'';
+        if(!postId||![postId,id||'none'].every(function(v){return !Object.prototype.hasOwnProperty.call(Object.prototype,v)&&/^[A-Za-z0-9._:-]{1,128}$/.test(v);}))return;
+        try{history.replaceState(null,'',location.pathname+location.search);}catch(e){location.hash='';}
+        openDiscussion(postId,id);
       }
       function toggleReactionAction(postId,emoji,commentId){
         if(!state.session||state.engagementBusy[postId]) return;
@@ -150,7 +142,7 @@
         var desired=current===emoji?'':emoji;
         var args=[token,postId,desired,uuid()];
         if(commentId) args.push(commentId);
-        var card=el('feed').querySelector('.post[data-post-id="'+cssEscape(postId)+'"]');
+        var card=(state.discussion?el('discussionBody'):el('feed')).querySelector('.post[data-post-id="'+cssEscape(postId)+'"]');
         if(card&&card.querySelector('.comment-edit-input')){toast('댓글 수정을 마치고 공감해 줘.');return;}
         setEngagementBusy(postId,true);
         callApi(commentId?'apiSetCommentReactionV620':'apiSetReactionV280',args,18000)
