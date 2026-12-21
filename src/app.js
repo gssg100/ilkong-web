@@ -4,18 +4,21 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.6.0';
+      var VERSION = '6.6.1';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-22',
         timezone: 'Asia/Seoul',
         notes: [
+          '좁은 화면에서도 긴 인용문과 답글 메뉴가 말풍선 안에 들어오게 조정'
+        ],
+        history: [
+          {version:'6.6.0',date:'2026-12-22',notes:[
           '안 본 댓글만 모아 보고 원문과 사진을 보며 답하기',
           '나중에 답하기와 댓글 보관, 댓글에서 할 일 초안 만들기',
           '오늘 한 줄에 원하는 반응 표시, 질문에서 둘의 사진과 한 줄 모아 보기',
           '공감 알림 따로 설정하고 웹 알림 내용 숨기기'
-        ],
-        history: [
+          ]},
           {version:'6.3.1',date:'2026-12-21',notes:[
           '홈 사진에서도 대화로 이동하고 뒤로 가기로 보던 화면에 복귀',
           '웹앱 복귀와 재연결 때 새 답글 확인, 대화창 새로고침 추가',
