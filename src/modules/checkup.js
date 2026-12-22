@@ -89,7 +89,7 @@
       function resetNoteContext(){
         var token=state.session&&state.session.token||'';
         if(noteState.owner===token) return;
-        noteState.requestedDate='';noteState.owner=token; noteState.seq++; noteState.notes=[]; noteState.busy=false; noteState.loading=false; noteState.loaded=false; noteState.error='';
+        noteState.carryDate='';noteState.questionsOpen=false;noteState.requestedDate='';noteState.owner=token; noteState.seq++; noteState.notes=[]; noteState.busy=false; noteState.loading=false; noteState.loaded=false; noteState.error='';
         fillNoteForm(null,''); renderNoteList(null);
         text(el('noteScheduleStatus'),''); el('noteScheduleDate').value='';
         el('noteHistory').open=false;

@@ -4,18 +4,24 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.7.0';
+      var VERSION = '6.7.1';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-22',
         timezone: 'Asia/Seoul',
         notes: [
+          '같은 할 일을 둘이 고쳐도 담당과 완료 상태를 지키고 겹친 항목만 비교',
+          '돌봄 초안을 종류별로 이어 쓰고 날짜 미정과 전체 할 일을 바로 전환',
+          '검진 질문을 고르는 동안 날짜 유지, 변경 소식을 새로 확인하고 보던 곳으로 복귀',
+          '우리의 한 달에 쓰던 한마디와 사진 선택을 이 기기에 보관하고 복구'
+        ],
+        history: [
+          {version:'6.7.0',date:'2026-12-22',notes:[
           '돌봄 교대에서 최근 기록과 전달 메모를 확인하고 함께 할 일 맡기',
           '상대의 한 줄과 돌봄 묶음, 날짜 미정 일정, 기록 탭 글쓰기와 검색 복원',
           '준비물·상담 초안과 종류별 육아 메모 보관, 전송 대기 표시',
           '알림과 바로가기 맞춤 설정, 검진 질문 정리, 사진으로 남기는 우리의 한 달'
-        ],
-        history: [
+        ]},
           {version:'6.6.2',date:'2026-12-22',notes:[
           '새 댓글을 순서대로 읽고 나중에 답할 댓글에서 바로 답글 쓰기',
           '사진을 넘겨 보고, 바뀐 인용문과 기록을 쓰던 문장 그대로 새로고침',
@@ -3489,7 +3495,8 @@
         if(state.offlineQueued){
           hide(el('recoveryBanner'));
           var online=navigator.onLine!==false;
-          text(el('offlineText'),state.saving?'보내는 중…':online?'아직 공유 전 · 전송을 기다리고 있어.':'연결 끊김 · 이 기기에 보관 중');
+          text(el('offlineText'),state.saving||state.offlineFlushBusy?'보내는 중…':online?'아직 공유 전 · 자동 재전송 대기':'아직 공유 전 · 연결되면 자동 전송');
+          el('offlineOpen').disabled=state.saving||state.offlineFlushBusy;
           el('offlineRetry').disabled=!online||state.saving||state.offlineFlushBusy;
         }
         renderHomeRecord();
@@ -3756,7 +3763,12 @@
         // v3.6.0: 더보기에서 연 화면은 닫으면 더보기로 돌아간다(홈으로 튕기지 않음).
         if(back&&el(back)){
           show(el(back));
+          if(back==='monthSheet'&&state.monthJob){el('monthClose').focus({preventScroll:true});return;}
           if(back==='shiftSheet'){openShift(state.sheetReturn.shiftSheet);return;}
+          if(back==='newsSheet'&&state.changeReturn){
+            var previous=state.changeReturn;state.changeReturn=null;
+            if(previous.isConnected){previous.focus({preventScroll:true});return;}
+          }
           // 되돌아간 패널 내부로 초점을 옮기고, 닫을 때는 원래 '더보기' 탭으로 복귀한다.
           if(back==='moreSheet') state.dialogReturnFocus=document.querySelector('.tab[data-tab="more"]');
           focusFirstInDialog(el(back));

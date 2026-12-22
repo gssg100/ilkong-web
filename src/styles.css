@@ -600,3 +600,16 @@
     #offlineBanner{flex-wrap:wrap;gap:6px}
     #offlineText{flex:1 1 145px}
     #partnerLine{white-space:pre-line;overflow-wrap:anywhere;text-align:left}
+    #careTypes [data-draft=yes]::after{content:' •';font-weight:800}
+    #partnerLine{display:block;line-height:1.55}
+    #shiftBody .duo-tools span{flex:1 1 165px}
+    #shiftBody .duo-tools button{padding-inline:14px}
+    #prepTaskEditor [role=status],#prepItemEditor [role=status],#prepCareForm [role=status]{white-space:pre-line;overflow-wrap:anywhere}
+    .settings-box[data-page="notify"]>label{min-height:44px}
+    #offlineBanner button:disabled{opacity:.65}
+    #noteActions .duo-tools input[type=date]{flex:1 1 130px}
+    #noteActions .duo-tools input[type=date]+button{flex:1 1 140px}
+    #monthBody .moment-grid:empty,#monthBody .duo-card>.duo-tools:empty{display:none}
+    #monthBody button:disabled,#prepTaskEditor button:disabled{opacity:.55}
+    #prepTaskEditor .task-resolution{grid-column:1/-1;min-height:44px;width:100%;word-break:keep-all}
+    #monthBody p,#prepTaskEditor [role=status]{word-break:keep-all;overflow-wrap:anywhere}

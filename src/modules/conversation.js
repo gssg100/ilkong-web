@@ -126,7 +126,7 @@
             }
             state.readVersion={};
             (state.news||[]).forEach(function(n){if(n.type==='comment'&&ids.includes(n.commentId))n.unread=false;});
-            paintNewsSummary();
+            paintNewsSummary();updateCareUnread();
           }).catch(function(){}).then(function(){
             setTimeout(function(){if(state.session&&state.session.token===owner)delete state.commentReadMarking[postId];},cooldown);
           });
@@ -138,7 +138,7 @@
         paintShortcuts(unread);
         var line=list.find(function(n){return n.type==='post'&&n.title==='오늘 한 줄';}),target=el('partnerLine');
         if(target){
-          target.classList.toggle('hidden',!line);text(target,line?line.authorName+'의 한 줄 · '+line.preview.slice(0,55)+' ›':'');
+          target.classList.toggle('hidden',!line);text(target,line?(line.authorName||'상대')+'의 한 줄'+(line.createdAt?' · '+shortDateTime(line.createdAt):'')+'\n'+String(line.preview||'').slice(0,55)+' ›':'');
           target.onclick=line?function(){openDiscussion(line.postId,'',{write:true});}:null;
         }
         var hand=list.find(function(n){return n.type==='handover'&&!n.mine&&!n.confirmed;});
@@ -166,7 +166,7 @@
             changed=changed||JSON.stringify(data.pins)!==JSON.stringify(state.pins);
             state.pins=data.pins;
           }
-          state.news=data.events;paintNewsSummary();
+          state.news=data.events;paintNewsSummary();updateCareUnread();
           text(el('newsState'),(state.news.length||(state.pins||[]).length)?'최신순 · 새 댓글은 말풍선을 보면 읽음으로 바뀌어.':'아직 받은 소식이 없어.');
           if(changed&&!el('newsSheet').classList.contains('hidden'))renderNews();
         }).catch(function(){
@@ -341,8 +341,8 @@
         el('openNews').onclick=function(){openNews();};
         el('homeHandover').onclick=function(){openNews('handover');};
         el('closeNews').onclick=function(){closeOverlaySheet('newsSheet');};
-        el('refreshNews').onclick=function(){refreshNews(true);};
-        el('newsFilter').onchange=function(){this.closest('.sheet').scrollTop=0;state.newsFilter=this.value;state.newsLimit=20;renderNews();};
+        el('refreshNews').onclick=function(){refreshNews(true);loadSharedChanges();};
+        el('newsFilter').onchange=function(){this.closest('.sheet').scrollTop=0;state.newsFilter=this.value;state.newsLimit=20;renderNews();loadSharedChanges();};
         el('closeDiscussion').onclick=closeDiscussion;
         el('viewerReply').onclick=function(){if(state.viewerPost)openDiscussion(state.viewerPost.id,'',{back:'photoViewer',write:true});};
         el('showHandover').onchange=function(){storageSet('ilkong_hide_handover_'+currentUserId(),this.checked?'0':'1');paintNewsSummary();};

@@ -112,6 +112,8 @@
         var queued=!!state.offlineQueued, draft=!!(state.session&&hasComposerContent()), checkin=hasCheckinDraft();
         var busy=!!(state.saving||state.offlineFlushBusy);
         text(button,state.saving?'저장 중…':draft?'이어서 쓰기':'기록 남기기');
+        var libraryWrite=el('libraryCompose');
+        if(libraryWrite){libraryWrite.disabled=busy;text(libraryWrite,queued?'전송 대기 글 확인':draft?'기록 이어 쓰기':'＋ 기록 쓰기');}
         var line=el('quickLine');
         text(line,checkin?'한 줄 계속':'한 줄');
         line.disabled=!!state.checkinBusy;
