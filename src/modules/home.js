@@ -35,10 +35,11 @@
         }
         var groups=[
           {title:'오늘 '+todayEntries.length+'개',today:true,entries:todayEntries.slice(0,3),extra:todayEntries.slice(3)},
-          {title:'다음 일정',entries:upcoming.slice(0,2)},
+          {title:'다음 일정',entries:upcoming.slice(0,2),extra:upcoming.slice(2)},
           {title:'날짜가 지난 할 일 '+overdue.length+'개',entries:overdue.slice(-2).reverse(),extra:overdue.slice(0,-2).reverse(),past:true}
         ];
-        var signature=JSON.stringify(groups);
+        var undated=(plan&&plan.data.tasks||[]).filter(function(t){return !t.done&&!t.dueDate;}).length;
+        var signature=JSON.stringify([groups,undated]);
         if(root.dataset.agenda!==signature){
           root.dataset.agenda=signature;
           root.textContent='';
@@ -61,12 +62,13 @@
             group.entries.forEach(function(entry){appendRow(entry,section);});
             if(group.extra&&group.extra.length){
               var more=document.createElement('details'),label=document.createElement('summary');
-              label.className='home-text-button';label.textContent=(group.past?'지난 할 일 ':'오늘 일정 ')+group.extra.length+'개 더 보기';
+              label.className='home-text-button';label.textContent=(group.past?'지난 할 일 ':group.today?'오늘 일정 ':'다음 일정 ')+group.extra.length+'개 더 보기';
               more.appendChild(label);group.extra.forEach(function(entry){appendRow(entry,more);});section.appendChild(more);
             }
             root.appendChild(section);
           });
         }
+        if(undated&&!root.querySelector('.undated-link'))root.appendChild(reactionButton('home-text-button undated-link','날짜 미정 '+undated+'개 ›',function(){openChecklist('tasks','','undated');}));
         var status=error?(loaded?'마지막으로 확인한 일정이야. 최신 일정을 확인하지 못했어.':'일정·할 일을 불러오지 못했어.')
           :!loaded?'일정·할 일을 확인하는 중…':!entries.length?'날짜가 잡힌 할 일이나 일정이 없어.'
           :todayEntries.length===0?'오늘로 잡힌 일정은 없어.':'';

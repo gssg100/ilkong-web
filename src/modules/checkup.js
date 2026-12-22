@@ -125,6 +125,7 @@
         var status=message||(noteState.orphan?'다른 기기에서 원본을 지웠어. 새 노트로 복사하거나 초안을 정리해 줘.':'')||noteState.error||(noteState.busy?'저장하는 중…':noteState.loading?'기존 노트를 확인하는 중…':noteFormDirty()?'아직 저장하지 않은 내용이 있어.':noteState.editingId?'저장된 노트를 이어 쓰는 중이야.':'질문을 먼저 저장하고 검진 후 결과를 덧붙여봐.');
         text(el('noteStatus'),status);
         if(typeof renderNoteProgress==='function')renderNoteProgress();
+        if(typeof renderNoteActions==='function')renderNoteActions(locked);
         var label=noteState.busy?'저장 중…':noteState.editingId?'수정 저장':'노트 저장';
         text(el('saveCheckupNote'),label);text(el('saveCheckupNoteBottom'),(el('noteDate').value?el('noteDate').value+' · ':'')+label);
         if(noteState.conflict){el('saveCheckupNote').disabled=true;el('saveCheckupNoteBottom').disabled=true;}

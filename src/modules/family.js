@@ -60,8 +60,8 @@
           var care=state.nursery;
           if(care&&care.busy)return;
           if(care&&care.dirty)return askDraftExit(id,'육아 기록',rememberCare,function(){
-            if(!removeDeviceDraft(nurseryKey()))return false;
-            fillCare(care,null);renderFamilyActions(state.home&&state.home.app.pregnancy);return true;
+            if(!clearCareType(care))return false;
+            renderFamilyActions(state.home&&state.home.app.pregnancy);return true;
           });
         }
         if(id==='healthSheet'){

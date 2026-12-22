@@ -16,6 +16,7 @@
       function openMemories(){
         if(!state.session) return;
         hide(el('moreSheet'));
+        if(typeof startPhotoSearch==='function')startPhotoSearch();
         if(state.activeTab==='records') selectLibraryView('photos');
         else { state.recordView='photos'; activateTab('records'); syncLibraryView(); }
         scrollFeedTop();

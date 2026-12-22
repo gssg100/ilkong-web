@@ -32,20 +32,8 @@
         text(el('careLastStatus'),'최근 돌봄을 확인하는 중…');
         // The library sorts by date and posting time. Compare the actual event
         // clock in the post body, including earlier entries added out of order.
-        function fetchType(type,offset,best,revisionSeen){
-          return pagedRequest('search_posts',{filters:{query:'[육아] '+type},offset:offset,limit:40}).then(function(page){
-            if(state.careHome!==model||!page||!Array.isArray(page.posts)||(revisionSeen&&revisionSeen!==page.revision))throw new Error();
-            var match=latestCareEntry(best?[best].concat(page.posts):page.posts,type);
-            var last=page.posts[page.posts.length-1];
-            if(page.hasMore&&(!match||!last||last.recordDate>=match.recordDate)){
-              if(!(page.nextOffset>offset)||offset>=160)throw new Error();
-              return fetchType(type,page.nextOffset,match,page.revision);
-            }
-            return match;
-          });
-        }
         return Promise.all(types.map(function(type){
-          return fetchType(type,0).catch(function(){return false;});
+          return fetchCareType(type,function(){return state.careHome===model;},0).catch(function(){return false;});
         })).then(function(results){
           if(state.careHome!==model||!state.session||state.session.token!==token)return;
           model.busy=false;model.at=Date.now();
@@ -109,3 +97,16 @@
           state.lastGuide.parentElement.open=true;state.lastGuide.focus();state.lastGuide.scrollIntoView({block:'start'});
         };
       }
+
+        function fetchCareType(type,active,offset,best,revisionSeen){
+          return pagedRequest('search_posts',{filters:{query:'[육아] '+type},offset:offset,limit:40}).then(function(page){
+            if(!active()||!page||!Array.isArray(page.posts)||(revisionSeen&&revisionSeen!==page.revision))throw new Error();
+            var match=latestCareEntry(best?[best].concat(page.posts):page.posts,type);
+            var last=page.posts[page.posts.length-1];
+            if(page.hasMore&&(!match||!last||last.recordDate>=match.recordDate)){
+              if(!(page.nextOffset>offset)||offset>=160)throw new Error();
+              return fetchCareType(type,active,page.nextOffset,match,page.revision);
+            }
+            return match;
+          });
+        }

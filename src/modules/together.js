@@ -149,7 +149,8 @@
         if(d){
           closeDiscussion();
           if(state.discussion)return;
-          if(d.back==='pairSheet')closeOverlaySheet('pairSheet');
+          if(d.back==='monthSheet'){if(!monthCanLeave())return;state.monthJob=null;hide(el(d.back));}
+          if(['pairSheet','nursery','shiftSheet'].includes(d.back)){hide(el(d.back));delete state.sheetReturn[d.back];}
           if(!el('newsSheet').classList.contains('hidden'))closeOverlaySheet('newsSheet');
           if(d.back==='photoViewer')closePhotoViewer();
         }
@@ -168,6 +169,7 @@
               if(title){title.focus();title.scrollIntoView({block:'center'});}
               toast('이 댓글로 쓰고 있던 할 일을 열었어.');return;
             }
+            filterTasks('all',false);
             var row=Array.from(el('prepTasks').children).find(function(n){return n.dataset.taskId===String(existing.id);});
             if(row){row.focus({preventScroll:true});row.scrollIntoView({block:'center'});}
             toast(existing.done?'이 댓글로 만든 할 일은 이미 완료했어.':'이 댓글로 만든 할 일이 있어. 필요하면 내용을 수정해 줘.');return;
@@ -235,6 +237,7 @@
           var q='우리의 한 장면 · '+theme+' ('+week+')';
           choice.appendChild(reactionButton('secondary',theme+' ›',function(){openPair(q);}));
         });
+        choice.appendChild(reactionButton('home-text-button','우리의 한 달 · 사진과 한마디 ›',function(){openMonth();}));
         box.appendChild(choice);
       }
       function openPair(q,back){
