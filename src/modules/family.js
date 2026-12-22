@@ -58,7 +58,6 @@
         if(!state.session||state.logoutBusy)return;
         if(id==='nursery'){
           var care=state.nursery;
-          if(care&&care.busy)return;
           if(care&&care.dirty)return askDraftExit(id,'육아 기록',rememberCare,function(){
             if(!clearCareType(care))return false;
             renderFamilyActions(state.home&&state.home.app.pregnancy);return true;

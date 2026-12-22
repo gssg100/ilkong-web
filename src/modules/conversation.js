@@ -28,14 +28,18 @@
         if(d.parent)state.replyTargets[id]={id:d.parent,name:d.name,quote:d.quote};
         state.commentDrafts[id]=d.value;
       }
+      // 결과를 모르는 채 남은 댓글. 보낸 내용과 요청 번호를 함께 기억해야 고쳐 보내도 한 건이 된다.
+      function unsureComment(row){
+        return {operation:row.operation,sent:row.sent===undefined?row.value:row.sent,earlier:row.earlier||[]};
+      }
       function threadRoot(){return state.discussion?el('discussionBody'):el('feed');}
       function replyStatus(input){
         var id=input.dataset.postId,info=state.replyTargets[id],row=draftFor(id,info&&info.id);
         var box=input.closest('.comments-panel').querySelector('.reply-status');
         if(!box)return;
-        text(box,row?(state.threadStore.failed?'기기 저장 실패 · 화면을 닫기 전에 복사해 줘.':row.operation?'전송 확인 전 · 같은 내용으로 재시도해 줘.':navigator.onLine===false?'오프라인 · 이 기기에 보관 중 · 연결 후 등록해 줘.':'이 기기에만 보관 중'):'');
+        text(box,row?(state.threadStore.failed?'기기 저장 실패 · 화면을 닫기 전에 복사해 줘.':row.operation?(unsureComment(row).sent===row.value?'전송 확인 전 · 다시 누르면 한 건으로 저장돼.':'앞서 보낸 댓글을 고치는 중 · 등록하면 한 건으로 저장돼.'):navigator.onLine===false?'오프라인 · 이 기기에 보관 중 · 연결 후 등록해 줘.':'이 기기에만 보관 중'):'');
         // WebKit can cancel a tap if blur replaces the text node under the pointer.
-        var send=input.closest('.comment-form').querySelector('.comment-send'),label=row&&row.operation?'재시도':'등록';
+        var send=input.closest('.comment-form').querySelector('.comment-send'),label=row&&row.operation&&unsureComment(row).sent===row.value?'재시도':'등록';
         if(send.textContent!==label)send.textContent=label;
       }
       function selectReply(postId,comment,input){
@@ -64,7 +68,7 @@
               if(edit)edit.closest('.comment-bubble').querySelector('.cancel-comment-edit').click();
             }
             if(!row.edit&&((state.replyTargets[row.postId]||{}).id||'')===row.parent){
-              delete state.replyTargets[row.postId];delete state.commentDrafts[row.postId];
+              delete state.commentOperations[row.postId+'\n'+row.parent];delete state.replyTargets[row.postId];delete state.commentDrafts[row.postId];
               var field=el('feed').querySelector('.post[data-post-id="'+cssEscape(row.postId)+'"] .comment-form textarea');
               if(field){field.value='';renderReplyTarget(row.postId,field.closest('.comments-panel').querySelector('.reply-target'),field);}
             }
@@ -348,6 +352,7 @@
         el('showHandover').onchange=function(){storageSet('ilkong_hide_handover_'+currentUserId(),this.checked?'0':'1');paintNewsSummary();};
         if(navigator.serviceWorker&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener('message',function(event){
           var data=event.data;
+          if(data&&data.kind==='ilkong-shell'&&window.__ilkongScreenUpdated)return window.__ilkongScreenUpdated(data.version);
           if(!data||data.kind!=='ilkong-conversation'||!event.ports[0])return;
           event.ports[0].postMessage('ok');
           window.ilkongOpen(data.postId,data.commentId);

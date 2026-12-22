@@ -15,8 +15,8 @@ function fixture(kind='records'){
   const state={session:{token:'session-a',user:{id:'JISU'}},activeTab:kind,revision:'r1',homeApplyGeneration:0,recordSegment:'ALL'};
   const requests=[],renders=[];
   let question='우리 가족의 꿈?';
-  const c=run(['libraryFilters','pagedSignature','pagedCache','pagedResponseIsCurrent','fetchPagedFeed'],{
-    state,weeklyQuestion:()=>question,questionKey:q=>q,pagedRequest(op,args){const d=deferred();requests.push({op,args,...d});return d.promise;},
+  const c=run(['libraryFilters','pagedSignature','pagedCache','pagedResponseIsCurrent','fetchPagedFeed','revisionNumber','noteOwnRevision','recordKey','showRecordsFresh','reloadRecords','syncRecords'],{
+    Set,Number,Math,Object,String,captureFeedView:()=>({}),restoreFeedView(){},scrollFeedTop(){},renderLoadMore(){},el:()=>({classList:{toggle(){}}}),state,weeklyQuestion:()=>question,questionKey:q=>q,pagedRequest(op,args){const d=deferred();requests.push({op,args,...d});return d.promise;},
     errorMessage:e=>e.message,renderPosts:()=>renders.push(true),
   });return {c,state,requests,renders,setQuestion:value=>{question=value;}};
 }
@@ -70,10 +70,35 @@ test('late responses after logout or account switch cannot repopulate the privat
   }
   assert.match(html,/state\.pagedFeeds=\{\};\s*state\.questionAnswerBusy=false/);
 });
-test('a changed server revision during pagination restarts instead of mixing snapshots',async()=>{
-  const f=fixture();let pending=f.c.fetchPagedFeed('records',false);f.requests[0].resolve({posts:[{id:'a'}],total:2,nextOffset:1,hasMore:true,revision:'r1'});await pending;
-  pending=f.c.fetchPagedFeed('records',true);f.requests[1].resolve({posts:[{id:'b'}],total:3,nextOffset:2,hasMore:true,revision:'r2'});await pending;
-  assert.equal(f.state.pagedFeeds.records,undefined);assert.equal(f.renders.length,2);
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const page=(from,to,revision,hasMore=true,total=100)=>({posts:Array.from({length:to-from},(_,i)=>({id:'p'+(from+i)})),total,nextOffset:to,hasMore,revision});
+test('a changed revision during pagination rereads the visible range without duplicates or gaps',async()=>{
+  const f=fixture();let pending=f.c.fetchPagedFeed('records',false);f.requests[0].resolve(page(0,20,'r1'));await pending;
+  pending=f.c.fetchPagedFeed('records',true);
+  // One new post on top shifted everything down, so the next page starts with a repeated row.
+  f.requests[1].resolve(page(19,39,'r2'));await tick();
+  assert.equal(f.requests[2].args.offset,0);assert.equal(f.requests[2].args.limit,40);
+  f.requests[2].resolve({...page(0,39,'r2'),posts:[{id:'new'},...page(0,39,'r2').posts]});await pending;
+  const cache=f.state.pagedFeeds.records,ids=Array.from(cache.posts,p=>p.id);
+  assert.equal(ids.length,40);assert.equal(new Set(ids).size,40);assert.equal(ids[0],'new');assert.equal(ids[39],'p38');assert.equal(cache.revision,'r2');assert.equal(cache.loading,false);
+});
+test('a partner change keeps the loaded records and only offers the new content',async()=>{
+  const f=fixture();f.state.activeTab='records';f.state.revision='supabase-live-1-rd1';
+  let pending=f.c.fetchPagedFeed('records',false);f.requests[0].resolve(page(0,20,'supabase-live-1-rd1'));await pending;
+  const cache=f.state.pagedFeeds.records;f.state.revision='supabase-live-2-rd1';f.state.homeApplyGeneration=5;
+  assert.equal(cache.signature,f.c.pagedSignature('records'));
+  // Only a read receipt changed: the first page is identical, so nothing is announced.
+  f.c.syncRecords();f.requests[1].resolve(page(0,20,'supabase-live-2-rd1'));await tick();
+  assert.equal(!!cache.fresh,false);assert.equal(cache.posts.length,20);
+  f.state.revision='supabase-live-3-rd1';f.c.syncRecords();
+  f.requests[2].resolve({...page(0,19,'supabase-live-3-rd1'),posts:[{id:'new'},...page(0,19,'x').posts],total:101});await tick();
+  assert.equal(cache.fresh,true);assert.equal(cache.posts[0].id,'p0');
+});
+test('my own comment does not mark the list as changed, but a skipped revision does',()=>{
+  const f=fixture();f.state.revision='supabase-live-7-rd1';
+  f.state.pagedFeeds={records:{revision:'supabase-live-7-rd1',posts:[]}};
+  f.c.noteOwnRevision('supabase-live-8-rd1');assert.equal(f.state.pagedFeeds.records.revision,'supabase-live-8-rd1');
+  f.c.noteOwnRevision('supabase-live-10-rd1');assert.equal(f.state.pagedFeeds.records.revision,'supabase-live-8-rd1');assert.equal(f.state.revision,'supabase-live-10-rd1');
 });
 test('failures retain previous pages and expose retry state without claiming zero matches',async()=>{
   const f=fixture();let pending=f.c.fetchPagedFeed('records',false);f.requests[0].resolve({posts:[{id:'a'}],total:2,nextOffset:1,hasMore:true,revision:'r1'});await pending;

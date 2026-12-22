@@ -169,11 +169,10 @@
               var row=duoNode('div','','duo-tools');
               row.appendChild(duoNode('span',t.title+' · '+(t.dueDate||'날짜 미정')+' · '+t.owner));
               if(t.owner==='함께')row.appendChild(duoButton('내가 할게',function(){
-                if(!active()||preparationState.saving)return;
-                var next=plan.data.tasks.map(function(x){return x.id===t.id?Object.assign({},x,{owner:myTaskRole()}):x;});
+                if(!active()||preparationState.saving||preparationState.taskChanging)return;
                 row.querySelector('button').disabled=true;
-                savePreparationPlanPatch({tasks:next},plan.version,false,{message:'내가 맡은 일에 추가했어.',reload:true}).then(function(ok){
-                  if(active()){if(!ok)toast('담당을 바꾸지 못했어. 최신 계획을 확인해 줘.');openShift(back);}
+                changeTask(t,{owner:myTaskRole()},'내가 맡은 일에 추가했어.').then(function(result){
+                  if(active()){if(!result.ok)toast(result.reason||'담당을 바꾸지 못했어. 최신 계획을 확인해 줘.',null,null,6000);openShift(back);}
                 });
               }));
               tasks.appendChild(row);

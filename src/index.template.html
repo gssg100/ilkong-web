@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v6.7.1 — 일콩이와 함께하는 주간 질문 -->
+<!-- 일콩 기록 v6.7.2 — 일콩이와 함께하는 주간 질문 -->
 <html lang="ko">
 <head>
   <base target="_top">
   <meta charset="UTF-8">
   <title>일콩 기록</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="ilkong-release-version" content="6.7.1">
-  <meta name="ilkong-release-date" content="2026-12-22">
+  <meta name="ilkong-release-version" content="6.7.2">
+  <meta name="ilkong-release-date" content="2026-12-23">
   <meta name="theme-color" content="#f5efe6">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,10 +32,10 @@
       <div class="logo">🌱</div>
       <h1>우리 둘과 일콩의 기록</h1>
       <p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-      <div id="loginVersion" class="login-version">일콩 기록 v6.7.1 · 2026.12.22 업데이트 (KST)</div>
+      <div id="loginVersion" class="login-version">일콩 기록 v6.7.2 · 2026.12.23 업데이트 (KST)</div>
       <div class="users">
-        <button type="button" class="user-btn" data-user="JISU">지수</button>
-        <button type="button" class="user-btn" data-user="HAKONG">하콩</button>
+        <button type="button" class="user-btn" data-user="JISU" aria-pressed="false">지수</button>
+        <button type="button" class="user-btn" data-user="HAKONG" aria-pressed="false">하콩</button>
       </div>
       <input id="pin" class="pin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN" autocomplete="current-password" aria-label="숫자 4~12자리 로그인 PIN">
       <button id="loginButton" class="primary login-go" type="button">들어가기</button>
@@ -43,7 +43,7 @@
       <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
         <details class="release-details" id="releaseHistory">
           <summary>버전별 업데이트 내역 보기</summary>
-          <div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.7.1 · 2026.12.22</div>
+          <div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.7.2 · 2026.12.23</div>
         <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
           <div id="loginReleaseHistory" class="release-history" aria-label="버전별 변경내역"></div>
         </details>
@@ -56,7 +56,7 @@
   <section id="appPage" class="page hidden">
     <div class="wrap">
       <header class="topbar">
-            <div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.7.1 · 2026.12.22 업데이트 (KST)</span></div></div>
+            <div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.7.2 · 2026.12.23 업데이트 (KST)</span></div></div>
         <button id="settingsButton" title="계정 및 설정 열기" aria-haspopup="dialog" class="user-chip" type="button">지수</button>
       </header>
       <div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div></div></div>
@@ -117,6 +117,7 @@
       </div>
       <div id="feedStatus" class="status-card" role="status" aria-live="polite">최신 기록을 불러오는 중이야…</div>
       <p id="feedOrder" class="feed-order" style="margin:12px 19px 8px;color:var(--muted);font-size:13px">기록일 최신순</p>
+      <button id="recordsFresh" class="records-fresh hidden" type="button">새 내용이 있어 · 위로 ↑</button>
       <div id="feed" class="feed"></div>
       <div id="feedMore" class="feed-more hidden"><button id="loadMore" type="button">이전 기록 더 보기</button></div>
     </div>
@@ -137,7 +138,7 @@
         <div id="editNote" class="edit-note hidden">글 내용만 수정해. 기존 사진은 그대로 안전하게 유지돼.</div>
         <div id="answerField" class="field hidden"><p class="family-status" id="answerPrompt"></p><button id="pickSavedMoment" type="button" class="secondary hidden">기록에서 사진 고르기</button><div id="answerContext" class="hidden"></div><label for="answerBody">내 답변</label><textarea id="answerBody" maxlength="4800" placeholder="일콩이에게 남길 답을 적어 줘." aria-describedby="answerPrompt"></textarea><button type="button" class="secondary family-option" id="detachQuestion">질문 빼고 일반 기록으로 쓰기</button></div>
         <div class="field" id="normalBodyField"><label for="postBody">오늘의 기록</label><textarea id="postBody" maxlength="5000" placeholder="짧게 한 줄만 써도 좋아."></textarea></div>
-        <div id="photoField" class="field"><span id="photoLabel" class="upload-note">사진 · 최대 8장</span><div class="photo-actions" role="group" aria-labelledby="photoLabel"><button id="pickPhotos" class="secondary" type="button">앨범에서 고르기</button><button id="takePhoto" class="secondary" type="button">바로 찍기</button></div>
+        <div id="photoField" class="field"><span id="photoLabel" class="upload-note">사진 · 최대 8장 · 긴 변 1,600px 이하로 줄여서 보관해</span><div class="photo-actions" role="group" aria-labelledby="photoLabel"><button id="pickPhotos" class="secondary" type="button">앨범에서 고르기</button><button id="takePhoto" class="secondary" type="button">바로 찍기</button></div>
           <input id="photoInput" type="file" accept="image/*,.heic,.heif,image/heic,image/heif" multiple class="hidden" data-source="album">
           <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" data-source="camera">
           <div id="existingPreviews" class="previews"></div><div id="previews" class="previews"></div><div id="photoQueueStatus" class="photo-queue-status hidden" role="status" aria-live="polite"></div><div class="upload-note">HEIC·HEIF도 바로 고를 수 있어. 이 기기에서 JPG로 압축해 임시 보관해.</div>
@@ -168,6 +169,7 @@
     <h2 id="composerExitTitle">작성을 그만할까?</h2>
     <p id="composerExitNote"></p>
     <p id="composerExitError" class="hidden" role="alert"></p>
+    <button id="composerQueue" type="button" class="save hidden">고친 내용으로 전송 대기</button>
     <button id="composerKeep" type="button" class="save" autofocus>이 기기에 보관하고 닫기</button>
     <button id="composerDrop" type="button" class="secondary">보관 안 함 · 초안 버리기</button>
     <button id="composerContinue" type="button">계속 쓰기</button>
@@ -302,6 +304,7 @@
           <label class="chk-field">메모<textarea id="careMemo" rows="2" maxlength="500" placeholder="다음에 돌볼 사람에게 남길 말"></textarea></label>
         </fieldset>
         <p class="upload-note" id="careStatus" role="status"></p>
+        <div id="careQueue" class="duo-card hidden" role="group" aria-label="전송을 기다리는 돌봄 기록"></div>
         <div class="care-head"><button id="careClear" type="button" class="secondary">입력 지우기</button><button id="careSave" type="button" class="save">기록 공유</button></div>
         <div class="care-head"><h3>접종·검진 일정</h3><button id="careSchedule" type="button" class="home-text-button">일정 전체 ›</button></div>
         <div class="care-grid"><button type="button" id="careVaccine" class="secondary">＋ 예방접종</button><button type="button" id="careExam" class="secondary">＋ 영유아 검진</button></div>
@@ -350,7 +353,7 @@
         </nav>
         <div data-page="" id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
           <h3>앱 업데이트</h3>
-            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.7.1 · 2026.12.22</div>
+            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.7.2 · 2026.12.23</div>
           <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
           <details class="release-details">
             <summary>버전별 업데이트 내역 보기</summary>
@@ -397,12 +400,12 @@
           <button id="retryNotify" class="secondary hidden" type="button">알림 설정 다시 저장</button>
           <p id="notifyStatus" role="status" class="upload-note" style="margin-top:6px"></p>
         </div>
-        <div class="settings-box" data-page="backup" id="exportPanel" tabindex="-1"><h3>기록 데이터 내보내기 💾 (사진 원본 별도)</h3><p>기록·댓글 정보와 사진 목록을 JSON 파일로 받을 수 있어. 사진 원본은 Supabase Storage에 별도로 저장되며 파일에 포함되지 않아. 앱 전체를 복구하는 완전 백업은 아니야.</p><button id="exportData" class="secondary" type="button" style="width:100%">데이터 내보내기</button><p id="exportStatus" class="upload-note" style="margin-top:8px"></p><p id="backupStatus" class="upload-note" style="margin-top:8px"></p></div>
+        <div class="settings-box" data-page="backup" id="exportPanel" tabindex="-1"><h3>기록 데이터 내보내기 💾 (사진 원본 별도)</h3><p>기록·댓글·공감, 건강 기록, 검진노트, 우리의 한 달과 사진 정보를 JSON 파일로 받을 수 있어. 사진 파일은 따로 저장되고 이 파일에는 들어 있지 않아. 앱 전체를 복구하는 완전 백업은 아니야.</p><button id="exportData" class="secondary" type="button" style="width:100%">데이터 내보내기</button><p id="exportStatus" class="upload-note" style="margin-top:8px"></p><p id="backupStatus" class="upload-note" style="margin-top:8px"></p></div>
         <div data-page="backup" class="settings-box"><h3>전체 백업과 복원 확인</h3>
           <p>기록·사진 사본과 별도 환경에서 복원한 결과를 구분해 표시해. 이 기기에서 내보낸 JSON에는 사진이 들어 있지 않아.</p>
           <div id="restoreStatus" class="family-status" role="status">전체 백업 및 사진 복원 확인 전</div>
           <button id="verifyBackup" class="secondary family-option" type="button">백업 점검 결과 확인</button></div>
-        <div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.7.1 · 2026.12.22 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
+        <div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.7.2 · 2026.12.23 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
         <button data-page="account" id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
       </div>
     </div>
@@ -576,7 +579,9 @@
         </div></details>
         <p id="noteStatus" class="upload-note note-status" role="status" aria-live="polite"></p>
         <button id="retryCheckupNotes" class="secondary hidden" type="button">노트 다시 불러오기</button>
+        <div id="noteMerge" class="hidden" role="group" aria-label="겹친 내용 고르기"></div>
         <button id="compareCheckupNote" class="secondary hidden" type="button">최신 노트와 비교</button>
+        <button id="mergeDuplicateNote" class="secondary hidden" type="button">같은 날짜 노트가 하나 더 있어 · 합치기</button>
         <div id="noteRescue" class="hidden"><button type="button" class="secondary" id="rescueNote">새 노트로 복사</button> <button type="button" class="secondary" id="copyNoteText">내용 복사</button></div>
         <button type="button" class="secondary hidden" id="discardNoteDraft">이 기기 초안 버리기</button>
         <button id="saveCheckupNoteBottom" class="save note-save-bottom" type="button">노트 저장</button>
@@ -609,7 +614,7 @@
   <div id="lapseViewer" class="viewer hidden" role="dialog" aria-modal="true" aria-label="배 타임랩스"><div class="viewer-head"><button id="closeLapse" type="button" aria-label="타임랩스 닫기">✕</button><strong>배 타임랩스 🤰</strong><button id="lapsePlay" type="button" aria-label="자동 재생">▶</button></div><div id="lapseStage" class="viewer-stage"><span class="viewer-loading">사진 불러오는 중…</span></div><div class="viewer-nav"><button id="lapsePrev" type="button" aria-label="이전">‹</button><div id="lapseCount" class="viewer-count">1 / 1</div><button id="lapseNext" type="button" aria-label="다음">›</button><button id="lapseShoot" type="button" aria-label="이번 주 배 사진 찍기">📷</button><button id="lapseExport" type="button" aria-label="영상으로 저장">🎬</button></div></div>
 
   <div id="photoViewer" class="viewer hidden" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
-    <div class="viewer-head"><button id="closeViewer" type="button" aria-label="사진 닫기">✕</button><strong id="viewerTitle">기록 사진</strong><button id="downloadPhoto" type="button" aria-label="사진 원본 저장">저장 ↓</button></div>
+    <div class="viewer-head"><button id="closeViewer" type="button" aria-label="사진 닫기">✕</button><strong id="viewerTitle">기록 사진</strong><button id="downloadPhoto" type="button" aria-label="보관된 사진 저장">저장 ↓</button></div>
     <div id="viewerStage" class="viewer-stage"><span class="viewer-loading">사진 불러오는 중…</span></div>
     <div id="viewerRecordPanel" class="viewer-record hidden">
       <article>

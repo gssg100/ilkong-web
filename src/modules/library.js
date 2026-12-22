@@ -49,7 +49,7 @@
             imageBox.innerHTML='<span class="photo-fail">사진 준비 중…</span>';
             var caption=document.createElement('span'); caption.className='memory-meta';
             caption.textContent=item.date.length===10?item.date.slice(5).replace('-','.'):'';
-            var tile=document.createElement('div');tile.className='memory-tile';
+            var tile=document.createElement('div');tile.className='memory-tile';tile.dataset.photo=item.photoId;
             tile.append(imageBox,button);button.appendChild(caption);
             button.addEventListener('click',function(){openPhotoViewer(item.post.images,item.index,item.post);});
             grid.appendChild(tile);
@@ -60,7 +60,9 @@
         });
       }
       function pagedSignature(kind){
-        return JSON.stringify([state.session&&state.session.token||'',state.revision||'',state.homeApplyGeneration||0,kind,kind==='records'?libraryFilters():weeklyQuestion()]);
+        // 기록 목록은 계정과 검색 조건이 같으면 유지한다. 질문은 두 사람의 답을 짝지어 보여 주므로 버전까지 맞춘다.
+        var owner=state.session&&state.session.token||'';
+        return JSON.stringify(kind==='records'?[owner,kind,libraryFilters()]:[owner,state.revision||'',state.homeApplyGeneration||0,kind,weeklyQuestion()]);
       }
       function pagedRequest(op,values){
         return ensureSupabaseSession().then(function(token){ return supabaseRequest(Object.assign({op:op,token:token},values),24000); }).then(unwrap);
@@ -69,6 +71,8 @@
         return state.pagedFeeds&&state.pagedFeeds[kind];
       }
       function refreshPagedFeed(){
+        var records=state.activeTab==='records'&&pagedCache('records');
+        if(records&&records.revision&&records.signature===pagedSignature('records'))return reloadRecords(records.posts.length);
         return fetchPagedFeed(state.activeTab,false,true);
       }
       function pagedResponseIsCurrent(kind,cache,token){
@@ -87,6 +91,7 @@
         }
         if(cache.loading) return cache.promise;
         var token=state.session.token, offset=append?cache.offset:0;
+        var reloaded=false;
         cache.loading=true; cache.error=''; cache.refreshing=!!previous;
         if(previous&&state.activeTab===kind)renderPosts(state.home&&state.home.posts||[]);
         var request=kind==='records'?pagedRequest('search_posts',{filters:libraryFilters(),offset:offset,limit:20}):pagedRequest('question_groups',{offset:offset,limit:10});
@@ -100,6 +105,10 @@
         }
         cache.promise=request.then(function(page){
           if(!pagedResponseIsCurrent(kind,cache,token)) return false;
+          // 그 사이 목록이 바뀌었으면 이어 붙이지 않고 같은 범위를 다시 읽어 중복과 누락을 막는다.
+          if(append&&kind==='records'&&page.revision!==cache.revision){
+            reloaded=true;cache.loading=false;return reloadRecords(cache.posts.length+20);
+          }
           if(append&&cache.revision&&page.revision!==cache.revision){
             delete state.pagedFeeds[kind];
             if(state.activeTab===kind) renderPosts(state.home&&state.home.posts||[]);
@@ -107,18 +116,88 @@
           }
           var field=kind==='records'?'posts':'groups';
           cache[field]=(append?cache[field]:[]).concat(page[field]||[]);
-          cache.offset=Number(page.nextOffset||0); cache.total=Number(page.total||0); cache.hasMore=!!page.hasMore; cache.revision=page.revision;
+          cache.offset=Number(page.nextOffset||0); cache.total=Number(page.total||0); cache.hasMore=!!page.hasMore; cache.revision=cache.checked=page.revision;
           if(kind==='question') { cache.partners=page.partners||[]; if(!append) cache.weekly=page.weekly||null; }
           return true;
         }).catch(function(error){
           if(pagedResponseIsCurrent(kind,cache,token)) cache.error=errorMessage(error);
           return false;
         }).then(function(ok){
+          if(reloaded)return ok;
           cache.loading=false;
           if(pagedResponseIsCurrent(kind,cache,token)&&state.activeTab===kind) renderPosts(state.home&&state.home.posts||[]);
           return ok;
         });
         return cache.promise;
+      }
+      function revisionNumber(value){return Number((String(value||'').match(/live-(\d+)/)||[])[1])||0;}
+      // 내 댓글·공감은 화면에 이미 반영됐다. 그 사이 다른 변경이 없었다면 목록도 최신으로 본다.
+      function noteOwnRevision(value){
+        value=String(value);
+        var cache=pagedCache('records');
+        if(cache&&cache.revision&&revisionNumber(value)===revisionNumber(cache.revision)+1)cache.revision=cache.checked=value;
+        state.revision=value;
+      }
+      function recordKey(post){
+        return JSON.stringify([post.id,post.recordDate,post.title,post.body,post.category,post.mood,(post.images||[]).map(function(i){return i.id;}),
+          (post.comments||[]).map(function(c){return [c.id,c.content,!!c.deleted];}),post.reactions&&post.reactions.counts,!!post.favorite]);
+      }
+      function showRecordsFresh(cache,on){
+        cache.fresh=on;
+        el('recordsFresh').classList.toggle('hidden',!on||state.activeTab!=='records');
+      }
+      // 보고 있던 범위를 같은 버전으로 다시 읽는다. 글이 사라지거나 더해져도 기준 글의 위치는 그대로 둔다.
+      function reloadRecords(count,toTop){
+        var cache=pagedCache('records');
+        if(!state.session||!cache)return Promise.resolve(false);
+        if(cache.reloading)return cache.promise;
+        var token=state.session.token,wanted=Math.max(20,count),tries=0;
+        cache.loading=cache.reloading=cache.refreshing=true;cache.error='';
+        if(state.activeTab==='records')renderLoadMore();
+        function valid(){return pagedResponseIsCurrent('records',cache,token);}
+        function read(){
+          var posts=[],revision='',generation=state.homeApplyGeneration;tries++;
+          function page(offset){
+            return pagedRequest('search_posts',{filters:libraryFilters(),offset:offset,limit:Math.min(50,Math.max(1,wanted-posts.length))}).then(function(data){
+              if(!valid())return null;
+              if(revision&&data.revision!==revision&&tries<3)return read();
+              revision=data.revision;posts=posts.concat(data.posts||[]);
+              if(data.hasMore&&posts.length<wanted&&(data.posts||[]).length)return page(Number(data.nextOffset));
+              if(generation!==state.homeApplyGeneration&&tries<3)return read();
+              return {posts:posts,last:data,revision:revision};
+            });
+          }
+          return page(0);
+        }
+        cache.promise=read().then(function(result){
+          if(!result||!valid())return false;
+          var seen=new Set();
+          cache.posts=result.posts.filter(function(post){if(seen.has(post.id))return false;seen.add(post.id);return true;});
+          cache.offset=Number(result.last.nextOffset||0);cache.total=Number(result.last.total||0);cache.hasMore=!!result.last.hasMore;
+          cache.revision=cache.checked=result.revision;showRecordsFresh(cache,false);
+          return true;
+        }).catch(function(error){if(valid())cache.error=errorMessage(error);return false;}).then(function(ok){
+          cache.loading=cache.reloading=cache.refreshing=false;
+          if(valid()&&state.activeTab==='records'){
+            var view=captureFeedView(),drawn=renderPosts(state.home&&state.home.posts||[]);
+            if(ok&&toTop)scrollFeedTop();else if(drawn)restoreFeedView(view,'records');
+          }
+          return ok;
+        });
+        return cache.promise;
+      }
+      // 서버 버전이 바뀌면 첫 화면만 조용히 비교한다. 상대가 읽기만 했다면 안내하지 않는다.
+      function syncRecords(){
+        var cache=pagedCache('records');
+        if(state.activeTab!=='records'||!state.session||!cache||cache.loading||!cache.revision||cache.signature!==pagedSignature('records'))return;
+        if(state.recordsStale){state.recordsStale=false;reloadRecords(cache.posts.length);return;}
+        if(!state.revision||state.revision===cache.checked||cache.fresh||cache.checking)return;
+        var token=state.session.token;cache.checking=true;
+        pagedRequest('search_posts',{filters:libraryFilters(),offset:0,limit:20}).then(function(page){
+          if(!pagedResponseIsCurrent('records',cache,token)||cache.loading)return;
+          cache.checked=page.revision;
+          showRecordsFresh(cache,(page.posts||[]).map(recordKey).join()!==cache.posts.slice(0,20).map(recordKey).join()||Number(page.total||0)!==cache.total);
+        }).catch(function(){}).then(function(){cache.checking=false;});
       }
       function renderPagedFeed(){
         hide(el('feedStatus'));
@@ -168,6 +247,7 @@
           }else feed.innerHTML=emptyStateHtml();
         }
         renderLoadMore();
+        if(kind==='records'){showRecordsFresh(cache,!!cache.fresh);syncRecords();}
         return true;
       }
 

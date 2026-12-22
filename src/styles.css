@@ -576,6 +576,9 @@
     @media(max-width:370px){.home-write-actions{gap:6px}.home-write-actions .quick-main{font-size:15px;padding-inline:4px}#quickLine{font-size:14px;padding-inline:7px}#quickKick{flex-basis:58px;padding-inline:5px}#quickKick span{display:none}}
 
     /* Shared views use the same surfaces in light and dark themes. */
+    .records-fresh{position:sticky;top:calc(74px + var(--safe-top));z-index:20;display:block;margin:8px auto;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:14px;font-weight:700}
+    .records-fresh.hidden{display:none}
+    .note-merge-choice button{flex:1 1 90px}
     .duo-tools,.duo-change label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;min-height:44px}
     .duo-tools{justify-content:space-between}
     .duo-tools span{flex:1 1 100%;line-height:1.6;overflow-wrap:anywhere}

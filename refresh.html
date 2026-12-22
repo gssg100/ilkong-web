@@ -5,21 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>일콩 기록 업데이트</title>
-  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fbf8f3;color:#312c27;font-family:system-ui,-apple-system,sans-serif}.card{padding:32px;text-align:center}.leaf{font-size:36px}p{color:#746b60}</style>
+  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fbf8f3;color:#312c27;font-family:system-ui,-apple-system,sans-serif}.card{padding:32px;text-align:center}.leaf{font-size:36px}h1{word-break:keep-all;font-size:22px}p{word-break:keep-all;color:#746b60;line-height:1.6}button{display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:24px;background:#55684e;color:#fff;font:inherit}.plain{background:#e6ece1;color:#312c27}</style>
 </head>
 <body>
-  <main class="card" aria-live="polite"><div class="leaf">🌱</div><h1>최신 화면으로 갱신 중</h1><p>v6.7.1 · 2026.12.22 (한국시간) 업데이트</p></main>
+  <main class="card"><div class="leaf">🌱</div><h1 id="title" role="status">최신 화면을 확인하는 중</h1><p id="note">v6.7.2 · 2026.12.23 (한국시간) 업데이트</p>
+  <div id="choices" hidden><button type="button" id="again">다시 확인하기</button><button type="button" id="saved" class="plain">저장된 화면 열기</button></div></main>
   <script>
   (function(){
-    var target=new URL('./',location.href).href+'?updated=6.7.1';
-    var finished=false;
-    function finish(){ if(finished) return; finished=true; setTimeout(function(){ location.replace(target); },180); }
-    if(!('serviceWorker' in navigator)){ finish(); return; }
-    navigator.serviceWorker.addEventListener('controllerchange',finish,{once:true});
-    navigator.serviceWorker.register('./sw.js?v=6.7.1',{scope:'./',updateViaCache:'none'})
-      .then(function(reg){ return reg.update().catch(function(){}); })
-      .then(function(){ setTimeout(finish,2500); })
-      .catch(finish);
+    var home=new URL('./',location.href).href, finished=false;
+    function open(verified){ if(finished) return; finished=true; location.replace(home+(verified?'?updated=6.7.2':'')); }
+    // 확인하지 못한 화면을 최신이라고 하지 않는다. 사용자가 고르게 한다.
+    function unsure(){
+      if(finished) return; finished=true;
+      document.getElementById('title').textContent='최신인지 확인하지 못했어';
+      document.getElementById('note').textContent='연결이 느리거나 끊겼어. 저장된 화면은 지금 바로 열 수 있어.';
+      document.getElementById('choices').hidden=false;
+    }
+    document.getElementById('again').onclick=function(){ location.reload(); };
+    document.getElementById('saved').onclick=function(){ location.replace(home); };
+    if(!('serviceWorker' in navigator)){ open(false); return; }
+    // 등록이나 갱신 요청 자체가 멈출 수 있어 요청을 보내기 전에 시간을 잰다.
+    var timer=setTimeout(unsure,10000);
+    function active(worker){ return !!worker&&worker.state==='activated'&&worker.scriptURL.indexOf('v=6.7.2')>=0; }
+    navigator.serviceWorker.register('./sw.js?v=6.7.2',{scope:'./',updateViaCache:'none'})
+      .then(function(reg){ return reg.update().then(function(){ return reg; }); })
+      .then(function(reg){
+        function check(){ if(active(reg.active)){ clearTimeout(timer); setTimeout(function(){ open(true); },180); return true; } return false; }
+        if(check()) return;
+        var worker=reg.installing||reg.waiting;
+        if(worker) worker.addEventListener('statechange',function(){ if(worker.state==='redundant'){ clearTimeout(timer); unsure(); } else check(); });
+        navigator.serviceWorker.addEventListener('controllerchange',check);
+      })
+      .catch(function(){ clearTimeout(timer); unsure(); });
   })();
   </script>
 </body>

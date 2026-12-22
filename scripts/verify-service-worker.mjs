@@ -12,11 +12,16 @@ let failInstall = false;
 let offline = false;
 const scope = 'https://gssg100.github.io/ilkong-web/';
 const cacheResponse = { from: 'offline-shell' };
+let saved = cacheResponse;
+const screen = version => ({ status: 200, type: 'basic', redirected: false, version,
+  clone() { return { text: async () => version ? `<meta name="ilkong-release-version" content="${version}">` : '<h1>Wi-Fi login</h1>' }; } });
+let network = async () => screen('9.9.9');
 const runtime = {
   URL,
   Promise,
   Request: class { constructor(url) { this.url = new URL(url, scope).href; } },
-  Response: { error: () => ({ failed: true }) },
+  setTimeout: (fn, ms) => setTimeout(fn, ms / 100),
+  Response: class { constructor(body, init) { this.body = body; this.status = init.status; } },
   self: {
     location: { origin: new URL(scope).origin },
     registration: { scope },
@@ -30,7 +35,8 @@ const runtime = {
         calls.push(`add:${request.url}`);
         if (failInstall && request.url.endsWith('icon-192.png')) throw new Error('offline asset missing');
       },
-      async put() {},
+      async put(key, value) { calls.push(`put:${key}`); if (key === scope + 'index.html') saved = value; },
+      async match(key) { return key === scope + 'index.html' ? saved : undefined; },
     }),
     keys: async () => ['other-app-cache', 'ilkong-shell-v4.8.7', 'ilkong-shell-v4.8.8', activeCache],
     async delete(key) { calls.push(`delete:${key}`); },
@@ -42,7 +48,7 @@ const runtime = {
   },
   fetch: async () => {
     if (offline) throw new Error('network unavailable');
-    return { status: 200, type: 'basic', clone() { return this; } };
+    return network();
   },
 };
 vm.runInNewContext(source, runtime);
@@ -68,8 +74,33 @@ assert.ok(!calls.includes(`delete:${activeCache}`));
 
 offline = true;
 const request = { method: 'GET', url: scope + '?updated=' + activeCache.slice('ilkong-shell-v'.length), mode: 'navigate' };
-listeners.fetch({ request, respondWith(promise) { job = promise; } });
-assert.equal(await job, cacheResponse, 'deep-link navigation should find cached offline shell');
+const waits = [];
+const settled = async () => { for (let i = 0; i < waits.length; i++) await waits[i]; };
+const open = url => { listeners.fetch({ request: { method: 'GET', url, mode: 'navigate' }, respondWith(promise) { job = promise; }, waitUntil(promise) { waits.push(promise); } }); return job; };
+assert.equal(await open(request.url), cacheResponse, 'deep-link navigation should find cached offline shell');
+
+// Root and index.html share one saved screen; either address refreshes both.
+offline = false;
+for (const [from, other] of [['', 'index.html'], ['index.html', '']]) {
+  saved = cacheResponse; offline = false;
+  assert.equal((await open(scope + from)).version, '9.9.9'); await settled();
+  offline = true;
+  assert.match((await open(scope + other)).body, /content="9\.9\.9"/, 'both addresses must open the same version');
+}
+// A login page from public Wi-Fi or an error must never replace the saved screen.
+offline = false; saved = cacheResponse;
+network = async () => screen(''); await open(scope); await settled(); assert.equal(saved, cacheResponse);
+network = async () => ({ status: 503 }); assert.equal(await open(scope), cacheResponse);
+// Connected but unanswered: open the saved screen after three seconds, keep the late screen for next time and tell the page.
+const told = []; runtime.self.clients.matchAll = async () => [{ postMessage: data => told.push(data) }];
+let answer; network = () => new Promise(resolve => { answer = resolve; });
+const began = Date.now(); assert.equal(await open(scope), cacheResponse); assert.ok(Date.now() - began < 300);
+answer(screen('9.9.8')); await settled(); assert.match(saved.body, /9\.9\.8/);
+assert.deepEqual(told.map(data => [data.kind, data.version]), [['ilkong-shell', '9.9.8']]);
+// First run without a saved screen: explain and offer a retry instead of a browser error.
+saved = undefined; network = async () => { throw new Error('offline'); };
+const first = await open(scope); assert.equal(first.status, 503); assert.match(first.body, /다시 열기/);
+saved = cacheResponse; network = async () => screen('9.9.9');
 
 // Exercise notification clicks against the actual worker. In particular, './'
 // must resolve inside the app even when no existing window can hide a bad URL.
@@ -119,8 +150,7 @@ assert.deepEqual(await clickNotification('./', ['https://gssg100.github.io/anoth
 
 // A transient HTTP failure must not replace a working offline application.
 runtime.fetch=async()=>({status:503});
-listeners.fetch({request,respondWith(promise){job=promise;}});
-assert.equal(await job,cacheResponse);
+assert.equal(await open(request.url),cacheResponse);
 
 // Reuse a live editor without a page navigation when the app acknowledges a link.
 runtime.URLSearchParams=URLSearchParams;
@@ -148,4 +178,4 @@ listeners.notificationclick({
 await job;
 assert.deepEqual(routed,['focus','ilkong-conversation','demo','reply2']);
 
-console.log('[sw-check] passed: incomplete-install rejection, owned caches only, offline navigation fallback, notification scope and window reuse, live conversation routing and HTTP fallback');
+console.log('[sw-check] passed: incomplete-install rejection, owned caches only, offline and unanswered navigation fallback, one saved screen for both addresses, notification scope and window reuse, live conversation routing and HTTP fallback');

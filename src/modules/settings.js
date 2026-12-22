@@ -1,5 +1,5 @@
       function scopedDraftKeys(user){
-        var keys=['ilkong_discussion_'+user,'ilkong_trip_'+user,'ilkong_task_'+user,'ilkong_consult_'+user,'ilkong_item_'+user,'ilkong_plan_draft_'+user,'ilkong_letter_draft_'+user,'ilkong_labor_v460_'+user,'ilkong_nursery_v600_'+user,'ilkong_health_drafts_'+user,'ilkong_kick_v290_'+user];
+        var keys=['ilkong_discussion_'+user,'ilkong_trip_'+user,'ilkong_task_'+user,'ilkong_consult_'+user,'ilkong_item_'+user,'ilkong_plan_draft_'+user,'ilkong_letter_draft_'+user,'ilkong_labor_v460_'+user,'ilkong_nursery_v600_'+user,'ilkong_care_queue_v672_'+user,'ilkong_health_drafts_'+user,'ilkong_kick_v290_'+user];
         try{
           for(var i=0;i<window.localStorage.length;i++){
             var key=window.localStorage.key(i);
@@ -34,6 +34,9 @@
             var saved=readNursery(),types=Object.keys(saved&&saved.drafts||{});
             if(!types.length&&saved&&saved.type)types=[saved.type];
             types.forEach(function(type){add('육아 기록 · '+type+' 이어 쓰기',function(){openNursery(type);});});
+          }
+          else if(key===careQueueKey()){
+            var waiting=readCareQueue().length;if(waiting)add('돌봄 전송 대기 · '+waiting+'건',openNursery);
           }
           else if(key===kickStorageKey()){
             var kick=loadKickSession();if(kick)add(kick.posted?'태동 시간 다시 저장':'태동 이어 세기',openKickCounter);
@@ -175,7 +178,7 @@
       function logout(){
         if(state.pushBusy||Object.values(state.engagementBusy||{}).some(Boolean)||tripBusy){toast('저장 결과를 확인하고 로그아웃해 줘.');return;}
         if(state.logoutBusy||!state.session) return Promise.resolve(false);
-        if(state.checkinBusy||(state.labor&&state.labor.saving)||(state.nursery&&state.nursery.busy)){
+        if(state.checkinBusy||(state.labor&&state.labor.saving)||state.careFlush){
           toast('저장이 끝난 뒤 로그아웃해 줘.');return Promise.resolve(false);
         }
         if(typeof capsuleBusy!=='undefined'&&capsuleBusy)return Promise.resolve(false);
@@ -305,6 +308,7 @@
         state.home=null;
         state.homeDateKey=''; state.homeFromSnapshot=false; state.dateRefreshNeeded=false;
         hide(el('dateFreshness'));
+        state.queuedView=null; state.recordsStale=false; hide(el('recordsFresh'));
         state.offlineQueued=false; state.offlineFlushBusy=false; state.homeRecordPublished='';
         clearTimeout(state.offlineFlushTimer); state.offlineFlushTimer=null;
         hide(el('offlineBanner')); hide(el('homeRecordStatus'));
@@ -356,7 +360,7 @@
         resetComposerView();
         el('pin').value='';
         var buttons=document.querySelectorAll('.user-btn');
-        for(var i=0;i<buttons.length;i++) buttons[i].classList.remove('active');
+        for(var i=0;i<buttons.length;i++){ buttons[i].classList.remove('active'); buttons[i].setAttribute('aria-pressed','false'); }
       }
 
 

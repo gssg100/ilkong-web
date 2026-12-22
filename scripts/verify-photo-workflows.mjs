@@ -11,7 +11,7 @@ function signed(exp=Math.floor(Date.now()/1000)+3600,origin=host){return origin+
 function source(name){const line=html.match(new RegExp('^      function '+name+'\\([^\\n]*','m'));assert.ok(line,'missing '+name);if(line[0].trimEnd().endsWith('}'))return line[0];const found=html.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'));assert.ok(found,'missing body '+name);return found[0];}
 function execute(names,dependencies={}){
   const context=vm.createContext({Promise,JSON,Date,URL,atob,Blob,File,setTimeout,clearTimeout,console,renderHomeRecord(){},renderOfflineBanner(){},...dependencies});
-  for(const name of ['syncComposerDate','restoreComposerDate',...names])vm.runInContext(source(name),context);
+  for(const name of ['syncComposerDate','restoreComposerDate',...(names.includes('savePost')?['postSignature']:[]),...names])vm.runInContext(source(name),context);
   return context;
 }
 const validators=['isPersistentImageDataUrl','approvedSignedImageUrl','looksLikeImageUrl'];
@@ -105,6 +105,7 @@ function exitHarness(editing=false){
   Object.assign(state,{composerMode:editing?'edit':'create',pendingPersistChain:Promise.resolve(),composerMutationGeneration:1});
   const writes=[],removed=[],drafts=[];
   for(const id of ['composerExitTitle','composerExitNote','composerDrop','composerExitError','recoveryText','recoveryBanner']) nodes[id]={};
+  nodes.composerKeep={};nodes.composerQueue={classList:{toggle(name,off){nodes.composerQueue.hidden=off;}}};
   nodes.composerExit={open:false,showModal(){this.open=true;},close(){this.open=false;},setAttribute(){},removeAttribute(){},querySelectorAll(){return [];}};
   const c=execute(['closeComposer','finishComposerExit','pendingSnapshot','markComposerMutation','hasComposerContent'],{
     ...deps,text:(node,value)=>node.textContent=value,currentUserId:()=> 'U1',pendingSaveKey:id=>'pending_'+id,draftKey:id=>'draft_'+id,

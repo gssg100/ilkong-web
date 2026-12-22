@@ -17,7 +17,7 @@ function fixture() {
     storageGet:key=>store.get(key),storageSet:(key,val)=>store.set(key,val),storageRemove:key=>store.delete(key),
     text:(node,value)=>{node.text=value;},show:node=>{node.hidden=false;},hide:node=>{node.hidden=true;},
     callApi:async function(name){calls.push(name);throw Error('offline');},
-    notifyPrefs:()=>({comment:true}),saveNotifyPrefs(){},toast(){},unwrap:v=>v,
+    notifyPrefs:()=>({comment:true}),saveNotifyPrefs(){},toast(){},unwrap:v=>v,errorMessage:e=>e.message,
     history:{state:null,replaceState(){}},location:{hash:''},URLSearchParams,
     overlayOpen:()=>false,feedInputIsActive:()=>false,openDiscussion:(...args)=>calls.push(args)
   });

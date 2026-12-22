@@ -56,7 +56,7 @@
           }
         }).catch(function(error){
           if(!pushOwner(token)||job!==state.notifyJob)return;
-          text(status,error.message||'기기 알림 상태를 확인하지 못했어.');
+          text(status,errorMessage(error));
           show(enable);enable.disabled=false;text(enable,'알림 연결 다시 시도');
         });
       }
@@ -88,7 +88,7 @@
           toast('알림을 연결했어.');pushBusy(false);checkPushSubscriptionStatus();
         }catch(error){
           if(!pushOwner(token))return;
-          text(el('pushStatus'),'알림 연결을 마치지 못했어. '+(error.message||'다시 시도해 줘.'));
+          text(el('pushStatus'),'알림 연결을 마치지 못했어. '+errorMessage(error));
           show(el('enablePushBtn'));text(el('enablePushBtn'),'알림 다시 연결하기');
         }finally{if(pushOwner(token))pushBusy(false);}
       }
