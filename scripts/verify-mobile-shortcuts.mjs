@@ -208,7 +208,14 @@ test('home only marks confirmed records as shared and prioritizes local drafts a
   state.offlineFlushBusy=true;
   c.renderHomeRecord(); assert.equal(el('quickWrite').disabled,true);
   state.offlineFlushBusy=false;state.offlineQueued=false;draft=false;checkin=true;
-  c.renderHomeRecord();assert.equal(el('quickWrite').textContent,'이어서 쓰기');
+  c.renderHomeRecord();assert.equal(el('quickWrite').textContent,'기록 남기기');
+  assert.equal(el('quickLine').textContent,'한 줄 계속');
+  let opened='';
+  c.openComposer=()=>{opened='post';};
+  c.openHomeComposer();assert.equal(opened,'post');
+  draft=true;c.renderHomeRecord();
+  assert.equal(el('quickWrite').textContent,'이어서 쓰기');
+  assert.equal(el('quickLine').textContent,'한 줄 계속');
 });
 test('light and dark theme key text combinations meet 4.5:1 contrast', () => {
   const css = html.split('<style>')[1].split('</style>')[0];

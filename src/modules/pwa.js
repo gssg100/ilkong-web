@@ -71,21 +71,30 @@
           if(revision!==state.homeApplyGeneration||state.engagementBusy[current.id]||state.commentReadMarking[current.id]){
             discussionNotice('새로고침을 눌러 최신 대화를 확인해 줘.');return;
           }
-          var post=data.post,changed=JSON.stringify(previous.comments)!==JSON.stringify(post.comments)||JSON.stringify(previous.reactions)!==JSON.stringify(post.reactions);
-          if(changed&&(state.commentComposing||card.querySelector('.comment-edit-input')||el('reactionPicker').open)){
+          var post=data.post,headerChanged=threadHeaderKey(previous)!==threadHeaderKey(post);
+          var changed=headerChanged||JSON.stringify(previous.comments)!==JSON.stringify(post.comments)||JSON.stringify(previous.reactions)!==JSON.stringify(post.reactions);
+          if(changed&&(state.commentComposing||card.querySelector('.comment-edit-input')||document.querySelector('dialog[open]'))){
             discussionNotice('대화가 바뀌었어. 입력을 마치고 새로고침해 줘.');return;
           }
           var field=card.querySelector('.comment-form textarea'),sheet=el('discussion').querySelector('.sheet');
-          var top=field.getBoundingClientRect().top;
+          var anchor=document.activeElement===field?field:Array.from(card.querySelectorAll('.comment-item[data-comment-id]')).find(function(n){
+            var rect=n.getBoundingClientRect();return rect.top>=sheet.getBoundingClientRect().top+62&&rect.top<innerHeight;
+          });
+          var top=anchor&&anchor.getBoundingClientRect().top;
           current.post=post;
           if(changed){
+            if(headerChanged)updateThreadHeader(card,post);
             updateEngagement(post.id,post);
-            if(document.activeElement===field)sheet.scrollTop+=field.getBoundingClientRect().top-top;
+            reconcileThread(post);paintNewsSummary();
+            if(anchor&&anchor!==field)anchor=card.querySelector('.comment-item[data-comment-id="'+cssEscape(anchor.dataset.commentId)+'"]');
+            if(anchor)sheet.scrollTop+=anchor.getBoundingClientRect().top-top;
           }
           var fresh=postUnread(post);
           discussionNotice(changed&&fresh.length?'새 댓글·답글 '+fresh.length+'개 · 아래에서 확인해 줘.':manual?'최신 대화를 확인했어.':'');
-          if(commentId)revealConversation(current.id,commentId);
-          else if(manual&&fresh.length)revealConversation(current.id,fresh[0].id);
+          if(current.source)checkTaskOrigin(current.source,post,current.target);
+          if(commentId){current.target=commentId;revealConversation(current.id,commentId);}
+          else if(manual&&fresh.length&&!field.value&&!current.source){current.target=fresh[0].id;revealConversation(current.id,current.target);}
+          if(manual){paintNewsSummary();refreshNews(true);}
         }).catch(function(error){
           if(state.discussion!==current)return;
           discussionNotice(error&&error.code==='NOT_FOUND'?'더 이상 볼 수 없는 기록이야.':'연결을 확인해 줘. 이전 대화를 표시하고 있어.');

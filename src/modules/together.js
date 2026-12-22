@@ -15,6 +15,9 @@
       }
       function appendNewsActions(row,n,group,expanded){
         if(n.question)row.appendChild(reactionButton('home-text-button','둘의 답 보기 · 나도 답하기 ›',function(){openPair(n.question,'newsSheet');}));
+        if(n.kind==='later')row.appendChild(reactionButton('home-text-button reply-later','바로 답하기 ›',function(){
+          openDiscussion(n.postId,n.commentId,{back:'newsSheet',reply:true});
+        }));
         if(n.kind)row.appendChild(markButton(n));
         if(group.length<2)return;
         var details=document.createElement('details'),label=document.createElement('summary');
@@ -32,13 +35,19 @@
       function nextUnread(){
         var d=state.discussion;
         if(!d||!d.post||d.back!=='newsSheet')return;
-        return (state.news||[]).find(function(n){
-          return n.type==='comment'&&n.unread&&(n.postId!==d.id||n.commentId!==d.target);
+        var items=state.news||[],start=items.findIndex(function(n){
+          return n.type==='comment'&&n.postId===d.id&&n.commentId===d.target;
         });
+        for(var offset=1;offset<=items.length;offset++){
+          var n=items[(start+offset)%items.length];
+          if(n.type==='comment'&&n.unread&&(n.postId!==d.id||n.commentId!==d.target))return n;
+        }
       }
       function paintShortcuts(unread){
         var count=(state.pins||[]).filter(function(p){return p.kind==='later';}).length;
-        el('newsShortcuts').classList.toggle('hidden',!unread&&!count);
+        var kept=(state.pins||[]).filter(function(p){return p.kind==='keep';}).length;
+        el('newsShortcuts').classList.toggle('hidden',!unread&&!count&&!kept);
+        el('keptNews').classList.toggle('hidden',!kept);text(el('keptNews'),'보관한 댓글 '+kept+'개 ›');
         el('unreadNews').classList.toggle('hidden',!unread);
         el('laterNews').classList.toggle('hidden',!count);
         text(el('unreadNews'),'안 본 댓글 '+unread+'개 ›');text(el('laterNews'),'나중에 답하기 '+count+'개 ›');
@@ -108,6 +117,7 @@
         item.querySelector('.comment-text').before(quote);
       }
       function checkinLock(busy){
+        el('quickLine').disabled=busy;
         el('checkin').querySelectorAll('.mood-btn,textarea').forEach(function(b){b.disabled=busy;});
       }
       function suggestReplies(post,panel){
@@ -147,6 +157,21 @@
         ready.then(function(ok){
           if(!state.session||state.session.token!==token||el('checklist').classList.contains('hidden')||preparationState.tab!=='tasks')return;
           if(ok===false||!preparationState.plan||preparationState.saving){toast('할 일을 불러온 뒤 다시 시도해 줘.');return;}
+          var origin=source.split('&version=')[0]+'&version=';
+          var draft=preparationState.taskDraft;
+          var existing=[draft].concat(preparationState.plan.data.tasks||[]).find(function(task){
+            return task&&String(task.sourceUrl||'').startsWith(origin);
+          });
+          if(existing){
+            if(existing===draft){
+              var title=el('prepTaskEditor').querySelector('input[name=title]');
+              if(title){title.focus();title.scrollIntoView({block:'center'});}
+              toast('이 댓글로 쓰고 있던 할 일을 열었어.');return;
+            }
+            var row=Array.from(el('prepTasks').children).find(function(n){return n.dataset.taskId===String(existing.id);});
+            if(row){row.focus({preventScroll:true});row.scrollIntoView({block:'center'});}
+            toast(existing.done?'이 댓글로 만든 할 일은 이미 완료했어.':'이 댓글로 만든 할 일이 있어. 필요하면 내용을 수정해 줘.');return;
+          }
           var content=String(comment.content||''),id=uuid();
           editPreparationTask({id:id,title:content.slice(0,200).replace(/[\uD800-\uDBFF]$/,'').replace(/\s+/g,' '),note:content.length>200?content:'',sourceUrl:source});
           if(!preparationState.taskDraft||preparationState.taskDraft.id!==id)return;
@@ -168,6 +193,13 @@
       function checkTaskOrigin(source,post,id){
         var comment=(post.comments||[]).find(function(c){return c.id===id&&!c.deleted;});
         var note=!comment?'원래 댓글이 삭제됐어.':comment.version!==source.version?'옮긴 뒤 댓글이 수정됐어.':'';
+        var info=el('discussionBody').querySelector('.task-origin-status');
+        if(!info){
+          info=document.createElement('p');info.className='upload-note task-origin-status';info.setAttribute('role','status');
+          var item=el('discussionBody').querySelector('.comment-item[data-comment-id="'+cssEscape(id)+'"]');
+          if(item)item.querySelector('.comment-meta').after(info);else el('discussionBody').prepend(info);
+        }
+        text(info,note?note+' 할 일은 그대로야.':'이 댓글에서 할 일을 만들었어.');
         if(note){discussionNotice(note+' 할 일은 그대로야.');text(source.button,note+' 다시 확인 ›');}
       }
 
@@ -209,12 +241,15 @@
         if(!state.session)return;
         var token=state.session.token,job=state.pairJob={},root=el('pairBody');
         function active(){return state.session&&state.session.token===token&&state.pairJob===job&&!el('pairSheet').classList.contains('hidden');}
+        state.pairQuestion=q;
         if(back)hide(el(back));
         text(root,'답변을 확인하는 중…');openOverlaySheet('pairSheet',back);
         root.closest('.sheet').scrollTop=0;
         pagedRequest('question_groups',{questionKey:questionKey(q),offset:0,limit:1}).then(function(page){
           if(!active())return;
           var group=(page.groups||[])[0],mine=answerFor(group,currentUserId()),title=document.createElement('h3');
+          var partner=(group&&group.authors||[]).find(function(a){return a.authorId!==currentUserId()&&a.post;});
+          state.pairContext=partner?{question:q,post:partner.post}:null;
           var week=q.match(/ \(20(\d\d)-(\d\d)-(\d\d)\)$/);
           text(title,week?q.slice(0,week.index):q);root.replaceChildren(title);
           if(week){
@@ -241,11 +276,26 @@
           root.appendChild(reactionButton('save',mine?'내 답변 수정':group?'나도 답하기':'첫 한 줄 남기기',function(){
             if(!active())return;
             closeOverlaySheet('pairSheet');if(back)closeOverlaySheet(back);
-            openWeeklyAnswer(q,mine&&mine.post,true);
+            if(mine&&mine.post)openEditComposer(mine.post);
+            else openWeeklyAnswer(q,null,true);
           }));
         }).catch(function(){
           if(active())root.replaceChildren(reactionButton('secondary','답변 다시 불러오기',function(){openPair(q,back);}));
         });
+      }
+      function showAnswerContext(){
+        var root=el('answerContext'),q=state.answerPrompt,context=state.pairContext;
+        root.replaceChildren();hide(root);
+        if(!q||!state.session||!context||context.question!==q||context.post.authorId===currentUserId())return;
+        var post=context.post,caption=document.createElement('strong'),body=document.createElement('p');
+        text(caption,(post.authorName||'상대')+'의 답');
+        text(body,String(post.body||'').replace(/^Q\.[^\r\n]*\r?\nA\.\s*/,'').slice(0,180));
+        root.append(caption,body);
+        if(post.images&&post.images.length){
+          root.appendChild(photoStrip(post.images));
+          var hint=document.createElement('div');hint.className='upload-note';text(hint,'같은 사진에 한 줄만 더해도 돼. 사진을 다시 올릴 필요는 없어.');root.appendChild(hint);
+        }
+        show(root);
       }
       function chooseMoment(){
         var dialog=el('chooseMoment'),root=el('momentPhotos'),token=state.session.token,prompt=state.answerPrompt;
@@ -255,17 +305,29 @@
         function attach(id){
           if(busy||!active())return;
           busy=true;text(more,'사진 준비 중…');show(more);more.disabled=true;
+          grid.setAttribute('aria-busy','true');
+          grid.querySelectorAll('button').forEach(function(button){button.disabled=true;});
+          more.scrollIntoView({block:'nearest'});
           fetchOriginalPhotoBlob(id,0).then(function(blob){
             if(!active())return;
             var file=new File([blob],'우리의 한 장면.jpg',{type:blob.type||'image/jpeg'});
             dialog.close();addFiles([file]);
-          }).catch(function(){if(active()){busy=false;more.disabled=false;text(more,'사진을 가져오지 못했어. 다시 골라 줘.');}});
+          }).catch(function(){if(active()){
+              busy=false;more.disabled=false;grid.removeAttribute('aria-busy');
+              grid.querySelectorAll('button').forEach(function(button){button.disabled=false;});
+              text(more,'목록 다시 불러오기');offset=0;
+              var info=document.createElement('p');info.className='upload-note';info.setAttribute('role','status');
+              text(info,'사진을 가져오지 못했어. 사진을 다시 고르거나 목록을 새로 불러와 줘.');
+              root.querySelector('.upload-note')?.remove();more.before(info);
+            }});
         }
         function load(){
           if(busy||!active())return;
           more.disabled=true;text(more,'사진을 불러오는 중…');
           pagedRequest('search_posts',{filters:{photo:true},offset:offset,limit:12}).then(function(page){
             if(!active()||busy)return;
+            root.querySelector('.upload-note')?.remove();
+            if(!offset)grid.replaceChildren();
             (page.posts||[]).forEach(function(post){
               (post.images||[]).forEach(function(image,i){
                 var box=reactionButton('photo','',function(){attach(image.id);});
@@ -279,8 +341,69 @@
         }
         grid.className='moment-grid';root.replaceChildren(grid,more);dialog.showModal();load();
       }
+      // Match private bookmarks and read markers against the latest published comments.
+      function reconcileThread(post){
+        if(!Array.isArray(post.comments))return;
+        var live=new Map(post.comments.filter(function(c){return !c.deleted;}).map(function(c){return [c.id,c];}));
+        (state.news||[]).forEach(function(n){
+          if(n.type!=='comment'||n.postId!==post.id)return;
+          var c=live.get(n.commentId);
+          if(!c||c.unread===false)n.unread=false;
+          if(c)n.preview=String(c.content||'').slice(0,140);
+        });
+        state.pins=(state.pins||[]).filter(function(p){
+          if(p.postId!==post.id)return true;
+          var c=live.get(p.commentId);
+          if(!c)return false;
+          p.preview=String(c.content||'').slice(0,160);return true;
+        });
+      }
+      function threadHeaderKey(post){
+        return JSON.stringify([post.title,post.body,post.category,post.mood,post.edited,post.recordDate,post.images]);
+      }
+      function updateThreadHeader(card,post){
+        var fresh=postCard(post,true);
+        fresh.querySelector('.post-actions').remove();
+        var jump=fresh.querySelector('.search-comment-jump');
+        if(jump)jump.onclick=function(){revealSearchComments(card);};
+        card.querySelector('.post-head').replaceWith(fresh.querySelector('.post-head'));
+        card.querySelector('.post-body').replaceWith(fresh.querySelector('.post-body'));
+        var strip=card.querySelector('.photo-strip');
+        if(strip)strip.remove();
+        if(post.images&&post.images.length)card.querySelector('.post-body').after(photoStrip(post.images));
+        var panel=card.querySelector('.comments-panel'),old=panel.querySelector('.suggestions'),open=old&&old.open;
+        if(old)old.remove();
+        if(post.title==='오늘 한 줄 체크인'&&post.authorId!==currentUserId()){
+          suggestReplies(post,panel);
+          var examples=panel.querySelector('.suggestions');
+          if(examples){examples.open=!!open;panel.querySelector('.reply-target').after(examples);}
+        }
+      }
+      function bindPhotoNavigation(){
+        var area=el('threadImage'),dialog=el('threadPhotos'),start;
+        function move(dir){
+          var button=el(dir>0?'nextThreadPhoto':'prevThreadPhoto');
+          if(!button.disabled)button.click();
+        }
+        dialog.addEventListener('keydown',function(e){
+          if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
+          if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowRight'?1:-1);}
+        });
+        area.addEventListener('touchstart',function(e){
+          start=e.touches.length===1?e.touches[0]:null;
+        },{passive:true});
+        area.addEventListener('touchcancel',function(){start=null;});
+        area.addEventListener('touchend',function(e){
+          var from=start;start=null;
+          if(!from||!e.changedTouches.length||e.touches.length||window.visualViewport&&window.visualViewport.scale>1.05)return;
+          var end=e.changedTouches[0],dx=end.clientX-from.clientX,dy=end.clientY-from.clientY;
+          if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.6)move(dx<0?1:-1);
+        },{passive:true});
+      }
       function bindTogether(){
         el('unreadNews').onclick=function(){openNews('unread');};
+        bindPhotoNavigation();
+        el('keptNews').onclick=function(){openNews('keep');};
         el('laterNews').onclick=function(){openNews('later');};
         el('nextNews').onclick=function(){
           var d=state.discussion,n=nextUnread();
@@ -292,6 +415,7 @@
         el('wishChoices').querySelectorAll('button').forEach(function(b){
           b.onclick=function(){state.checkinWish=state.checkinWish===b.textContent?'':b.textContent;renderCheckinChoices();persistCheckinDraft();};
         });
+        el('refreshPair').onclick=function(){if(state.pairQuestion)openPair(state.pairQuestion,state.sheetReturn.pairSheet);};
         el('closePair').onclick=function(){closeOverlaySheet('pairSheet');};
         el('pairSheet').onclick=function(e){if(e.target===this)closeOverlaySheet('pairSheet');};
         el('closeThreadPhotos').onclick=function(){el('threadPhotos').close();};

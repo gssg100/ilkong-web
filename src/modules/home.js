@@ -101,8 +101,7 @@
 
       function openHomeComposer(){
         if(state.saving||state.offlineFlushBusy) return;
-        if(!hasComposerContent()&&hasCheckinDraft()) openCheckin();
-        else openComposer();
+        openComposer();
       }
 
       function renderHomeRecord(){
@@ -110,7 +109,10 @@
         if(!button||!status) return;
         var queued=!!state.offlineQueued, draft=!!(state.session&&hasComposerContent()), checkin=hasCheckinDraft();
         var busy=!!(state.saving||state.offlineFlushBusy);
-        text(button,state.saving?'저장 중…':draft||checkin?'이어서 쓰기':'기록 남기기');
+        text(button,state.saving?'저장 중…':draft?'이어서 쓰기':'기록 남기기');
+        var line=el('quickLine');
+        text(line,checkin?'한 줄 계속':'한 줄');
+        line.disabled=!!state.checkinBusy;
         button.disabled=busy;
         var message=state.saving?'기록을 저장하는 중이야.'
           :queued||state.pendingRestored?''

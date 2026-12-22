@@ -73,3 +73,17 @@ test('preference sync failure survives reopening the screen and can be retried',
   await ctx.collectNotifyPrefs({currentTarget:el('retryNotify')});
   assert.equal(el('retryNotify').hidden,true);
 });
+
+test('privacy sync failure warns about visible content and retry keeps independent reaction settings',async()=>{
+  const {ctx,el}=fixture();
+  el('notifyHidePreview').checked=true;
+  el('notifyComment').checked=true;
+  el('notifyReaction').checked=false;
+  await ctx.collectNotifyPrefs();
+  assert.match(el('notifyStatus').text,/내용이 보일 수 있어/);
+  let prefs;
+  ctx.callApi=async(name,args)=>{prefs=args[1].prefs;return {ok:true};};
+  await ctx.collectNotifyPrefs({currentTarget:el('retryNotify')});
+  assert.equal(prefs.comment,true);assert.equal(prefs.reaction,false);assert.equal(prefs.hidePreview,true);
+  assert.equal(el('retryNotify').hidden,true);
+});

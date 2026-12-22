@@ -213,6 +213,8 @@
         var match=el('postBody').value.match(/^Q\.[ \t]+([^\r\n]+)\r?\nA\.[ \t]?([\s\S]*)$/);
         state.answerPrompt=match?match[1]:'';
         text(el('answerPrompt'),state.answerPrompt);
+        showAnswerContext();
+        el('answerBody').placeholder=state.answerPrompt.includes('우리의 한 장면')?'이 순간을 어떻게 기억하고 싶어?':'내 답을 적어 줘.';
         el('pickSavedMoment').classList.toggle('hidden',!state.answerPrompt.includes('우리의 한 장면')||!!composerDraftLocked());
         el('normalBodyField').classList.toggle('hidden',!!match);
         el('answerField').classList.toggle('hidden',!match);
@@ -316,8 +318,8 @@
             var empty=document.createElement('p');empty.className='answer-empty';empty.textContent='편하게 한 줄만 적어도 돼.';panel.appendChild(empty);
           }
           if(!isWeekly&&partner.id===currentUserId()){
-            var action=document.createElement('button');action.className='secondary answer-action';action.type='button';action.textContent=answer?'내 답변 수정':'답변 남기기';
-            action.addEventListener('click',function(){openWeeklyAnswer(group.questionText,answer&&answer.post);});panel.appendChild(action);
+            var action=document.createElement('button');action.className='secondary answer-action';action.type='button';action.textContent=moment?'사진 보며 한 줄 쓰기':answer?'내 답변 수정':'답변 남기기';
+            action.addEventListener('click',function(){if(moment)openPair(group.questionText);else openWeeklyAnswer(group.questionText,answer&&answer.post);});panel.appendChild(action);
           }
           pair.appendChild(panel);
         });

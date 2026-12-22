@@ -15,7 +15,9 @@
         if(reason)storageSet(pendingPushKey(),reason);else storageRemove(pendingPushKey());
         state.pushIssue=reason;
         el('retryNotify').classList.toggle('hidden',reason!=='prefs');
-        if(reason==='prefs')text(el('notifyStatus'),'서버에 저장하지 못했어. 선택 항목을 확인하고 다시 저장해 줘.');
+        if(reason==='prefs')text(el('notifyStatus'),el('notifyHidePreview').checked?
+          '서버 저장을 확인하지 못했어. 내용이 보일 수 있어. 연결 후 다시 저장해 줘.':
+          '서버 저장을 확인하지 못했어. 선택 항목을 확인하고 다시 저장해 줘.');
       }
       function pushBusy(busy){
         state.pushBusy=busy;
@@ -114,7 +116,9 @@
         saveNotifyPrefs(prefs);
         if(window.IlkongNotify||!isPushSupported()||Notification.permission!=='granted')return;
         var bound=storageGet('ilkong_push_user');
-        if(storageGet(pendingPushKey())==='register'||bound&&bound!==currentUserId())return;
+        if(storageGet(pendingPushKey())==='register'||bound&&bound!==currentUserId()){
+          text(el('notifyStatus'),'이 기기에만 선택을 저장했어. 알림을 다시 연결해야 적용돼.');return;
+        }
         markPushIssue('prefs');text(el('notifyStatus'),'알림 설정을 저장하고 있어…');hide(el('retryNotify'));pushBusy(true);
         try{
           var sub=await (await webPushReady()).getSubscription();
@@ -127,6 +131,7 @@
           }
           markPushIssue('');saveNotifyPrefs(prefs);
           if(sub)toast('알림 설정을 저장했어.');
+          else text(el('notifyStatus'),'이 기기에 알림을 켜면 선택한 설정이 적용돼.');
         }catch(error){
           if(pushOwner(token))markPushIssue('prefs');
         }finally{if(pushOwner(token)){pushBusy(false);checkPushSubscriptionStatus();}}
