@@ -20,6 +20,23 @@
         }
         renderLaborResume();
       }
+      // 아기가 태어나면 임신 때만 쓰는 메뉴를 한곳에 모은다. 출생일을 취소하면 원래 자리로 돌아간다.
+      var MORE_LAYOUT={
+        pregnancy:{moreCareGrid:['openHealthMore','openCheckupNotes','openChecklist','openKickMore','shiftMore','monthMore','nurseryMore','openLaborMore','openBirthPlanMore'],
+          moreMemoryGrid:['openMemories','openTimelapse','openCapsule','openBook'],pregArchiveGrid:[]},
+        born:{moreCareGrid:['nurseryMore','shiftMore','openHealthMore','monthMore','openCheckupNotes','openChecklist'],
+          moreMemoryGrid:['openMemories','openCapsule','openBook'],pregArchiveGrid:['openKickMore','openLaborMore','openTimelapse','openBirthPlanMore']}
+      };
+      function renderPhaseMenus(p){
+        if(!p||p.valid===false)return;
+        var born=p.phase==='BORN',archive=el('pregArchive');
+        if(archive.dataset.phase===(born?'born':'pregnancy'))return;
+        archive.dataset.phase=born?'born':'pregnancy';
+        var layout=MORE_LAYOUT[archive.dataset.phase];
+        Object.keys(layout).forEach(function(grid){layout[grid].forEach(function(id){el(grid).appendChild(el(id));});});
+        archive.classList.toggle('hidden',!born);
+        text(el('moreGroup0'),born?'돌봄 · 건강':'건강 · 출산 준비');
+      }
       function resetNursery(){
         clearTimeout(state.careFlushTimer);state.careFlush=null;state.careFlushFailures=0;el('careQueue').replaceChildren();hide(el('careQueue'));
         state.nursery=null;hide(el('nursery'));hide(el('resumeLabor'));hide(el('openNursery'));

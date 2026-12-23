@@ -93,10 +93,29 @@
         });
       }
 
+      // DB는 도쿄에 있다. 서버도 도쿄에서 실행해 DB를 여러 번 오가는 시간을 줄인다.
+      // 지역을 정하면 그곳이 멈췄을 때 자동으로 옮겨 가지 않는다. 연결에 실패하면 10분 동안 지역을 정하지 않는다.
+      var SUPABASE_REGION='ap-northeast-1',supabaseRegionOffUntil=0;
+      var SUPABASE_READ_OPS=['home','images_batch','search_posts','question_groups'];
+      function supabaseUrl(){
+        return SUPABASE_API_EXEC+(Date.now()<supabaseRegionOffUntil?'':'?forceFunctionRegion='+SUPABASE_REGION);
+      }
       function supabaseRequest(body,timeout){
-        var controller=window.AbortController?new AbortController():null;
-        var timer=controller?setTimeout(function(){ controller.abort(); },timeout||18000):null;
-        return fetch(SUPABASE_API_EXEC,{
+        var url=supabaseUrl(),pinned=url!==SUPABASE_API_EXEC;
+        return supabaseSend(url,body,timeout).catch(function(error){
+          if(!pinned||!error||!error.unreached||(window.navigator&&navigator.onLine===false)) throw error;
+          supabaseRegionOffUntil=Date.now()+600000;
+          // 조회만 여기서 한 번 더 보낸다. 저장은 부르는 쪽이 같은 요청 번호로 다시 보내야 중복되지 않는다.
+          // 시간 초과는 이미 오래 기다렸으니 다음 요청부터 바꾼다.
+          if(error.timedOut||SUPABASE_READ_OPS.indexOf(body&&body.op)<0) throw error;
+          return supabaseSend(SUPABASE_API_EXEC,body,timeout);
+        });
+      }
+
+      function supabaseSend(url,body,timeout){
+        var controller=window.AbortController?new AbortController():null,timedOut=false;
+        var timer=controller?setTimeout(function(){ timedOut=true; controller.abort(); },timeout||18000):null;
+        return fetch(url,{
           method:'POST',
           // 이 함수는 JWT가 아니라 서버에서 검증하는 일회성 앱 세션을 쓴다.
           // Authorization 헤더를 제거해 GitHub Pages → Edge 사전검사 경로를 단순화한다.
@@ -105,17 +124,25 @@
           credentials:'omit',
           signal:controller?controller.signal:undefined
         }).then(function(response){
-          return response.json().catch(function(){ return {ok:false,code:'FORMAT',error:'Supabase 응답을 해석하지 못했어.'}; }).then(function(payload){
-            if(!response.ok||!payload||payload.ok!==true){
-              var rawError=payload&&payload.error;
+          return response.json().catch(function(){ return null; }).then(function(payload){
+            // 우리 서버의 답에는 늘 ok가 있다. 5xx인데 없으면 서버까지 닿지 못한 것이다.
+            var unreached=response.status>=500&&!(payload&&typeof payload.ok==='boolean');
+            if(!payload) payload={ok:false,code:'FORMAT',error:'Supabase 응답을 해석하지 못했어.'};
+            if(!response.ok||payload.ok!==true){
+              var rawError=payload.error;
               var message=typeof rawError==='string'?rawError:(rawError&&typeof rawError.message==='string'?rawError.message:'Supabase 요청을 처리하지 못했어.');
               var error=new Error(message);
-              error.code=payload&&payload.code||'SERVER';
+              error.code=payload.code||'SERVER';
               error.detail=rawError;
+              error.unreached=unreached;
               throw error;
             }
             return payload;
           });
+        },function(error){
+          var failure=error instanceof Error?error:new Error(String(error||'network'));
+          try{ failure.unreached=true;failure.timedOut=timedOut; }catch(readonlyError){}
+          throw failure;
         }).finally(function(){ if(timer) clearTimeout(timer); });
       }
 

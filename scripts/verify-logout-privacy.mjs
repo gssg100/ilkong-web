@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {buildPage} from './build-web.mjs';
 
 // 배포 HTML의 실제 함수를 VM에서 실행한다. 별도 구현을 테스트하지 않는다.
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = buildPage({compact:false});
 function sliceBetween(start, end) {
   const from = html.indexOf(start);
   const to = html.indexOf(end, from + start.length);

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+import {buildPage} from './build-web.mjs';
+const html=buildPage({compact:false});
 const checkup=html.slice(html.indexOf('      // 검진 일정과 질문'),html.indexOf('      // --- 기록을 책으로'));
 const schedule=html.match(/^      function setCheckupAction\([^]*?^      }/m)?.[0];
 function node(tag='div'){

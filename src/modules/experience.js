@@ -90,11 +90,11 @@
         ['bookFrom','bookTo'].forEach(function(id){el(id).oninput=function(){el('bookResult').replaceChildren();text(el('bookStatus'),'');estimateBook();};});
         el('guidebook').addEventListener('click',function(event){
           var summary=event.target.closest('summary');
-          if(summary)state.lastGuide=summary;
+          if(summary&&summary.id!=='guidePastTitle')state.lastGuide=summary;
         });
         el('guideResume').onclick=function(){
           if(!state.lastGuide)return;
-          state.lastGuide.parentElement.open=true;state.lastGuide.focus();state.lastGuide.scrollIntoView({block:'start'});
+          el('guidePast').open=true;state.lastGuide.parentElement.open=true;state.lastGuide.focus();state.lastGuide.scrollIntoView({block:'start'});
         };
       }
 

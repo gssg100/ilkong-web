@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+import {buildPage} from './build-web.mjs';
+const html=buildPage({compact:false});
 function run(names,deps={}){
   const c=vm.createContext({Promise,JSON,...deps});
   names.forEach(name=>{

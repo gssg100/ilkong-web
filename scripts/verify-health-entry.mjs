@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+import {buildPage} from './build-web.mjs';
+const html=buildPage({compact:false});
 const names=['resetHealthContext','healthFormSnapshot','healthLogSnapshot','healthFormSignature','rememberHealthDraft','healthInputChanged','changeHealthDate','shiftHealthDate','healthToday','setHealthSaving','renderHealthFormState','fillHealthFormForDate','loadHealthLogs','saveHealthLog'];
 function fixture(){
   const nodes={};

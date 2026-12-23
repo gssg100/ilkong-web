@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {buildPage} from './build-web.mjs';
 
 // 실제 배포 HTML에 포함된 함수를 실행해 날짜 전환 및 진통 판정 회귀를 확인한다.
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = buildPage({compact:false});
 function sourceBetween(start, end) {
   const from = html.indexOf(start);
   const to = html.indexOf(end, from + start.length);

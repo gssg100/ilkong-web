@@ -282,6 +282,7 @@
     .more-section+.more-section{margin-top:22px}.more-section h3{margin:0 2px 10px;font-size:16px}.more-section p{font-size:13px;color:var(--muted);line-height:1.5}
     #favoriteShortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}#favoriteShortcuts .more-item{min-width:0;padding:14px 9px;font-size:13px;word-break:keep-all}#favoriteShortcuts>p{grid-column:1/-1}
     .shortcut-settings{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--card)}
+    #pregArchiveGrid{padding:0 0 12px}.guide-past>summary{min-height:44px;padding:12px 2px;cursor:pointer;font-size:14px;font-weight:750}
     .shortcut-settings summary{min-height:44px;padding:12px 0;cursor:pointer;font-size:14px;font-weight:750}
     .shortcut-settings select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:10px;font-size:16px}
     .shortcut-settings fieldset{border:0;padding:12px 0;margin:0}.shortcut-settings legend{font-size:14px;padding-top:14px}

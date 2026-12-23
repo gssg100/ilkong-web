@@ -4,19 +4,24 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.7.2';
+      var VERSION = '6.7.3';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-23',
         timezone: 'Asia/Seoul',
         notes: [
+          '서버를 데이터와 같은 곳에서 실행해 홈·댓글·공감의 기다리는 시간 줄이기',
+          '아기가 태어난 뒤에는 돌봄 메뉴를 먼저, 태동·진통·배 사진·출산 계획서는 임신 때 기록에 모아 보기',
+          '출산 후 가이드에서 임신 가이드는 접어 두고 엄마 건강 기록의 임신 체중 권장 범위 숨기기'
+        ],
+        history: [
+          {version:'6.7.2',date:'2026-12-23',notes:[
           '같은 검진노트에 둘이 함께 써도 두 사람의 질문이 모두 남고, 겹친 줄만 골라서 저장',
           '서로 다른 할 일을 동시에 완료해도 둘 다 저장하고, 상대가 지우거나 먼저 맡은 일은 이유를 안내',
           '연결이 끊겨도 돌봄 기록을 계속 쓰고, 연결되면 빠짐없이 한 번만 전송',
           '보던 기록과 사진의 위치 유지, 댓글 중복 방지, 응답이 느릴 때 저장된 화면 먼저 열기',
           '데이터 내보내기에 공감·건강·검진·우리의 한 달을 더하고 전체 개수를 확인'
-        ],
-        history: [
+          ]},
           {version:'6.7.1',date:'2026-12-22',notes:[
           '같은 할 일을 둘이 고쳐도 담당과 완료 상태를 지키고 겹친 항목만 비교',
           '돌봄 초안을 종류별로 이어 쓰고 날짜 미정과 전체 할 일을 바로 전환',
@@ -1896,6 +1901,7 @@
         if(!el('homeSummary')) return;
         renderHomeAgenda(pregnancy);
         if(typeof renderFamilyActions==='function')renderFamilyActions(pregnancy);
+        if(typeof renderPhaseMenus==='function')renderPhaseMenus(pregnancy);
         if(el('babyActions'))el('babyActions').classList.toggle('hidden',!(pregnancy&&pregnancy.phase==='BORN'));
         renderHomeRecord();
         var shortcut=shortcutPreferences().home;
@@ -3120,7 +3126,13 @@
           container.appendChild(p);
         });
       }
-      function openGuidebook(){ openOverlaySheet('guidebook'); renderGuidebook(); el('guideResume').classList.toggle('hidden',!state.lastGuide); }
+      function openGuidebook(){
+        openOverlaySheet('guidebook'); renderGuidebook();
+        var born=(currentPregnancyWeekInfo()||{}).phase==='BORN';
+        text(el('guidebookTitle'),born?'돌봄 안내 🌱':'임신 가이드 📚');
+        el('guidePastTitle').classList.toggle('hidden',!born);el('guidePast').open=!born;
+        el('guideResume').classList.toggle('hidden',!state.lastGuide);
+      }
       function renderGuidebook(){
         var info=currentPregnancyWeekInfo();
         var week=info&&info.phase!=='BORN'?info.week:NaN;
@@ -3139,7 +3151,7 @@
             [['돌봄 기록',function(){openNursery();}],['인수인계',function(){openNews('handover');}],['함께 할 일',function(){openChecklist('tasks');}]].forEach(function(pair){
               head.appendChild(reactionButton('secondary',pair[0],function(){closeOverlaySheet('guidebook');pair[1]();}));
             });
-            var past=document.createElement('p');text(past,'이전 단계 · 임신 가이드');head.appendChild(past);
+            var care=document.createElement('p');text(care,'엄마나 아기의 몸 상태가 걱정되면 앱보다 병원에 먼저 연락해 줘. 아래 임신 때 가이드는 출산 후 몸 상태를 다루지 않아.');head.appendChild(care);
           }else head.innerHTML='임신 주수 정보가 준비되면 지금 시기에 맞는 항목이 강조돼.';
         }
         var tests=el('guideTests'); tests.innerHTML='';

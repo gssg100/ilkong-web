@@ -320,14 +320,21 @@
         });
       }
 
+      // 임신 중 권장 증가 범위는 아기가 태어난 뒤에는 맞지 않는 기준이다.
+      function pregnancyWeightGuide(){
+        var p=state.home&&state.home.app&&state.home.app.pregnancy;
+        return !(p&&p.phase==='BORN');
+      }
       function renderHealthCharts(){
         renderHealthAlert();
         var points=healthState.logs.filter(function(log){ return log.weight!=null; })
           .map(function(log){ return {date:log.date,value:Number(log.weight)}; });
         var box=el('healthWeightBox');
+        el('healthProfileHint').classList.toggle('hidden',!pregnancyWeightGuide());
         var note=el('healthGainNote');
         if(note){
-          if(healthState.gainRange&&healthState.gainRange.label&&healthState.startWeight){
+          if(!pregnancyWeightGuide()) note.textContent='';
+          else if(healthState.gainRange&&healthState.gainRange.label&&healthState.startWeight){
             var gained=points.length?(points[points.length-1].value-healthState.startWeight):0;
             note.textContent='· 임신 전 '+healthState.startWeight+'kg('+healthState.gainRange.label+') · 권장 +'+healthState.gainRange.low+'~'+healthState.gainRange.high+'kg'
               +(points.length?(' · 지금 '+(gained>=0?'+':'')+gained.toFixed(1)+'kg'):'');
@@ -369,7 +376,7 @@
         var values=points.map(function(pt){ return pt.value; });
         var min=Math.min.apply(null,values), max=Math.max.apply(null,values);
         var band=null;
-        if(healthState.startWeight&&healthState.gainRange&&healthState.gainRange.high){
+        if(pregnancyWeightGuide()&&healthState.startWeight&&healthState.gainRange&&healthState.gainRange.high){
           band={low:healthState.startWeight+Number(healthState.gainRange.low),high:healthState.startWeight+Number(healthState.gainRange.high)};
           min=Math.min(min,healthState.startWeight); max=Math.max(max,band.high);
         }
