@@ -34,8 +34,8 @@
           }
         }
         var groups=[
-          {title:'오늘 '+todayEntries.length+'개',today:true,entries:todayEntries.slice(0,3),extra:todayEntries.slice(3)},
-          {title:'다음 일정',entries:upcoming.slice(0,2),extra:upcoming.slice(2)},
+          {title:'오늘 '+todayEntries.length+'개',today:true,entries:todayEntries.slice(0,2),extra:todayEntries.slice(2)},
+          {title:'다음 일정',entries:upcoming.slice(0,1),extra:upcoming.slice(1)},
           {title:'날짜가 지난 할 일 '+overdue.length+'개',entries:overdue.slice(-2).reverse(),extra:overdue.slice(0,-2).reverse(),past:true}
         ];
         var undated=(plan&&plan.data.tasks||[]).filter(function(t){return !t.done&&!t.dueDate;}).length;

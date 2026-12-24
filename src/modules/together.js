@@ -5,8 +5,8 @@
         var list=privateList?(state.pins||[]).filter(function(p){return p.kind===filter;}).sort(function(a,b){return b.createdAt-a.createdAt;}):state.news||[];
         list.forEach(function(n){
           if(privateList)n=Object.assign({title:filter==='later'?'나중에 답하기':'보관한 댓글'},n);
-          else if(filter==='fresh'?!n.isNew:filter==='unread'?n.type!=='comment'||!n.unread:filter!=='all'&&n.type!==filter)return;
-          var key=filter==='unread'||n.type==='reaction'?n.type+':'+n.postId:filter==='all'&&n.type==='care'?'care':'';
+          else if(filter==='fresh'?!n.isNew:filter!=='all'&&n.type!==filter)return;
+          var key=n.type==='reaction'?n.type+':'+n.postId:filter==='all'&&n.type==='care'?'care':'';
           if(key&&groups.has(key)){groups.get(key).push(n);return;}
           var group=[n];rows.push(group);
           if(key)groups.set(key,group);
@@ -23,7 +23,7 @@
         var details=document.createElement('details'),label=document.createElement('summary');
         details.dataset.key=n.type+':'+(n.type==='care'?'':n.postId);
         details.open=expanded.includes(details.dataset.key);
-        label.textContent=(n.type==='care'?'돌봄 기록':n.type==='reaction'?'같은 글의 공감':'같은 글의 새 댓글')+' '+(group.length-1)+'개 더 보기';
+        label.textContent=(n.type==='care'?'돌봄 기록':'같은 글의 공감')+' '+(group.length-1)+'개 더 보기';
         details.appendChild(label);
         group.slice(1).forEach(function(item){
           details.appendChild(reactionButton('news-jump',item.title+' · '+String(item.preview||'').slice(0,70)+' ›',function(){
@@ -32,27 +32,7 @@
         });
         row.appendChild(details);
       }
-      function nextUnread(){
-        var d=state.discussion;
-        if(!d||!d.post||d.back!=='newsSheet')return;
-        var items=state.news||[],start=items.findIndex(function(n){
-          return n.type==='comment'&&n.postId===d.id&&n.commentId===d.target;
-        });
-        for(var offset=1;offset<=items.length;offset++){
-          var n=items[(start+offset)%items.length];
-          if(n.type==='comment'&&n.unread&&(n.postId!==d.id||n.commentId!==d.target))return n;
-        }
-      }
-      function paintShortcuts(unread){
-        var count=(state.pins||[]).filter(function(p){return p.kind==='later';}).length;
-        var kept=(state.pins||[]).filter(function(p){return p.kind==='keep';}).length;
-        if(state.newsSummary){count=state.newsSummary.later;kept=state.newsSummary.keep;}
-        el('newsShortcuts').classList.toggle('hidden',!unread&&!count&&!kept);
-        el('keptNews').classList.toggle('hidden',!kept);text(el('keptNews'),'보관한 댓글 '+kept+'개 ›');
-        el('unreadNews').classList.toggle('hidden',!unread);
-        el('laterNews').classList.toggle('hidden',!count);
-        text(el('unreadNews'),'안 본 댓글 '+unread+'개 ›');text(el('laterNews'),'나중에 답하기 '+count+'개 ›');
-        el('nextNews').classList.toggle('hidden',!nextUnread());
+      function paintPrivateMarks(){
         document.querySelectorAll('[data-mark]').forEach(paintMark);
       }
       function sameMark(a,b){
@@ -86,7 +66,7 @@
         if(partial&&!known&&!saved)lookupVisibleMarks();
         button.disabled=!!state.pinning||!!(partial&&!known&&!saved);
         button.setAttribute('aria-pressed',String(saved));
-        text(button,mark.kind==='later'?(saved?'나중에 해제':'나중에'):(saved?'보관 해제':'이 댓글 보관'));
+        text(button,mark.kind==='later'?(saved?'나중에 답하기 해제':'나중에 답하기'):(saved?'보관 해제':'이 댓글 보관'));
         button.title='나만 볼 수 있어';
         button.setAttribute('aria-label',(mark.kind==='later'?(saved?'나중에 답하기 해제':'나중에 답하기'):button.textContent)+' · 나만 보기');
       }
@@ -124,14 +104,20 @@
       }
       function commentTools(actions,post,comment){
         var mark={postId:post.id,commentId:comment.id,preview:comment.content,authorName:comment.authorName,context:post.title};
-        if(!comment.mine)actions.appendChild(markButton(Object.assign({kind:'later'},mark)));
         var menu=document.createElement('div');menu.className='together-row hidden';
         var more=reactionButton('comment-action more-comment','더보기',function(){
           more.setAttribute('aria-expanded',String(!menu.classList.toggle('hidden')));
         });
         more.setAttribute('aria-expanded','false');
+        if(!comment.mine)menu.appendChild(markButton(Object.assign({kind:'later'},mark)));
         menu.append(markButton(Object.assign({kind:'keep'},mark)),reactionButton('comment-action','할 일로 옮기기',function(){taskFromComment(post,comment);}));
+        menu.addEventListener('keydown',function(e){
+          if(e.key!=='Escape')return;
+          e.stopPropagation();e.preventDefault();
+          hide(menu);more.setAttribute('aria-expanded','false');more.focus({preventScroll:true});
+        });
         actions.append(more,menu);
+        return menu;
       }
       function quoteComment(item,post,comment,readOnly){
         var id=comment.replyToId||comment.parentId,target=(post.comments||[]).find(function(c){return c.id===id&&!c.deleted;});
@@ -375,15 +361,14 @@
         }
         grid.className='moment-grid';root.replaceChildren(grid,more);dialog.showModal();load();
       }
-      // Match private bookmarks and read markers against the latest published comments.
+      // Keep private bookmarks and previews in sync with published comments.
       function reconcileThread(post){
         if(!Array.isArray(post.comments))return;
         var live=new Map(post.comments.filter(function(c){return !c.deleted;}).map(function(c){return [c.id,c];}));
         (state.news||[]).forEach(function(n){
           if(n.type!=='comment'||n.postId!==post.id)return;
           var c=live.get(n.commentId);
-          if(!c||c.unread===false)n.unread=false;
-          if(c)n.preview=String(c.content||'').slice(0,140);
+          n.preview=c?String(c.content||'').slice(0,140):'삭제된 댓글이야.';
         });
         state.pins=(state.pins||[]).filter(function(p){
           if(p.postId!==post.id)return true;
@@ -435,16 +420,7 @@
         },{passive:true});
       }
       function bindTogether(){
-        el('unreadNews').onclick=function(){openNews('unread');};
         bindPhotoNavigation();
-        el('keptNews').onclick=function(){openNews('keep');};
-        el('laterNews').onclick=function(){openNews('later');};
-        el('nextNews').onclick=function(){
-          var d=state.discussion,n=nextUnread();
-          if(!n||state.engagementBusy[d.id]||state.commentComposing)return;
-          if(n.postId===d.id){d.target=n.commentId;revealConversation(d.id,d.target);paintNewsSummary();return;}
-          closeDiscussion();openDiscussion(n.postId,n.commentId,{back:'newsSheet'});
-        };
         el('quickLine').onclick=function(){openCheckin();};
         el('wishChoices').querySelectorAll('button').forEach(function(b){
           b.onclick=function(){state.checkinWish=state.checkinWish===b.textContent?'':b.textContent;renderCheckinChoices();persistCheckinDraft();};

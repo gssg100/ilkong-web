@@ -187,12 +187,12 @@
         box.classList.toggle('hidden',!rows.length);
         renderOfflineBanner();
         if(!rows.length){box.open=false;return;}
-        text(el('queueTitle'),(busy?'보내는 중':rows.some(function(r){return r.error;})?'전송 확인 필요':'전송 대기')+' · '+rows.length+'건');
+        text(el('queueTitle'),(busy?'보내는 중':rows.some(function(r){return r.error;})?'전송 확인 필요':navigator.onLine===false?'이 기기에 저장됨 · 연결되면 전송':'전송 대기')+' · '+rows.length+'건');
         rows.forEach(function(row){
           var line=document.createElement('div'),desc=document.createElement('span');
           var kind=row.kind==='comment'?row.parent?'답글':'댓글':row.kind==='checkin'?'한 줄':row.kind==='post'?'기록':'돌봄';
           var preview=row.pastPhotos?row.payload.recordDate+' · 사진 '+row.payload.imageCount+'장':row.content||(row.kind==='checkin'?row.payload.body:row.payload.title||row.payload.body)||'사진';
-          text(desc,kind+' · '+preview.slice(0,28)+(row.error?' · 전송 실패':''));
+          text(desc,kind+' · '+preview.slice(0,28)+(row.error?' · 전송 확인 필요':''));
           line.appendChild(desc);
           if(row.kind==='post'){
             var edit=reactionButton('secondary','글 확인',function(){if(owner===currentUserId())viewQueuedPost(row);});

@@ -55,12 +55,11 @@
         syncSegUI();state.photoSearch=null;hide(el('restorePhotoSearch'));selectLibraryView('photos');
       }
       function appendHomeGroup(feed,posts,i,opened){
-        var end=i,first=posts[i],notes=[],counts={},comments=0,photos=0,unread=0;
+        var end=i,first=posts[i],notes=[],counts={},comments=0,photos=0;
         while(end<posts.length&&posts[end].recordDate===first.recordDate&&/^\[육아\] (기저귀|수유|수면|성장)$/.test(posts[end].title)){
           var p=posts[end++],type=p.title.slice(5);
           counts[type]=(counts[type]||0)+1;
           comments+=Number(p.commentState?p.commentState.count:(p.comments||[]).length)||0;
-          unread+=Number(p.commentState?p.commentState.unreadCount:postUnread(p).length)||0;
           photos+=(p.images||[]).length;
         }
         if(end-i<2){feed.appendChild(postCard(first));return i;}
@@ -68,23 +67,14 @@
         Object.keys(counts).forEach(function(k){notes.push(k+' '+counts[k]);});
         if(photos)notes.push('사진 '+photos);
         if(comments)notes.push('댓글 '+comments);
-        if(unread)notes.push('새 댓글 '+unread);
         title.appendChild(duoNode('small',notes.join(' · ')));group.appendChild(title);
-        // Don't mount hidden comment observers or load images before expansion.
+        // Don't mount comments or load images before expansion.
         group.ontoggle=function(){
           if(group.open&&group.children.length===1)posts.slice(i,end).forEach(function(post){group.appendChild(postCard(post));});
         };
         group.dataset.last=posts[end-1].id;
         if(opened.has(group.dataset.last)){group.open=true;group.ontoggle();}
         feed.appendChild(group);return end-1;
-      }
-      function updateCareUnread(){
-        var unread=new Set((state.news||[]).filter(function(n){return n.unread;}).map(function(n){return n.postId;}));
-        el('careList').querySelectorAll('[data-care-post]').forEach(function(row){
-          var post=findPost(row.dataset.carePost)||(state.nursery&&state.nursery.posts||[]).find(function(p){return p.id===row.dataset.carePost;});
-          if(post&&post.commentState&&post.commentState.unreadCount>0)unread.add(row.dataset.carePost);
-          text(row.querySelector('.care-talk'),unread.has(row.dataset.carePost)?'새 댓글 · 대화 보기 ›':'대화 보기 ›');
-        });
       }
       function changeEnabled(kind){return storageGet('ilkong_updates_'+currentUserId()+'_'+kind)==='1';}
       function loadSharedChanges(){

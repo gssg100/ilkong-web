@@ -81,11 +81,13 @@ test('return to a pending screen is one-time and only for the original user',()=
 test('paging keeps earlier items and filters out duplicate keys at a moving boundary',async()=>{
   const {c}=world();
   vm.runInContext(read('conversation'),c);
-  Object.assign(c,{el:()=>({classList:{contains:()=>false}}),text(){},renderNews(){},paintNewsSummary(){},applySeenPosts(){},updateCareUnread(){}});
-  Object.assign(c.state,{newsFilter:'unread',newsLimit:20});
+  Object.assign(c,{el:()=>({classList:{contains:()=>false}}),text(){},renderNews(){},paintNewsSummary(){},applySeenPosts(){}});
+  Object.assign(c.state,{newsFilter:'comment',newsLimit:20});
   const cursor={at:10,id:'comment:b'};
-  c.callApi=async(_,args)=>({summary:{unread:3,fresh:0},nextCursor:args[2].cursor?null:cursor,
+  const filters=[];
+  c.callApi=async(_,args)=>(filters.push(args[2].filter),{summary:{unread:3,fresh:0},nextCursor:args[2].cursor?null:cursor,
     events:(args[2].cursor?['b','a']:['c','b']).map(id=>({id,unread:true}))});
   await c.refreshNews(true);await c.refreshNews(true,true);
+  assert.deepEqual(filters,['comment','comment']);
   assert.deepEqual(Array.from(c.state.news,r=>r.id),['c','b','a']);assert.equal(c.state.newsCursor,null);
 });

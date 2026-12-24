@@ -68,7 +68,7 @@
         callApi('apiConversationV630',[owner,current.id],18000).then(unwrap).then(function(data){
           if(!state.session||state.session.token!==owner||current!==state.discussion)return;
           if(!data||!data.post||data.post.id!==current.id)throw Error();
-          if(revision!==state.homeApplyGeneration||state.engagementBusy[current.id]||state.commentReadMarking[current.id]){
+          if(revision!==state.homeApplyGeneration||state.engagementBusy[current.id]){
             discussionNotice('새로고침을 눌러 최신 대화를 확인해 줘.');return;
           }
           var post=data.post,headerChanged=threadHeaderKey(previous)!==threadHeaderKey(post);
@@ -89,11 +89,9 @@
             if(anchor&&anchor!==field)anchor=card.querySelector('.comment-item[data-comment-id="'+cssEscape(anchor.dataset.commentId)+'"]');
             if(anchor)sheet.scrollTop+=anchor.getBoundingClientRect().top-top;
           }
-          var fresh=postUnread(post);
-          discussionNotice(changed&&fresh.length?'새 댓글·답글 '+fresh.length+'개 · 아래에서 확인해 줘.':manual?'최신 대화를 확인했어.':'');
+          discussionNotice(manual?'최신 대화를 확인했어.':'');
           if(current.source)checkTaskOrigin(current.source,post,current.target);
-          if(commentId){current.target=commentId;revealConversation(current.id,commentId);}
-          else if(manual&&fresh.length&&!field.value&&!current.source){current.target=fresh[0].id;revealConversation(current.id,current.target);}
+          if(commentId){current.target=commentId;showLinkedComment(post,commentId);}
           if(manual){paintNewsSummary();refreshNews(true);}
         }).catch(function(error){
           if(state.discussion!==current)return;
@@ -113,8 +111,7 @@
         bindWebNavigation();
         el('refreshDiscussion').onclick=function(){refreshDiscussion(true);};
         document.addEventListener('visibilitychange',function(){
-          if(document.hidden)document.querySelectorAll('[data-since]').forEach(function(node){delete node.dataset.since;});
-          else onWebReturn();
+          if(!document.hidden)onWebReturn();
         });
         window.addEventListener('pageshow',function(e){if(e.persisted)onWebReturn();});
         function refreshReplyStatus(){

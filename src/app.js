@@ -4,12 +4,18 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.9.0';
+      var VERSION = '6.9.1';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-24',
         timezone: 'Asia/Seoul',
         notes: [
+          '홈에서 임신 중에는 기록과 사진을, 출산 후에는 최근 돌봄과 교대를 먼저 보기',
+          '댓글 읽음 표시 없이 소식에서 댓글과 답글을 최신순으로 찾기',
+          '댓글 더보기에서 나중에 답하기와 보관을 나만 볼 수 있게 관리하기'
+        ],
+        history: [
+          {version:'6.9.0',date:'2026-12-24',notes:[
           '기록 탭에서 지난 사진을 고르면 같은 날의 사진을 한 글로 묶어 알림 없이 공유하기',
           '글에 사진을 붙이면 촬영일을 기록 날짜로 쓸지 고르기',
           '일콩이에게 쓴 편지는 실제 출생일을 입력해야 두 사람이 함께 열어보기',
@@ -17,8 +23,7 @@
           '큰 사진에서 공감과 댓글 남기기 · 우리의 한 달을 소식에서 보기',
           '로그인 후 쓰던 화면으로 복귀하고 연결이 끊겨도 기록과 댓글을 차례로 보내기',
           '기록 내용 없이 앱 버전과 기능, 오류 종류와 시각만 남기기'
-        ],
-        history: [
+          ]},
           {version:'6.7.3',date:'2026-12-23',notes:[
           '서버를 데이터와 같은 곳에서 실행해 홈·댓글·공감의 기다리는 시간 줄이기',
           '아기가 태어난 뒤에는 돌봄 메뉴를 먼저, 태동·진통·배 사진·출산 계획서는 임신 때 기록에 모아 보기',
@@ -249,7 +254,7 @@
       var state = {
         selectedUser:'', session:null, home:null, images:[], saving:false,
         loginBusy:false, loginAttemptGeneration:0,
-        openComments:{}, sheetReturn:{}, favoriteBusy:{}, commentDrafts:{}, replyTargets:{}, commentOperations:{}, engagementBusy:{}, commentReadMarking:{}, commentUnreadSeen:{}, pendingEngagementUpdates:{}, refreshing:false, refreshPromise:null,
+        openComments:{}, sheetReturn:{}, favoriteBusy:{}, commentDrafts:{}, replyTargets:{}, commentOperations:{}, engagementBusy:{}, pendingEngagementUpdates:{}, refreshing:false, refreshPromise:null,
         revision:'', homeFingerprint:'', autoRefreshTimer:null, lastRefreshAt:0, homeDateKey:'', homeFromSnapshot:false, dateRefreshNeeded:false,
         lastInteractionAt:0, autoRefreshFailures:0, lastAutoCheckAt:0, checkingUpdates:false, commentComposing:false, imeComposing:false, compositionTarget:null, compositionSerial:0, compositionWatchdogTimer:null, draftSaveTimer:null, draftSavePending:false, searchApplyTimer:null, searchApplyPending:false, pendingFeedRender:null, pendingFeedRenderTimer:null, homeApplyGeneration:0, pullStartY:0, pullDistance:0, pulling:false,
         hasMore:false, nextOffset:0, loadedCount:PAGE_SIZE, loadingMore:false, loadingAll:false, loadingAllPromise:null, selectedMood:'', saveAttempt:null,
@@ -2135,6 +2140,9 @@
         }
         if(state.pendingFeedRenderTimer){ clearTimeout(state.pendingFeedRenderTimer); state.pendingFeedRenderTimer=null; }
         state.pendingFeedRender=null;
+        // Keep the original shortcut nodes and their event listeners across feed rebuilds.
+        var extras=el('homeExtras');
+        if(extras&&extras.parentNode!==el('homeSummary'))el('homeSummary').appendChild(extras);
         if(state.activeTab==='records'||state.activeTab==='question') return renderPagedFeed();
         var feed=el('feed');
         captureLoadedImageSources(feed);
@@ -2159,7 +2167,9 @@
         for(var i=0;i<visible.length;i++){
           var g=feedGroupLabel(visible[i].recordDate);
           if(g&&g!==lastGroup){ var head=document.createElement('div'); head.className='feed-daygroup'; head.textContent=g; feed.appendChild(head); lastGroup=g; }
+          var first=i===0;
           i=appendHomeGroup(feed,visible,i,opened);
+          if(first&&extras&&state.activeTab==='home')feed.appendChild(extras);
         }
         return true;
       }
@@ -2576,7 +2586,6 @@
         var actions=item.querySelector('.comment-actions');
         if(!comment.deleted){
           item.dataset.commentId=comment.id;
-          if(comment.unread&&!readOnly)item.dataset.unread='true';
           var people=document.createElement('div');people.className='reaction-people';
           paintPeople(people,comment.reactions);
           actions.before(people);
@@ -2589,14 +2598,14 @@
           react.setAttribute('aria-pressed',String(!!(comment.reactions&&comment.reactions.my)));
           actions.appendChild(react);
           var reply=document.createElement('button'); reply.type='button'; reply.className='comment-action'; reply.textContent='답글'; reply.addEventListener('click',function(){ setReplyTarget(post.id,comment); }); actions.appendChild(reply);
+          var menu=commentTools(actions,post,comment);
           if(comment.mine){
             var edit=document.createElement('button'); edit.type='button'; edit.className='comment-action'; edit.textContent='수정';
             edit.addEventListener('click',function(){ startCommentEdit(post.id,comment,item); });
-            actions.appendChild(edit);
-            var del=document.createElement('button'); del.type='button'; del.className='comment-action'; del.textContent='삭제'; del.addEventListener('click',function(){ deleteCommentAction(post.id,comment.id); }); actions.appendChild(del);
+            var del=document.createElement('button'); del.type='button'; del.className='comment-action'; del.textContent='삭제'; del.addEventListener('click',function(){ deleteCommentAction(post.id,comment.id); });
+            menu.prepend(edit);menu.appendChild(del);
             if(draftFor(post.id,comment.id,true))startCommentEdit(post.id,comment,item,true);
           }
-          commentTools(actions,post,comment);
         }
         return item;
       }
@@ -2654,7 +2663,6 @@
         engagement.className='engagement'+(state.engagementBusy[postId]?' engagement-busy':'');
         engagement.setAttribute('aria-busy',state.engagementBusy[postId]?'true':'false');
         var comments=Array.isArray(post.comments)?post.comments:[];
-        var unreadCount=Number(post.commentState&&post.commentState.unreadCount||0);
         var commentsOpen=state.openComments[postId]===true;
         var top=document.createElement('div');
         top.className='engagement-top';
@@ -2663,9 +2671,8 @@
         var panelId='commentsPanel_'+postId.replace(/[^a-zA-Z0-9_-]/g,'_');
         var toggle=document.createElement('button');
         toggle.type='button';
-        toggle.className='comment-toggle'+(unreadCount>0?' has-new':'');
-        var liveCommentCount=Number(post.commentState&&post.commentState.count||0);
-        toggle.textContent=unreadCount>0?'새 댓글 '+unreadCount+'개':(liveCommentCount?'댓글 '+liveCommentCount:'댓글 쓰기');
+        toggle.className='comment-toggle';
+        toggle.textContent=commentCountLabel(post);
         toggle.setAttribute('aria-controls',panelId);
         toggle.setAttribute('aria-expanded',commentsOpen?'true':'false');
         top.appendChild(reactionRow);
@@ -2682,12 +2689,6 @@
         var list=document.createElement('div');
         list.className='comment-list';
         renderCommentList(list,post);
-        var next=reactionButton('secondary next-unread','새 댓글로 이동 ↓',function(){
-          var first=postUnread(findPost(postId)||post)[0];
-          if(first)revealConversation(postId,first.id);
-        });
-        if(!postUnread(post).length)hide(next);
-        panel.appendChild(next);
         if((post.comments||[]).length>=4)panel.appendChild(reactionButton('home-text-button','댓글 쓰러 가기 ↓',function(){input.focus();keepReplyVisible();}));
         panel.appendChild(list);
         var replyTarget=document.createElement('div'); replyTarget.className='reply-target hidden'; panel.appendChild(replyTarget);
@@ -2749,8 +2750,8 @@
           summary.hidden=state.openComments[postId]||!summary.firstChild;
           if(state.openComments[postId]){
             if(state.newsSummary)panel.querySelectorAll('[data-mark]').forEach(paintMark);
-            if(!comments.length&&unreadCount===0) focusTextEntryForDesktop(input,80);
-          }else panel.querySelectorAll('[data-since]').forEach(function(node){delete node.dataset.since;});
+            if(!comments.length)focusTextEntryForDesktop(input,80);
+          }
         });
         return engagement;
       }
@@ -2845,7 +2846,7 @@
           if(data.reactions) copy.reactions=data.reactions;
         });
         post.comments=Array.isArray(post.comments)?post.comments:[];
-        post.commentState=post.commentState||{count:post.comments.length,unreadCount:0};
+        post.commentState=post.commentState||{count:post.comments.length};
         post.reactions=post.reactions||{counts:{},my:''};
         if(state.viewerPost&&state.viewerPost.id===postId)paintPhotoReactions();
         if(data.revision) noteOwnRevision(data.revision);
@@ -2864,6 +2865,11 @@
         }
       }
 
+      function commentCountLabel(post){
+        var total=post.commentState&&post.commentState.count;
+        if(total==null)total=(post.comments||[]).filter(function(comment){return !comment.deleted;}).length;
+        return Number(total)>0?'댓글 '+total+'개':'댓글 쓰기';
+      }
       function updateEngagementDom(card,post){
         var engagement=card&&card.querySelector('.engagement');
         if(!engagement) return;
@@ -2872,19 +2878,15 @@
         engagement.classList.toggle('engagement-busy',busy);
         engagement.setAttribute('aria-busy',busy?'true':'false');
         renderQuickReactions(engagement,post);
-        var unreadCount=Number(post.commentState&&post.commentState.unreadCount||0);
         var toggle=engagement.querySelector('.comment-toggle');
         if(toggle){
-          var liveCommentCount=Number(post.commentState&&post.commentState.count||0);
-        toggle.textContent=unreadCount>0?'새 댓글 '+unreadCount+'개':(liveCommentCount?'댓글 '+liveCommentCount:'댓글 쓰기');
-          toggle.classList.toggle('has-new',unreadCount>0);
+          toggle.textContent=commentCountLabel(post);
           toggle.setAttribute('aria-expanded',state.openComments[postId]===true?'true':'false');
         }
         var panel=engagement.querySelector('.comments-panel');
         if(panel) panel.classList.toggle('hidden',state.openComments[postId]!==true);
         var list=engagement.querySelector('.comment-list');
         if(list) renderCommentList(list,post);
-        engagement.querySelector('.next-unread').classList.toggle('hidden',!postUnread(post).length);
         renderReplyTarget(postId,engagement.querySelector('.reply-target'),engagement.querySelector('.comment-form .comment-input'));
       }
 
@@ -3007,6 +3009,7 @@
         var order=el('feedOrder'); if(order) order.classList.toggle('hidden',!isHome);
         el('heroSection').classList.toggle('hidden',!isHome);
         el('quickBar').classList.toggle('hidden',!isHome);
+        el('homeUpdates').classList.toggle('hidden',!isHome);
         el('homeSummary').classList.toggle('hidden',!isHome);
         el('recordsSeg').classList.toggle('hidden',!isRecords);
         el('libraryTools').classList.toggle('hidden',!isRecords);

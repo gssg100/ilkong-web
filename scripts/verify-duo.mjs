@@ -53,13 +53,15 @@ test('question markers leave legacy text intact and only carry opted-in lines',(
 test('feed grouping stops at midnight, handover or a personal line and defers mounting',()=>{
   const {c}=fixture();
   c.duoNode=(tag,label)=>({label,dataset:{},children:[],appendChild(node){this.children.push(node);}});
-  c.postUnread=()=>[{}];c.postCard=()=>{throw Error('premature render');};
-  const care={id:'x',title:'[육아] 수유',recordDate:'2026-12-22'};
+  c.postCard=()=>{throw Error('premature render');};
+  const care={commentState:{count:3,unreadCount:1},id:'x',title:'[육아] 수유',recordDate:'2026-12-22'};
   for(const other of [{title:'[육아] 인수인계'},{title:'오늘 한 줄 체크인'},{recordDate:'2026-12-21'}]){
     const feed=c.duoNode('main');
     assert.equal(c.appendHomeGroup(feed,[care,care,{...care,...other}],0,new Set()),1);
     assert.equal(feed.children[0].children.length,1);
-    assert.match(feed.children[0].children[0].children[0].label,/새 댓글 2/);
+    const label=feed.children[0].children[0].children[0].label;
+    assert.match(label,/댓글 6/);
+    assert.doesNotMatch(label,/새 댓글/);
   }
 });
 

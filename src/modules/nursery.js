@@ -317,8 +317,7 @@
             }
             var entry=document.createElement('article'),head=document.createElement('b'),body=document.createElement('p');
             text(head,p.recordDate+' · '+type+' · '+who);text(body,p.body);entry.append(head,body);
-            var unread=p.commentState&&p.commentState.unreadCount>0||(state.news||[]).some(function(n){return n.postId===p.id&&n.unread;});
-            entry.dataset.carePost=p.id;entry.appendChild(reactionButton('home-text-button care-talk',unread?'새 댓글 · 대화 보기 ›':'대화 보기 ›',function(){
+            entry.dataset.carePost=p.id;entry.appendChild(reactionButton('home-text-button care-talk','대화 보기 ›',function(){
               openDiscussion(p.id,'',{back:'nursery',write:true});
             }));
             if(type==='성장'){

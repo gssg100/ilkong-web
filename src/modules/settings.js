@@ -308,6 +308,8 @@
         resetNursery();state.homeSummaryChecklistError=false;state.checklistSerial=(state.checklistSerial||0)+1;
         state.kick=null;
         hide(el('feedMore'));
+        var extras=el('homeExtras');
+        if(extras&&extras.parentNode===el('feed'))el('homeSummary').appendChild(extras);
         el('feed').innerHTML='';
         text(el('feedStatus'),'최신 기록을 불러오는 중이야…');
         show(el('feedStatus'));
@@ -331,8 +333,6 @@
         state.commentDrafts={};
         state.replyTargets={}; state.commentOperations={};
         state.engagementBusy={};
-        state.commentReadMarking={};
-        state.commentUnreadSeen={};
         state.pendingEngagementUpdates={};
         state.hasMore=false;
         state.nextOffset=0;
