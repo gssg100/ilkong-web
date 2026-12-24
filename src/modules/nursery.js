@@ -22,10 +22,10 @@
       }
       // 아기가 태어나면 임신 때만 쓰는 메뉴를 한곳에 모은다. 출생일을 취소하면 원래 자리로 돌아간다.
       var MORE_LAYOUT={
-        pregnancy:{moreCareGrid:['openHealthMore','openCheckupNotes','openChecklist','openKickMore','shiftMore','monthMore','nurseryMore','openLaborMore','openBirthPlanMore'],
-          moreMemoryGrid:['openMemories','openTimelapse','openCapsule','openBook'],pregArchiveGrid:[]},
+        pregnancy:{moreCareGrid:['openCheckupNotes','openChecklist','openKickMore','shiftMore','monthMore','nurseryMore','openLaborMore','openBirthPlanMore'],
+          moreMemoryGrid:['openMemories','openTimelapse','openBook'],rareGrid:['openHealthMore','openCapsule'],pregArchiveGrid:[]},
         born:{moreCareGrid:['nurseryMore','shiftMore','openHealthMore','monthMore','openCheckupNotes','openChecklist'],
-          moreMemoryGrid:['openMemories','openCapsule','openBook'],pregArchiveGrid:['openKickMore','openLaborMore','openTimelapse','openBirthPlanMore']}
+          moreMemoryGrid:['openMemories','openBook'],rareGrid:['openCapsule'],pregArchiveGrid:['openKickMore','openLaborMore','openTimelapse','openBirthPlanMore']}
       };
       function renderPhaseMenus(p){
         if(!p||p.valid===false)return;
@@ -35,7 +35,7 @@
         var layout=MORE_LAYOUT[archive.dataset.phase];
         Object.keys(layout).forEach(function(grid){layout[grid].forEach(function(id){el(grid).appendChild(el(id));});});
         archive.classList.toggle('hidden',!born);
-        text(el('moreGroup0'),born?'돌봄 · 건강':'건강 · 출산 준비');
+        text(el('moreGroup0'),born?'돌봄 · 건강':'검진 · 출산 준비');
       }
       function resetNursery(){
         clearTimeout(state.careFlushTimer);state.careFlush=null;state.careFlushFailures=0;el('careQueue').replaceChildren();hide(el('careQueue'));
@@ -170,37 +170,60 @@
       }
       function flushCareQueue(){
         if(!state.session||state.logoutBusy)return Promise.resolve('idle');
+        if(state.offlineFlushBusy||state.editQueueTime){scheduleCareFlush(2000);return Promise.resolve('waiting');}
         var owner=state.session.token,job=state.careFlush;
         if(job&&job.owner===owner)return job.promise;
         moveOldCare();
-        var key=careQueueKey(),sent=0;
+        var key=careQueueKey(),sent=0,shared=typeof sharedWaiting==='function';
+        function pending(){
+          return (shared?sharedWaiting():readCareQueue(key)).find(function(item){return !item.error;});
+        }
         clearTimeout(state.careFlushTimer);
-        if(!careWaiting()){renderCareQueue();return Promise.resolve('idle');}
+        try{if(!pending()){renderCareQueue();return Promise.resolve('idle');}}
+        catch(error){renderCareQueue();return Promise.resolve('waiting');}
         if(navigator.onLine===false){renderCareQueue();return Promise.resolve('offline');}
         job=state.careFlush={owner:owner};
         function current(){return !!(state.session&&state.session.token===owner&&!state.logoutBusy);}
         function next(){
           if(!current())return 'stopped';
-          var row=readCareQueue(key).find(function(item){return !item.error;});
+          var row=pending();
           if(!row)return 'done';
+          if(row.kind){
+            if(row.kind==='comment'&&state.engagementBusy[row.postId])return 'waiting';
+            return sendWaiting(row,owner).then(function(){
+              if(!current())return 'stopped';
+              sent++;state.careFlushFailures=0;
+              return next();
+            },function(error){
+              if(!current())return 'stopped';
+              if(error&&error.code==='AUTH')return 'auth';
+              if(error&&['VALIDATION','CONFLICT','FORBIDDEN','NOT_FOUND','INCOMPLETE'].indexOf(error.code)>=0){
+                if(patchOutbox(outboxKey(),row,{error:error.code}))return next();
+              }
+              return 'waiting';
+            });
+          }
           var start=row.postId?Promise.resolve({postId:row.postId}):callApi('apiStartPostV221',[owner,row.payload],22000).then(unwrap);
           return start.then(function(result){
             if(!result||!result.postId)throw new Error('기록 번호를 확인하지 못했어.');
-            if(!row.postId)patchCareRow(key,row.id,{postId:String(result.postId)});
+            if(!row.postId&&!patchCareRow(key,row.id,{postId:String(result.postId)}))throw new Error('기록 번호를 보관하지 못했어.');
             if(!current())return null;
             return callApi('apiFinishPostV221',[owner,String(result.postId)],22000);
           }).then(function(response){
-            if(response===null)return 'stopped';
-            unwrap(response);patchCareRow(key,row.id,null);sent++;state.careFlushFailures=0;
+            if(response===null||!current())return 'stopped';
+            unwrap(response);
+            if(!patchCareRow(key,row.id,null))return 'waiting';
+            sent++;state.careFlushFailures=0;
             return next();
           },function(error){
             var code=error&&error.code||'';
             if(code==='AUTH')return 'auth';
-            if(['VALIDATION','CONFLICT','FORBIDDEN','NOT_FOUND','INCOMPLETE'].indexOf(code)>=0){patchCareRow(key,row.id,{error:errorMessage(error)});return next();}
+            if(!current())return 'stopped';
+            if(['VALIDATION','CONFLICT','FORBIDDEN','NOT_FOUND','INCOMPLETE'].indexOf(code)>=0&&patchCareRow(key,row.id,{error:errorMessage(error)}))return next();
             return 'waiting';
           });
         }
-        job.promise=Promise.resolve().then(next).then(function(result){
+        job.promise=Promise.resolve().then(next).catch(function(){return 'waiting';}).then(function(result){
           if(state.careFlush===job)state.careFlush=null;
           if(!current())return result;
           if(result==='waiting'){
@@ -209,7 +232,7 @@
           }
           if(sent){
             state.careHome=null;state.recordsStale=true;
-            toast(sent>1?'돌봄 기록 '+sent+'건을 공유했어.':'육아 기록을 공유했어.');
+            toast('대기 중이던 '+sent+'건을 공유했어.');
             if(state.nursery&&careCurrent(state.nursery)&&!el('nursery').classList.contains('hidden')){el('careFilter').selectedIndex=0;loadCare(state.nursery,false);}
             loadHome({source:'care',force:true}).catch(function(){toast('공유는 완료됐어. 홈을 다시 불러와 줘.');});
           }
@@ -220,6 +243,7 @@
         return job.promise;
       }
       function renderCareQueue(){
+        if(typeof renderOutbox==='function')renderOutbox();
         var root=el('careQueue'),rows=state.session?readCareQueue():[],busy=!!state.careFlush;
         root.replaceChildren();root.classList.toggle('hidden',!rows.length);
         if(rows.length){
@@ -293,7 +317,7 @@
             }
             var entry=document.createElement('article'),head=document.createElement('b'),body=document.createElement('p');
             text(head,p.recordDate+' · '+type+' · '+who);text(body,p.body);entry.append(head,body);
-            var unread=(state.news||[]).some(function(n){return n.postId===p.id&&n.unread;});
+            var unread=p.commentState&&p.commentState.unreadCount>0||(state.news||[]).some(function(n){return n.postId===p.id&&n.unread;});
             entry.dataset.carePost=p.id;entry.appendChild(reactionButton('home-text-button care-talk',unread?'새 댓글 · 대화 보기 ›':'대화 보기 ›',function(){
               openDiscussion(p.id,'',{back:'nursery',write:true});
             }));
@@ -331,7 +355,7 @@
       }
       function bindNursery(){
         el('homeLabor').onclick=el('resumeLabor').onclick=openLaborTimer;
-        el('homeHealth').onclick=openHealthSheet;el('homeNotes').onclick=function(){openCheckupNotes();};
+        el('homeNotes').onclick=function(){openCheckupNotes();};
         el('retryItems').onclick=function(){refreshHomeSummaryChecklist(true);};
         el('openNursery').onclick=el('nurseryMore').onclick=openNursery;
         el('careClose').onclick=function(){closeFamilyEditor('nursery');};el('careSave').onclick=saveCare;

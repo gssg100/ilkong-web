@@ -1,0 +1,68 @@
+      function noteFault(area,kind){
+        if(!state||!state.session||state.logoutBusy||navigator.onLine===false)return;
+        var key=area+'/'+kind,now=Date.now();
+        state.faultTimes=state.faultTimes||{};
+        if(now-(state.faultTimes[key]||0)<600000)return;
+        state.faultTimes[key]=now;
+        callApi('apiNoteFaultV681',[state.session.token,VERSION,area,kind],8000).catch(function(){});
+      }
+      function handleRequestFailure(name,owner,error){
+        if(!state.session||state.session.token!==owner||state.logoutBusy||!error||
+           ['apiLoginV221','apiChangePinV320','apiLogoutV221','apiNoteFaultV681'].indexOf(name)>=0)return;
+        if(error.code==='AUTH'){requestLoginAgain(owner);return;}
+        var kind=error.timedOut?'TIMEOUT':error.unreached?'NETWORK':error.code;
+        if(['NETWORK','TIMEOUT','FORMAT','SERVER'].indexOf(kind)<0)return;
+        var area=/Activity|SeePosts|Month/.test(name)?'news':/Comment|Conversation|Reaction/.test(name)?'comments':
+          /Image|Photo/.test(name)?'photos':/Care|Nursery/.test(name)?'care':/Post/.test(name)?'posts':/Home/.test(name)?'home':'other';
+        noteFault(area,kind);
+      }
+      function requestLoginAgain(owner){
+        if(!state.session||owner!==state.session.token||state.expiring===owner||state.logoutBusy)return;
+        state.expiring=owner;
+        stopAutoRefresh();
+        setTimeout(function expire(){
+          if(!state.session||state.session.token!==owner||state.logoutBusy)return;
+          if(state.saving||state.composerClosing||state.checkinBusy||state.pastPhotos&&state.pastPhotos.saving){setTimeout(expire,60);return;}
+          function visible(id){return !el(id).classList.contains('hidden');}
+          var resume={user:currentUserId()},d=state.discussion;
+          if(state.pastPhotos){
+            resume.screen='past';resume.photos=state.pastPhotos.rows.map(function(row){
+              return {image:row.image,failed:!row.image,day:row.day,shot:row.shot};
+            });
+          }
+          else if(visible('checkin')){persistCheckinDraft();resume.screen='checkin';}
+          else if(visible('composer')){saveDraft(true,true);resume.screen='composer';}
+          else if(visible('nursery'))resume.screen='nursery';
+          else if(visible('checklist')){
+            resume.screen='checklist';resume.tab=preparationState.tab;resume.quick=el('checkItemInput').value;
+          }else{
+            var input=document.querySelector('#photoViewer.writing textarea')||
+              (d&&el('discussionBody').querySelector('.comment-form textarea'))||
+              document.querySelector('#feed .comment-form textarea:focus');
+            var id=input&&input.dataset.postId||d&&d.id||state.expiredComment;
+            if(id){
+              if(input)rememberCommentDraft(input);
+              resume.screen='discussion';resume.id=id;resume.target=d&&d.target;
+              resume.draft=draftFor(id,(state.replyTargets[id]||{}).id);
+            }
+          }
+          state.expiredComment='';
+          clearSession();resetAppStateForLogout();state.expiring='';
+          state.resumeWriting=resume;
+          hide(el('appPage'));show(el('loginPage'));
+          var button=document.querySelector('.user-btn[data-user="'+cssEscape(resume.user)+'"]');
+          if(button)selectUser({currentTarget:button});
+          setLoginStatus('로그인이 만료됐어. 같은 계정으로 로그인하면 쓰던 곳으로 돌아갈게.');
+        },0);
+      }
+      function resumeWriting(userId){
+        var r=state.resumeWriting;
+        state.resumeWriting=null;
+        if(!r||r.user!==userId||currentUserId()!==userId)return;
+        if(r.screen==='discussion')openDiscussion(r.id,r.target||'',{draft:r.draft,write:!!r.draft});
+        if(r.screen==='checkin')openCheckin();
+        if(r.screen==='past')openPastPhotos(r.photos);
+        if(r.screen==='composer')openComposer();
+        if(r.screen==='nursery')openNursery();
+        if(r.screen==='checklist'){openChecklist(r.tab);el('checkItemInput').value=r.quick||'';}
+      }

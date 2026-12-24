@@ -126,9 +126,10 @@
         if(capsuleBusy||!state.session)return;
         var body=el('capsuleBody').value.trim(),info=state.letterInfo;
         if(!body){toast('편지 내용을 먼저 적어 줘.');return;}
-        if(!info||!info.openDate){toast('개봉일을 먼저 확인해 줘.');loadCapsules();return;}
+        if(!info||!info.openDate&&info.basis!=='WAITING_BIRTH'){toast('개봉 기준을 먼저 확인해 줘.');loadCapsules();return;}
         text(el('letterDate'),info.opened?'이미 개봉일이 지났어. 보내면 두 사람이 바로 읽을 수 있어.':
-          '개봉 예정일 '+info.openDate+' · '+(info.basis==='BIRTH'?'출생일':'예정일')+' 기준이야. 날짜 설정에 따라 바뀔 수 있어.');
+          info.openDate?'입력한 출생일 '+info.openDate+'부터 둘이 함께 읽을 수 있어.':
+          '설정에 실제 출생일을 입력할 때까지 쓴 사람도 읽을 수 없어. 예정일에는 자동으로 열리지 않아.');
         text(el('letterPreview'),body);
         text(el('letterConfirm'),info.opened?'지금 공유하기':'확인하고 봉인하기');
         el('letterReview').showModal();

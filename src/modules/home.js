@@ -118,6 +118,7 @@
         text(line,checkin?'한 줄 계속':'한 줄');
         line.disabled=!!state.checkinBusy;
         button.disabled=busy;
+        var photo=el('quickPhoto');if(photo)photo.disabled=busy;
         var message=state.saving?'기록을 저장하는 중이야.'
           :queued||state.pendingRestored?''
           :draft||checkin?((draft?(state.composerMode==='edit'?'수정 중인 기록':'새 글'):'')+(draft&&checkin?' · ':'')+(checkin?'오늘 한 줄':'')+' · 아직 공유 전')

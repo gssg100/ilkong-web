@@ -132,7 +132,7 @@
               var rawError=payload.error;
               var message=typeof rawError==='string'?rawError:(rawError&&typeof rawError.message==='string'?rawError.message:'Supabase 요청을 처리하지 못했어.');
               var error=new Error(message);
-              error.code=payload.code||'SERVER';
+              error.code=response.status===401&&body.token?'AUTH':payload.code||'SERVER';
               error.detail=rawError;
               error.unreached=unreached;
               throw error;
@@ -237,7 +237,7 @@
       }
 
       var SUPABASE_DIRECT_FUNCTIONS={
-        apiMonthV670:true,apiSaveMonthV670:true,apiCommentPinV660:true,apiFamilyActivityV630:true,apiConversationV630:true,apiConfirmHandoverV630:true,apiViewCommentsV630:true,
+        apiMonthV670:true,apiSaveMonthV670:true,apiCommentPinV660:true,apiSeePostsV680:true,apiNoteFaultV681:true,apiVisibleMarksV681:true,apiFamilyActivityV630:true,apiConversationV630:true,apiConfirmHandoverV630:true,apiViewCommentsV630:true,
         apiSaveChecklistItemV500:true,apiGetPreparationPlanV500:true,apiSavePreparationPlanV500:true,
         apiCheckUpdatesV240:true,apiGetCapsulesV310:true,apiGetCheckupNotesV310:true,apiGetChecklistV320:true,
         apiExportBookV310:true,apiExportDataV370:true,apiSetCheckupV291:true,apiSetBirthV289:true,apiSetTripV380:true,
@@ -261,6 +261,7 @@
           // PIN 변경은 성공 시 기존 세션을 폐기한다. 응답 유실 뒤에는 같은 세션으로
           // 재시도할 수 없으므로, 결과가 불명확하면 로그인 화면에서 확인하게 한다.
           if(name==='apiChangePinV320') return send();
+          if(name==='apiNoteFaultV681') return send();
           // 직접 저장은 요청번호/인자 해시로 멱등 처리된다. 그래서 게이트웨이·일시 네트워크
           // 오류만 한 번 재시도해도 같은 기록이 두 번 생기지 않는다.
           return send().catch(function(error){
@@ -274,6 +275,12 @@
       }
 
       function callApi(name,args,timeout){
+        return dispatchApi(name,args,timeout).catch(function(error){
+          if(typeof handleRequestFailure==='function')handleRequestFailure(name,args&&args[0],error);
+          throw error;
+        });
+      }
+      function dispatchApi(name,args,timeout){
         // 로그인도 Supabase를 운영 원본으로 쓴다. Edge 내부에서 아직 이관 전 PIN만
         // GAS로 검증·이관하므로 브라우저가 평소에 레거시 브리지를 열 필요가 없다.
         if(name==='apiLoginV221'){

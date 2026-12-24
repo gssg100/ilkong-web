@@ -16,6 +16,7 @@ is loaded as code. Photos are always passed separately as binary data.
 To reproduce or replace the decoder, unpack `npm pack libheif-js@1.23.7` in
 a scratch directory. The uncompressed SHA-256 is
 `7fbdcc89c4cc527cb55e8befc9c5178fc5bef6500536dd9df7fcefa1b669663c`.
-Compress package/libheif/libheif.js with Node zlib.gzipSync(bytes, {level:9}),
-replace this gzip file and update the filename in scripts/build-web.mjs
-if needed. Run `npm run build` and `npm run verify:release` from the web root.
+The v6.9.0 bundle uses Python zopfli 0.4.0 with
+`zopfli.gzip.compress(bytes, numiterations=12)` to fit the same decoder
+in less space. Check the decompressed bytes against the SHA-256 above.
+Run `npm run build` and `npm run verify:release` from the web root.

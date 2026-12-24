@@ -37,7 +37,7 @@
         var id=input.dataset.postId,info=state.replyTargets[id],row=draftFor(id,info&&info.id);
         var box=input.closest('.comments-panel').querySelector('.reply-status');
         if(!box)return;
-        text(box,row?(state.threadStore.failed?'기기 저장 실패 · 화면을 닫기 전에 복사해 줘.':row.operation?(unsureComment(row).sent===row.value?'전송 확인 전 · 다시 누르면 한 건으로 저장돼.':'앞서 보낸 댓글을 고치는 중 · 등록하면 한 건으로 저장돼.'):navigator.onLine===false?'오프라인 · 이 기기에 보관 중 · 연결 후 등록해 줘.':'이 기기에만 보관 중'):'');
+        text(box,row?(state.threadStore.failed?'기기 저장 실패 · 화면을 닫기 전에 복사해 줘.':row.operation?(unsureComment(row).sent===row.value?'전송 확인 전 · 다시 누르면 한 건으로 저장돼.':'앞서 보낸 댓글을 고치는 중 · 등록하면 한 건으로 저장돼.'):navigator.onLine===false?'오프라인 · 등록을 누르면 연결될 때 자동으로 보내.':'이 기기에만 보관 중'):'');
         // WebKit can cancel a tap if blur replaces the text node under the pointer.
         var send=input.closest('.comment-form').querySelector('.comment-send'),label=row&&row.operation&&unsureComment(row).sent===row.value?'재시도':'등록';
         if(send.textContent!==label)send.textContent=label;
@@ -129,6 +129,7 @@
               if(!count)hide(card.querySelector('.next-unread'));
             }
             state.readVersion={};
+            if(state.newsSummary)state.newsSummary.unread=Math.max(0,state.newsSummary.unread-ids.length);
             (state.news||[]).forEach(function(n){if(n.type==='comment'&&ids.includes(n.commentId))n.unread=false;});
             paintNewsSummary();updateCareUnread();
           }).catch(function(){}).then(function(){
@@ -137,10 +138,12 @@
         });
       }
       function paintNewsSummary(){
-        var list=state.news||[],unread=list.filter(function(n){return n.unread;}).length;
+        var list=(state.featuredNews||[]).concat(state.news||[]),unread=state.newsSummary?state.newsSummary.unread:list.filter(function(n){return n.unread;}).length;
         text(el('newsLabel'),list.length?'전체 소식':'소식 보기');
-        paintShortcuts(unread);
+        paintShortcuts(unread);paintNewPosts();
         var line=list.find(function(n){return n.type==='post'&&n.title==='오늘 한 줄';}),target=el('partnerLine');
+        // 새 글 카드에 이미 보이는 한 줄은 두 번 보여 주지 않는다.
+        if(line&&(newPosts()[0]||{}).postId===line.postId)line=null;
         if(target){
           target.classList.toggle('hidden',!line);text(target,line?(line.authorName||'상대')+'의 한 줄'+(line.createdAt?' · '+shortDateTime(line.createdAt):'')+'\n'+String(line.preview||'').slice(0,55)+' ›':'');
           target.onclick=line?function(){openDiscussion(line.postId,'',{write:true});}:null;
@@ -150,18 +153,48 @@
         button.classList.toggle('hidden',!hand||!enabled);
         text(button,hand&&enabled?'인수인계 · '+hand.preview.replace(/^\d\d:\d\d\s*/, '').slice(0,40)+'  ›':'');
       }
-      function refreshNews(force){
+      function refreshNews(force,more){
         if(!state.session||state.logoutBusy)return;
         var owner=state.session.token,stamp=Date.now();
+        var viewing=state.discussion&&state.discussion.back==='newsSheet'||!el('newsSheet').classList.contains('hidden');
+        var filter=viewing?state.newsFilter||'all':'all';
+        if(more&&(!state.newsCursor||state.newsPageFilter!==filter||state.newsPaging))return;
+        if(!force&&state.newsDepth>1&&viewing)return;
         if(!force&&state.newsAt&&stamp-state.newsAt<25000)return;
         if(navigator.onLine===false){text(el('newsState'),'오프라인 · 연결되면 소식을 확인할게.');return;}
         state.newsAt=stamp;
         var job=state.newsJob={},pinsVersion=state.pinsVersion,readVersion=state.readVersion;
         text(el('newsState'),'소식을 확인하는 중…');
-        return callApi('apiFamilyActivityV630',[owner,'v660'],18000).then(unwrap).then(function(data){
+        state.newsPaging=!!more;
+        return callApi('apiFamilyActivityV630',[owner,'v660',{filter:filter,cursor:more?state.newsCursor:null}],18000).then(unwrap).then(function(data){
           if(!state.session||state.session.token!==owner||state.newsJob!==job)return;
           if(!data||!Array.isArray(data.events))throw Error();
+          state.newsPaging=false;
+          if(data.summary){
+            if(more){
+              var keys=new Set((state.news||[]).map(function(n){return n.id;}));
+              data.events=(state.news||[]).concat(data.events.filter(function(n){return !keys.has(n.id);}));
+              if(filter==='later'||filter==='keep'){
+                var savedKeys=new Set((state.pins||[]).map(function(n){return n.id;}));
+                data.pins=(state.pins||[]).concat((data.pins||[]).filter(function(n){return !savedKeys.has(n.id);}));
+              }else data.pins=state.pins;
+              state.newsLimit+=20;
+            }else state.featuredNews=data.featured||[];
+            state.newsDepth=more?state.newsDepth+1:1;
+            state.newsPageFilter=filter;
+            state.newsCursor=data.nextCursor||null;
+            state.newsSummary=data.summary;
+            if(!more){state.visibleMarks=new Map();state.markRequest=null;}
+            var hiddenFresh=new Set();
+            state.featuredNews.concat(data.events).forEach(function(n){if(n.isNew&&state.seenPosts&&state.seenPosts[n.postId])hiddenFresh.add(n.postId);});
+            state.newsSummary.fresh=Math.max(0,state.newsSummary.fresh-hiddenFresh.size);
+            applySeenPosts(state.featuredNews);
+          }else{
+            state.newsSummary=null;state.newsCursor=null;state.featuredNews=[];
+          }
+          applySeenPosts(data.events);
           if(readVersion!==state.readVersion){
+            if(data.summary){state.newsAt=0;return refreshNews(true);}
             var read=new Set((state.news||[]).filter(function(n){return n.type==='comment'&&!n.unread;}).map(function(n){return n.commentId;}));
             data.events.forEach(function(n){if(n.type==='comment'&&read.has(n.commentId))n.unread=false;});
           }
@@ -171,10 +204,11 @@
             state.pins=data.pins;
           }
           state.news=data.events;paintNewsSummary();updateCareUnread();
-          text(el('newsState'),(state.news.length||(state.pins||[]).length)?'최신순 · 새 댓글은 말풍선을 보면 읽음으로 바뀌어.':'아직 받은 소식이 없어.');
-          if(changed&&!el('newsSheet').classList.contains('hidden'))renderNews();
+          text(el('newsState'),(state.news.length||(state.pins||[]).length)?'최신순 · 새 글과 새 댓글은 보면 읽음으로 바뀌어.':'아직 받은 소식이 없어.');
+          if((changed||data.summary)&&!el('newsSheet').classList.contains('hidden'))renderNews();
         }).catch(function(){
           if(state.newsJob!==job)return;
+          state.newsPaging=false;
           text(el('newsState'),'소식을 확인하지 못했어. 새로고침해 줘.');
           text(el('newsLabel'),'다시 확인');
         });
@@ -197,9 +231,12 @@
         items.slice(0,state.newsLimit).forEach(function(group){
           var n=group[0];
           var row=document.createElement('article');row.className='news-entry';
-          var jump=reactionButton('news-jump','',function(){openDiscussion(n.postId,n.commentId,{back:'newsSheet'});});
+          var jump=reactionButton('news-jump','',function(){
+            if(n.type==='month'){openMonth(n.month,'newsSheet');return;}
+            openDiscussion(n.postId,n.commentId,{back:'newsSheet'});
+          });
           var meta=document.createElement('small'),title=document.createElement('strong'),snippet=document.createElement('span');
-          meta.textContent=(n.unread?'● 새 소식 · ':'')+(n.mine?'나':n.authorName||'상대')+(n.createdAt?' · '+shortDateTime(n.createdAt):'');
+          meta.textContent=(n.unread||n.isNew?'● 새 소식 · ':'')+(n.mine?'나':n.authorName||'상대')+(n.createdAt?' · '+shortDateTime(n.createdAt):'');
           title.textContent=n.title+'  ›';
           snippet.textContent=n.preview||'기록 보기';
           jump.append(meta,title);
@@ -221,10 +258,11 @@
           root.appendChild(row);
         });
         if(!items.length&&state.news){
-          var empty={unread:'안 본 댓글이 없어.',later:'댓글의 ‘나중에’를 누르면 여기에서 이어서 답할 수 있어.',keep:'댓글에서 ‘더보기 → 이 댓글 보관’을 눌러 봐.'};
+          var empty={fresh:'안 본 새 글이 없어.',unread:'안 본 댓글이 없어.',later:'댓글의 ‘나중에’를 누르면 여기에서 이어서 답할 수 있어.',keep:'댓글에서 ‘더보기 → 이 댓글 보관’을 눌러 봐.'};
           root.append(empty[state.newsFilter]||'이곳에 표시할 소식이 없어.');
         }
         if(items.length>state.newsLimit)root.appendChild(reactionButton('secondary','이전 소식 더 보기',function(){state.newsLimit+=20;renderNews();}));
+        else if(state.newsCursor&&state.newsPageFilter===state.newsFilter)root.appendChild(reactionButton('secondary','이전 소식 더 보기',function(){refreshNews(true,true);}));
         sheet.scrollTop=top;
       }
       function closeDiscussion(){
@@ -250,7 +288,7 @@
           renderNews();
           var button=el('newsList').querySelectorAll('.news-jump')[index];
           if(button)button.focus({preventScroll:true});
-          refreshNews(true);
+          if(!(state.newsDepth>1))refreshNews(true);
         }
       }
       function openDiscussion(postId,commentId,options){
@@ -282,6 +320,7 @@
           var photos=card.querySelector('.photos');if(photos)photos.replaceWith(photoStrip(post.images));
           card.querySelector('.comments-panel').id='discussionPanel';card.querySelector('.comment-toggle').setAttribute('aria-controls','discussionPanel');
           root.replaceChildren(card);
+          markPostsSeen([postId]);
           reconcileThread(post);
           if(commentId&&!options.reply)revealConversation(postId,commentId);
           if(options.reply){
@@ -313,7 +352,7 @@
         });
       }
       function resetConversations(){
-        resetDuo();state.tripBaseline=null;state.notifyJob=null;state.pendingConversation='';
+        resetDuo();resetNewPosts();state.tripBaseline=null;state.notifyJob=null;state.pendingConversation='';
         discussionNotice('');
         ['tripName','tripFrom','tripTo','prepSearch'].forEach(function(id){el(id).value='';});
         el('prepWho').replaceChildren();hide(el('retryNotify'));
@@ -324,6 +363,7 @@
         hide(el('pairSheet'));hide(el('newsShortcuts'));
         ['keptNews','laterNews','unreadNews'].forEach(function(id){text(el(id),'');});
         state.news=null;state.newsAt=0;state.newsJob=null;state.threadStore=null;state.discussion=null;
+        state.newsSummary=null;state.visibleMarks=null;state.markRequest=null;state.featuredNews=[];state.newsCursor=null;state.newsPageFilter='';state.newsDepth=0;state.newsPaging=false;
         ['newsSheet','discussion','homeHandover'].forEach(function(id){hide(el(id));});
         ['discussionBody','newsList','homeHandover','newsState'].forEach(function(id){el(id).replaceChildren();});
         text(el('newsLabel'),'소식 보기');
@@ -346,7 +386,7 @@
         el('homeHandover').onclick=function(){openNews('handover');};
         el('closeNews').onclick=function(){closeOverlaySheet('newsSheet');};
         el('refreshNews').onclick=function(){refreshNews(true);loadSharedChanges();};
-        el('newsFilter').onchange=function(){this.closest('.sheet').scrollTop=0;state.newsFilter=this.value;state.newsLimit=20;renderNews();loadSharedChanges();};
+        el('newsFilter').onchange=function(){this.closest('.sheet').scrollTop=0;state.newsFilter=this.value;state.newsLimit=20;renderNews();refreshNews(true);loadSharedChanges();};
         el('closeDiscussion').onclick=closeDiscussion;
         el('viewerReply').onclick=function(){if(state.viewerPost)openDiscussion(state.viewerPost.id,'',{back:'photoViewer',write:true});};
         el('showHandover').onchange=function(){storageSet('ilkong_hide_handover_'+currentUserId(),this.checked?'0':'1');paintNewsSummary();};
@@ -364,7 +404,7 @@
         }
         window.setInterval(function(){
           if(!document.hidden&&state.session&&!state.logoutBusy){
-            watchUnread();
+            watchUnread();watchNewPosts();
             if((state.pendingConversation||location.hash)&&!overlayOpen())followReactionLink();
           }
         },500);

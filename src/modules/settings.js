@@ -1,5 +1,5 @@
       function scopedDraftKeys(user){
-        var keys=['ilkong_discussion_'+user,'ilkong_trip_'+user,'ilkong_task_'+user,'ilkong_consult_'+user,'ilkong_item_'+user,'ilkong_plan_draft_'+user,'ilkong_letter_draft_'+user,'ilkong_labor_v460_'+user,'ilkong_nursery_v600_'+user,'ilkong_care_queue_v672_'+user,'ilkong_health_drafts_'+user,'ilkong_kick_v290_'+user];
+        var keys=['ilkong_outbox_v681_'+user,'ilkong_discussion_'+user,'ilkong_trip_'+user,'ilkong_task_'+user,'ilkong_consult_'+user,'ilkong_item_'+user,'ilkong_plan_draft_'+user,'ilkong_letter_draft_'+user,'ilkong_labor_v460_'+user,'ilkong_nursery_v600_'+user,'ilkong_care_queue_v672_'+user,'ilkong_health_drafts_'+user,'ilkong_kick_v290_'+user];
         try{
           for(var i=0;i<window.localStorage.length;i++){
             var key=window.localStorage.key(i);
@@ -185,6 +185,9 @@
         if(typeof planEditor!=='undefined'&&(planEditor.busy||(planEditor.dirty&&!rememberPlan()))){
           toast('출산 계획서 저장 상태를 먼저 확인해 줘.');return Promise.resolve(false);
         }
+        if(state.careFlush||state.offlineFlushBusy||state.checkinBusy){
+          toast('전송 중이야. 끝난 뒤 로그아웃해 줘.');return Promise.resolve(false);
+        }
         if(state.saving||state.composerClosing||state.composerMode==='edit'){
           toast('작성·수정 중인 기록을 마무리하고 로그아웃해 줘.');
           return Promise.resolve(false);
@@ -198,7 +201,7 @@
           if(currentUserId()!==oldUser) return false;
           var activeDraft=!!(String(el('postTitle').value||'').trim()||String(el('postBody').value||'').trim()||state.selectedMood||state.images.length||state.saveAttempt);
           var hasDraft=scopedDraftKeys(oldUser).length>0||activeDraft||!!pending||hasLocalDraft(draftKey(oldUser))||hasLocalDraft(checkinDraftKey(oldUser));
-          if(hasDraft&&!confirm('글·사진·한 줄·우리의 한 달·건강·검진·출산 계획서·준비물·상담·할 일·편지·태동·진통·육아 초안을 이 기기에 보관할까? 같은 계정으로 다시 로그인하면 복구할 수 있지만, 공유 기기에서는 남아 있어.\n\n[확인] 보관하고 로그아웃 / [취소] 다른 선택')){
+          if(hasDraft&&!confirm('전송 대기 목록과 글·사진·한 줄·우리의 한 달·건강·검진·출산 계획서·준비물·상담·할 일·편지·태동·진통·육아 초안을 이 기기에 보관할까? 같은 계정으로 다시 로그인하면 복구할 수 있지만, 공유 기기에서는 남아 있어.\n\n[확인] 보관하고 로그아웃 / [취소] 다른 선택')){
             if(!confirm('초안을 이 기기에서 삭제하고 로그아웃할까? 삭제하면 글과 첨부 사진을 복구할 수 없어.\n\n[확인] 초안 삭제 / [취소] 로그아웃 취소')) return false;
             keepDrafts=false;
           }
@@ -222,7 +225,9 @@
           return clearLogoutReadCache().then(function(){
             clearLogoutNativeCache();
             if(keepDrafts) return true;
-            return idbRemove(pendingSaveKey(oldUser)).then(function(){
+            return (typeof discardOutboxPhotos==='function'?discardOutboxPhotos():Promise.resolve()).then(function(){
+              return idbRemove(pendingSaveKey(oldUser));
+            }).then(function(){
               storageRemove(draftKey(oldUser));
               storageRemove(checkinDraftKey(oldUser));
               scopedDraftKeys(oldUser).forEach(storageRemove);
@@ -252,6 +257,8 @@
       }
 
       function resetAppStateForLogout(){
+        if(typeof resetPastPhotos==='function')resetPastPhotos();
+        if(typeof resetOutbox==='function')resetOutbox();
         resetConversations();
         state.pushIssue='';pushBusy(false);
         state.loginAttemptGeneration++;

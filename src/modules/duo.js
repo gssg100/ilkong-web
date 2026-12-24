@@ -11,7 +11,8 @@
         document.querySelectorAll('[data-changes]').forEach(function(box){box.checked=false;});
       }
       function bindDuo(){
-        el('offlineOpen').onclick=el('libraryCompose').onclick=openComposer;
+        el('libraryCompose').onclick=openComposer;
+        el('offlineOpen').onclick=function(){viewQueuedPost(firstQueuedPost());};
         el('restorePhotoSearch').onclick=restorePhotoSearch;
         el('shiftMore').onclick=function(){openShortcut('shift',true);};
         el('monthMore').onclick=function(){openShortcut('month',true);};
@@ -80,6 +81,8 @@
       function updateCareUnread(){
         var unread=new Set((state.news||[]).filter(function(n){return n.unread;}).map(function(n){return n.postId;}));
         el('careList').querySelectorAll('[data-care-post]').forEach(function(row){
+          var post=findPost(row.dataset.carePost)||(state.nursery&&state.nursery.posts||[]).find(function(p){return p.id===row.dataset.carePost;});
+          if(post&&post.commentState&&post.commentState.unreadCount>0)unread.add(row.dataset.carePost);
           text(row.querySelector('.care-talk'),unread.has(row.dataset.carePost)?'새 댓글 · 대화 보기 ›':'대화 보기 ›');
         });
       }
@@ -121,7 +124,7 @@
         openOverlaySheet('shiftSheet',back);text(root,'최근 돌봄과 전달 메모를 확인하고 있어…');
         var types=['수유','기저귀','수면'];
         var requests=types.map(function(type){return fetchCareType(type,active,0);});
-        requests.push(callApi('apiFamilyActivityV630',[owner,'v660'],18000).then(unwrap),loadPreparationPlan());
+        requests.push(callApi('apiFamilyActivityV630',[owner,'v660',{filter:'handover'}],18000).then(unwrap),loadPreparationPlan());
         Promise.allSettled(requests).then(function(results){
           if(!active())return;
           job.at=Date.now();
@@ -158,7 +161,8 @@
               }).catch(function(){if(state.shiftJob===job){ack.disabled=false;if(active())toast('최신 메모를 다시 확인해 줘.');}});
             });hand.appendChild(ack);
           });
-          var tasks=duoNode('section','','duo-card'),plan=results[4].value&&preparationState.plan;
+        if(news&&news.nextCursor)hand.appendChild(duoButton('인수인계 더 보기 ›',function(){closeOverlaySheet('shiftSheet');openNews('handover');},'home-text-button'));
+        var tasks=duoNode('section','','duo-card'),plan=results[4].value&&preparationState.plan;
           tasks.appendChild(duoNode('h3','남은 일'));root.appendChild(tasks);
           if(!plan)tasks.appendChild(duoNode('p','할 일을 확인하지 못했어.'));
           else {

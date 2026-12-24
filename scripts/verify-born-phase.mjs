@@ -7,7 +7,7 @@ const read=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8').re
 const template=read('index.template.html'),nursery=read('modules/nursery.js'),health=read('modules/health.js');
 const section=(from,to)=>template.slice(template.indexOf(from),template.indexOf(to,template.indexOf(from)));
 const ids=html=>[...html.matchAll(/<button id="(\w+)"/g)].map(m=>m[1]);
-const shown={moreCareGrid:ids(section('<div id="moreCareGrid"','</section>')),moreMemoryGrid:ids(section('<div id="moreMemoryGrid"','</section>')),pregArchiveGrid:[]};
+const shown={moreCareGrid:ids(section('<div id="moreCareGrid"','</section>')),moreMemoryGrid:ids(section('<div id="moreMemoryGrid"','</section>')),rareGrid:ids(section('<div id="rareGrid"','</section>')),pregArchiveGrid:[]};
 
 function menus(){
   const grids={},parent={},nodes={};

@@ -402,8 +402,8 @@
               return new Promise(function(resolve){ setTimeout(resolve,700*Math.pow(2,attempt)); })
                 .then(function(){ return loadImageNow(imageId,box,variant,attempt+1); });
             }
-            // 썸네일 URL 자체가 깨진 경우에만 원본으로 한 번 복구한다.
-            // 서버 timeout/장애는 원본 API까지 연쇄 호출하지 않고 사용자가 다시 눌러 재시도한다.
+            // 썸네일 URL 자체가 깨진 경우에만 보관본으로 한 번 복구한다.
+            // 서버 timeout/장애는 보관본 API까지 연쇄 호출하지 않고 사용자가 다시 눌러 재시도한다.
             if(box&&box.isConnected&&variant==='thumbnail'&&/사진 표시 실패/i.test(errorMessage(error))){
               return invalidateImageCache(imageId,'thumbnail').catch(function(){}).then(function(){
                 return fetchImageUrl(imageId,'original',true).then(function(url){
@@ -440,13 +440,13 @@
 
       function fetchOriginalPhotoBlob(imageId,attempt){
         return fetchImageUrl(imageId,'original',true).then(function(url){
-          if(!looksLikeImageUrl(url)) throw new Error('사진 원본 주소를 확인하지 못했어.');
+          if(!looksLikeImageUrl(url)) throw new Error('사진 보관본 주소를 확인하지 못했어.');
           return fetch(url,{mode:'cors',credentials:'omit',redirect:'error'});
         }).then(function(response){
-          if(!response.ok) throw new Error('사진 원본을 내려받지 못했어.');
+          if(!response.ok) throw new Error('사진 보관본을 내려받지 못했어.');
           return response.blob();
         }).then(function(blob){
-          if(!blob.size||!/^image\/(jpeg|png|webp|gif)$/i.test(blob.type)) throw new Error('사진 원본 형식을 확인하지 못했어.');
+          if(!blob.size||!/^image\/(jpeg|png|webp|gif)$/i.test(blob.type)) throw new Error('사진 보관본 형식을 확인하지 못했어.');
           return blob;
         }).catch(function(error){ if(!attempt) return fetchOriginalPhotoBlob(imageId,1); throw error; });
       }
@@ -572,6 +572,11 @@
       }
       function setViewerRecordMode(open){
         state.viewerRecordOpen=!!open;
+        if(typeof togglePhotoWriting==='function'){
+          togglePhotoWriting(false);
+          el('photoActions').classList.toggle('hidden',!!open||!state.viewerPost||!state.viewerPost.id);
+          paintPhotoReactions();
+        }
         el('photoViewer').classList.toggle('record-open',!!open);
         var button=el('viewerRecordBtn'), panel=el('viewerRecordPanel');
         button.classList.toggle('hidden',!state.viewerPost);
@@ -611,14 +616,14 @@
         text(el('viewerCount'),images.length?(state.viewerIndex+1)+' / '+images.length:'0 / 0');
         el('viewerPrev').disabled=images.length<2; el('viewerNext').disabled=images.length<2;
         if(!item){ stage.innerHTML='<span class="viewer-loading">사진이 없어.</span>'; return; }
-        stage.innerHTML='<span class="viewer-loading">원본 사진 불러오는 중…</span>';
-        // v2.8.6: 기기에 이미 있는 썸네일을 즉시 보여주고, 원본이 도착하면 바꿔치기한다.
-        // 원본이 먼저 도착했거나 뷰어가 넘어갔으면 미리보기는 스스로 물러난다.
+        stage.innerHTML='<span class="viewer-loading">보관본 사진 불러오는 중…</span>';
+        // v2.8.6: 기기에 이미 있는 썸네일을 즉시 보여주고, 보관본이 도착하면 바꿔치기한다.
+        // 보관본이 먼저 도착했거나 뷰어가 넘어갔으면 미리보기는 스스로 물러난다.
         var originalState={done:false,failed:false};
         var sequence=state.viewerSequence=(state.viewerSequence||0)+1;
         function offerRetry(){
           var retry=document.createElement('button');retry.type='button';retry.className='viewer-retry';
-          retry.textContent='원본 다시 시도';retry.onclick=function(){if(stillCurrent())renderViewer();};
+          retry.textContent='보관본 다시 시도';retry.onclick=function(){if(stillCurrent())renderViewer();};
           stage.appendChild(retry);
         }
         var stillCurrent=function(){ return state.viewerSequence===sequence&&!el('photoViewer').classList.contains('hidden')&&state.viewerImages[state.viewerIndex]===item; };
@@ -630,7 +635,7 @@
             stage.innerHTML=''; stage.appendChild(img);
             attachZoom(img,stage);
             var tag=document.createElement('span'); tag.className='viewer-original-tag';
-            tag.textContent=originalState.failed?'원본을 불러오지 못했어 · 미리보기 표시 중':'원본 불러오는 중…';
+            tag.textContent=originalState.failed?'보관본을 불러오지 못했어 · 미리보기 표시 중':'보관본 불러오는 중…';
             stage.appendChild(tag);if(originalState.failed)offerRetry();
           };
           img.src=url;
@@ -642,13 +647,13 @@
           originalState.failed=true;
           if(!stillCurrent()) return;
           var preview=stage.querySelector('.viewer-preview');
-          if(preview){ var tag=stage.querySelector('.viewer-original-tag'); if(tag) tag.textContent='원본을 불러오지 못했어 · 미리보기 표시 중'; }
+          if(preview){ var tag=stage.querySelector('.viewer-original-tag'); if(tag) tag.textContent='보관본을 불러오지 못했어 · 미리보기 표시 중'; }
           else stage.innerHTML='<span class="viewer-loading">사진을 불러오지 못했어.</span>';
           offerRetry();
         };
         loadApprovedImage(item.id,'original',0).then(function(img){
           if(!stillCurrent()) return;
-          img.alt='기록 사진 원본'; img.className='viewer-final';
+          img.alt='기록 사진 보관본'; img.className='viewer-final';
             originalState.done=true; if(!stillCurrent()) return;
             stage.innerHTML=''; stage.appendChild(img);
             attachZoom(img,stage);
