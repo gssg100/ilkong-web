@@ -1,8 +1,8 @@
       // Filter the complete result before grouping it into pages. A group keeps every target.
-      function newsGroups(){
+      function newsGroups(page){
         var filter=state.newsFilter,groups=new Map(),rows=[];
-        var privateList=filter==='keep'||filter==='later';
-        var list=privateList?(state.pins||[]).filter(function(p){return p.kind===filter;}).sort(function(a,b){return b.createdAt-a.createdAt;}):state.news||[];
+        var source=page||state,privateList=filter==='keep'||filter==='later';
+        var list=privateList?(source.pins||[]).filter(function(p){return p.kind===filter;}).sort(function(a,b){return b.createdAt-a.createdAt;}):source.news||[];
         list.forEach(function(n){
           if(privateList)n=Object.assign({title:filter==='later'?'나중에 답하기':'보관한 댓글'},n);
           else if(filter==='fresh'?!n.isNew:filter!=='all'&&n.type!==filter)return;
@@ -70,13 +70,21 @@
         button.title='나만 볼 수 있어';
         button.setAttribute('aria-label',(mark.kind==='later'?(saved?'나중에 답하기 해제':'나중에 답하기'):button.textContent)+' · 나만 보기');
       }
+      function updateMarkedPage(mark,enabled){
+        var page=state.newsPages&&state.newsPages.get(mark.kind);
+        if(!page)return;
+        page.pins=page.pins.filter(function(p){return !sameMark(p,mark);});
+        if(enabled)page.pins.unshift(Object.assign({},mark,{createdAt:Date.now(),id:mark.kind+':'+mark.commentId}));
+      }
       function forgetLater(postId,commentId){
         state.pinsVersion={};
         var kinds=state.visibleMarks&&state.visibleMarks.get(commentId);
         var removed=kinds?kinds.includes('later'):(state.pins||[]).some(function(p){return sameMark(p,{postId:postId,commentId:commentId,kind:'later'});});
         if(removed&&state.newsSummary)state.newsSummary.later=Math.max(0,state.newsSummary.later-1);
         if(kinds)state.visibleMarks.set(commentId,kinds.filter(function(kind){return kind!=='later';}));
-        state.pins=(state.pins||[]).filter(function(p){return !sameMark(p,{postId:postId,commentId:commentId,kind:'later'});});
+        var mark={postId:postId,commentId:commentId,kind:'later'};
+        state.pins=(state.pins||[]).filter(function(p){return !sameMark(p,mark);});
+        updateMarkedPage(mark,false);
         paintNewsSummary();
       }
       function markButton(mark){
@@ -91,6 +99,7 @@
             if(state.visibleMarks)state.visibleMarks.delete(mark.commentId);
             state.pins=(state.pins||[]).filter(function(p){return !sameMark(mark,p);});
             if(enabled)state.pins.unshift(Object.assign({},mark,{createdAt:Date.now()}));
+            updateMarkedPage(mark,enabled);
             toast(enabled?'나만 볼 수 있게 표시했어.':'표시를 해제했어.');
             if(!el('newsSheet').classList.contains('hidden'))renderNews();
           }).catch(function(){if(state.session&&state.session.token===owner)toast('표시를 확인하지 못했어. 연결 후 다시 확인해 줘.');})
@@ -365,17 +374,21 @@
       function reconcileThread(post){
         if(!Array.isArray(post.comments))return;
         var live=new Map(post.comments.filter(function(c){return !c.deleted;}).map(function(c){return [c.id,c];}));
-        (state.news||[]).forEach(function(n){
-          if(n.type!=='comment'||n.postId!==post.id)return;
-          var c=live.get(n.commentId);
-          n.preview=c?String(c.content||'').slice(0,140):'삭제된 댓글이야.';
-        });
-        state.pins=(state.pins||[]).filter(function(p){
-          if(p.postId!==post.id)return true;
-          var c=live.get(p.commentId);
-          if(!c)return false;
-          p.preview=String(c.content||'').slice(0,160);return true;
-        });
+        function update(page){
+          (page.news||[]).forEach(function(n){
+            if(n.type!=='comment'||n.postId!==post.id)return;
+            var c=live.get(n.commentId);
+            n.preview=c?String(c.content||'').slice(0,140):'삭제된 댓글이야.';
+          });
+          page.pins=(page.pins||[]).filter(function(p){
+            if(p.postId!==post.id)return true;
+            var c=live.get(p.commentId);
+            if(!c)return false;
+            p.preview=String(c.content||'').slice(0,160);return true;
+          });
+        }
+        update(state);
+        if(state.newsPages)state.newsPages.forEach(update);
       }
       function threadHeaderKey(post){
         return JSON.stringify([post.title,post.body,post.category,post.mood,post.edited,post.recordDate,post.images]);

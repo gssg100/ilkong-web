@@ -332,7 +332,7 @@
         state.openComments={};
         state.commentDrafts={};
         state.replyTargets={}; state.commentOperations={};
-        state.engagementBusy={};
+        state.engagementBusy={};state.favoriteBusy={};
         state.pendingEngagementUpdates={};
         state.hasMore=false;
         state.nextOffset=0;
@@ -358,6 +358,8 @@
         state.dialogReturnFocus=null; state.composerMode='create'; state.editingPostId=''; state.editAttempt=null; state.composerBackup=null; state.searchQuery=''; state.viewFilter='ALL'; state.monthFilter=''; state.activeTab=''; state.tabViews={}; hide(el('recoveryBanner')); closePhotoViewer();
         el('searchInput').value=''; el('viewFilter').value='ALL'; el('monthFilter').value='';
         state.catFilter=''; state.rangeFrom=''; state.rangeTo=''; state.recordSegment='ALL';
+        state.recordFavorite=state.recordTrip=false;state.recordFilterDraft=null;
+        delete el('libraryActiveFilters').dataset.labels;el('toggleLibraryFilters').setAttribute('aria-label','검색 필터');
         el('rangeFrom').value=''; el('rangeTo').value=''; el('libraryPeriodType').value='all';
         hide(el('monthFilterField')); hide(el('rangeFilterFields')); hide(el('libraryFilterPanel')); hide(el('libraryActiveFilters')); hide(el('rangeWarning'));
         text(el('libraryActiveFilters'),''); text(el('rangeWarning'),''); text(el('toggleLibraryFilters'),'필터');

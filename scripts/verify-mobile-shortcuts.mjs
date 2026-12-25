@@ -16,7 +16,8 @@ function run(names, dependencies = {}) {
   return c;
 }
 function node(value = '') {
-  return { value, textContent: '', innerHTML: '', attributes: {}, children: [], events: {},
+  return { value, textContent: '', innerHTML: '', attributes: {}, dataset: {}, children: [], events: {},
+    replaceChildren() { this.children = []; }, focus() {},
     classList: { hidden: true, contains() { return this.hidden; }, toggle(_, hidden) { this.hidden = hidden; } },
     setAttribute(key, value) { this.attributes[key] = value; },
     removeAttribute(key) { delete this.attributes[key]; },
@@ -30,7 +31,10 @@ const hide = target => target.classList.hidden = true;
 test('collapsing filters preserves the active search and dates and updates expanded state', () => {
   const nodes = { libraryFilterPanel: node(), toggleLibraryFilters: node() };
   const state = { searchQuery: '기록', rangeFrom: '2026-10-01' };
-  const c = run(['toggleLibraryFilters'], { state, el: id => nodes[id] });
+  const c = run(['toggleLibraryFilters','cancelLibraryDraft','closeLibraryDraft'], {
+    state, el: id => nodes[id], hide, show: n => n.classList.hidden = false,
+    fillLibraryDraft: original => state.recordFilterDraft = {...original},
+  });
   c.toggleLibraryFilters();
   assert.equal(nodes.libraryFilterPanel.classList.hidden, false);
   assert.equal(nodes.toggleLibraryFilters.attributes['aria-expanded'], 'true');
@@ -40,38 +44,43 @@ test('collapsing filters preserves the active search and dates and updates expan
   assert.equal(state.rangeFrom, '2026-10-01');
 });
 
-test('month and explicit date ranges cannot silently intersect after changing period mode', () => {
-  const nodes = Object.fromEntries(['libraryPeriodType', 'monthFilterField', 'rangeFilterFields', 'monthFilter', 'rangeFrom', 'rangeTo', 'rangeWarning'].map(id => [id, node('old')]));
-  const state = { monthFilter: '2026-10', rangeFrom: '2026-09-01', rangeTo: '2026-09-30', home: { posts: [] } };
+test('draft month and date ranges never intersect or change the applied period before confirmation', () => {
+  const nodes = Object.fromEntries(['libraryPeriodType', 'monthFilterField', 'rangeFilterFields', 'monthFilter', 'rangeFrom', 'rangeTo', 'rangeWarning'].map(id => [id, node()]));
+  const state = { monthFilter: '2026-10', home: { posts: [] } };
   let renders = 0;
-  const c = run(['setLibraryPeriod'], { state, el: id => nodes[id], text, hide, renderPosts: () => renders++ });
+  const c = run(['setLibraryPeriod'], { state, el: id => nodes[id], text, hide, today: ()=>'2026-10-26',renderPosts: () => renders++ });
+  nodes.rangeFrom.value='2026-09-01';nodes.rangeTo.value='2026-09-30';
   c.setLibraryPeriod('month');
-  assert.equal(state.monthFilter, '2026-10');
-  assert.equal(state.rangeFrom, '');
-  assert.equal(state.rangeTo, '');
+  assert.equal(nodes.monthFilter.value, '2026-10');
+  assert.equal(nodes.rangeFrom.value, '');
+  assert.equal(nodes.rangeTo.value, '');
   assert.equal(nodes.monthFilterField.classList.hidden, false);
   assert.equal(nodes.rangeFilterFields.classList.hidden, true);
   c.setLibraryPeriod('range');
-  assert.equal(state.monthFilter, '');
   assert.equal(nodes.monthFilter.value, '');
   assert.equal(nodes.rangeFilterFields.classList.hidden, false);
-  state.rangeFrom = '2026-10-01';
+  nodes.rangeFrom.value = '2026-10-01';
   c.setLibraryPeriod('all');
-  assert.equal(state.rangeFrom, '');
+  assert.equal(nodes.rangeFrom.value, '');
   assert.equal(nodes.rangeFilterFields.classList.hidden, true);
-  assert.equal(renders, 3);
+  assert.equal(state.monthFilter,'2026-10');
+  assert.equal(renders, 0);
 });
 
-test('filter badge counts the category while summary also shows search and dates', () => {
-  const nodes = { viewFilter: { options: [{ textContent: '사진 있는 기록만' }], selectedIndex: 0 }, toggleLibraryFilters: node(), libraryActiveFilters: node() };
+test('filter badge counts applied conditions except search, and each chip is removable', () => {
+  const nodes = { viewFilter: { options: [{ value:'PHOTO', textContent: '사진 있는 기록만' }] }, toggleLibraryFilters: node(), libraryActiveFilters: node(),libraryResetNow:node() };
   const state = { searchQuery: '여행', catFilter: 'PHOTO', rangeFrom: '2026-10-01', rangeTo: '2026-10-26' };
-  const c = run(['renderLibraryFilterSummary'], { state, el: id => nodes[id], text });
+  const removed=[];
+  const c = run(['renderLibraryFilterSummary'], { state, document: { createElement:()=>node() }, removeLibraryFilter:key=>removed.push(key),el: id => nodes[id], text });
   c.renderLibraryFilterSummary();
-  assert.equal(nodes.toggleLibraryFilters.textContent, '필터 1');
-  assert.equal(nodes.libraryActiveFilters.textContent, '“여행” · 2026-10-01 ~ 2026-10-26 · 사진 있는 기록만');
+  assert.equal(nodes.toggleLibraryFilters.textContent, '필터 2');
+  assert.deepEqual(nodes.libraryActiveFilters.children.map(child=>child.textContent), ['“여행”','2026-10-01 ~ 2026-10-26','사진 있는 기록만']);
+  nodes.libraryActiveFilters.children.forEach(child=>child.events.click());
+  assert.deepEqual(removed,['query','period','category']);
   state.catFilter = '';
   c.renderLibraryFilterSummary();
-  assert.equal(nodes.libraryActiveFilters.textContent, '“여행” · 2026-10-01 ~ 2026-10-26');
+  assert.equal(nodes.toggleLibraryFilters.textContent,'필터 1');
+  assert.deepEqual(nodes.libraryActiveFilters.children.map(child=>child.textContent), ['“여행”','2026-10-01 ~ 2026-10-26']);
   state.searchQuery=state.rangeFrom=state.rangeTo='';
   c.renderLibraryFilterSummary();
   assert.equal(nodes.libraryActiveFilters.classList.hidden, true);

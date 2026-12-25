@@ -32,24 +32,30 @@ function baseState() {
 test('record select applies PHOTO, MOOD, CAT and resets ALL', () => {
   const state = { ...baseState(), home: { posts } };
   const calls = [];
-  const c = run(['setLibraryCategoryFilter', 'filteredPosts'], {
-    state,
+  const fields={viewFilter:{},monthFilter:{},libraryPeriodType:{value:'all'},toggleLibraryFilters:{focus(){}}};
+  const c = run(['applyLibraryDraft', 'filteredPosts','finishLibraryChange'], {
+    state,el:id=>fields[id],closeLibraryDraft:()=>{state.recordFilterDraft=null;},
     ensureAllPostsForLibrary: (reason) => calls.push(reason),
     renderPosts: (items) => calls.push(c.filteredPosts(items).map((item) => item.id).join(',')),
     scrollFeedTop: () => {},
   });
-  c.setLibraryCategoryFilter('PHOTO');
+  function apply(category){
+    state.recordFilterDraft={recordSegment:'ALL',recordFavorite:false,recordTrip:false};
+    fields.viewFilter.value=category;c.applyLibraryDraft();
+  }
+  apply('PHOTO');
   assert.equal(state.catFilter, 'PHOTO');
   assert.equal(calls.at(-1), 'photo');
-  c.setLibraryCategoryFilter('MOOD:😴');
+  apply('MOOD:😴');
   assert.equal(calls.at(-1), 'hospital');
-  c.setLibraryCategoryFilter('CAT:병원');
+  apply('CAT:병원');
   assert.equal(calls.at(-1), 'hospital');
-  c.setLibraryCategoryFilter('ALL');
+  apply('ALL');
   assert.equal(state.catFilter, '');
   assert.equal(calls.at(-1), 'photo,hospital');
   assert.equal(calls.filter((item) => item === 'category').length, 0, 'filters never download the whole feed');
-  assert.match(html, /viewFilter'\)\.addEventListener\('change',function\(\)\{ setLibraryCategoryFilter\(this\.value\); \}\)/);
+  assert.ok(html.includes("el('applyLibraryFilters').addEventListener('click'"));
+  assert.ok(html.includes("applyLibraryDraft();"));
 });
 
 test('record-only search, comments and date filters do not leak into home or question', () => {
@@ -116,13 +122,13 @@ test('empty states describe active tab instead of a filter from another tab', ()
 
 test('resetting record filters cancels pending search and clears date warnings', () => {
   const state = { ...baseState(), home: { posts }, recordSegment: 'PHOTO', searchQuery: '여행', rangeFrom: '2026-10-30', rangeTo: '2026-10-01' };
-  const inputs = Object.fromEntries(['searchInput', 'viewFilter', 'monthFilter', 'rangeFrom', 'rangeTo', 'rangeWarning'].map((id) => [
+  const inputs = Object.fromEntries(['searchInput', 'viewFilter', 'monthFilter', 'rangeFrom', 'rangeTo', 'rangeWarning','monthFilterField','rangeFilterFields','libraryPeriodType','toggleLibraryFilters','libraryFilterPanel'].map((id) => [
     id,
-    { value: id === 'searchInput' ? '여행' : 'x', textContent: '날짜 오류', classList: { add() {} }, remove() {} },
+    { value: id === 'searchInput' ? '여행' : 'x', textContent: '날짜 오류', classList: { add() {},toggle() {} },setAttribute() {},remove() {} },
   ]));
   const cleared = [], rendered = [];
   let nextTimer = 0;
-  const c = run(['scheduleSearchApply', 'resetLibraryFilters'], {
+  const c = run(['scheduleSearchApply', 'resetLibraryFilters','clearLibraryQuery','setLibraryPeriod','closeLibraryDraft'], {
     state, el: (id) => inputs[id],
     isImeComposing: () => false,
     setTimeout: () => ++nextTimer,
@@ -165,18 +171,18 @@ test('reversed date range gives an inline warning and avoids unnecessary loading
     renderPosts: () => shown.push(true),
   });
   vm.runInContext(rangeSource, c);
-  c.applyRange();
+  assert.equal(c.applyRange(),false);
   assert.match(nodes.rangeWarning.textContent, /시작일이 종료일보다 늦어/);
   assert.equal(nodes.rangeWarning.classList.hidden, false);
   assert.equal(attributes.from, 'true');
   assert.equal(loaded.length, 0);
   nodes.rangeTo.value = '2026-11-01';
-  c.applyRange();
+  assert.equal(c.applyRange(),true);
   assert.equal(nodes.rangeWarning.textContent, '');
   assert.equal(nodes.rangeWarning.classList.hidden, true);
   assert.equal(attributes.to, 'false');
   assert.deepEqual(loaded, [], 'date filters use paged server search');
-  assert.equal(shown.length, 1, 'invalid ranges do not start a search');
+  assert.equal(shown.length, 0, 'draft validation never starts a search before Apply');
   assert.match(html, /class="date-range-controls(?: hidden)?"/);
   assert.match(html, /@media\(max-width:540px\)\{\.date-range-controls\{display:grid/);
 });

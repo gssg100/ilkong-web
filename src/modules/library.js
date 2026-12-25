@@ -1,7 +1,7 @@
       // Paged library state is separate from the home feed and is never persisted.
       function libraryFilters(){
         var segment=state.recordSegment||'ALL', category=state.catFilter||'';
-        return {query:state.searchQuery||'',author:segment==='JISU'||segment==='HAKONG'?segment:'',favorite:segment==='FAVORITE',photo:state.recordView==='photos'||segment==='PHOTO'||category==='PHOTO',trip:segment==='TRIP',category:category.indexOf('CAT:')===0?category.slice(4):'',mood:category.indexOf('MOOD:')===0?category.slice(5):'',month:state.monthFilter||'',from:state.rangeFrom||'',to:state.rangeTo||''};
+        return {query:state.searchQuery||'',author:segment==='JISU'||segment==='HAKONG'?segment:'',favorite:!!state.recordFavorite||segment==='FAVORITE',photo:state.recordView==='photos'||segment==='PHOTO'||category==='PHOTO',trip:!!state.recordTrip||segment==='TRIP',category:category.indexOf('CAT:')===0?category.slice(4):'',mood:category.indexOf('MOOD:')===0?category.slice(5):'',month:state.monthFilter||'',from:state.rangeFrom||'',to:state.rangeTo||''};
       }
       function syncLibraryView(){
         var photos=state.recordView==='photos';
@@ -9,16 +9,21 @@
         el('libraryPhotosView').setAttribute('aria-pressed',photos?'true':'false');
       }
       function selectLibraryView(view){
+        if(state.recordFilterDraft)closeLibraryDraft();
         state.recordView=view==='photos'?'photos':'list';
         syncLibraryView();
         renderPosts(state.home&&state.home.posts||[]);
       }
-      function openMemories(){
-        if(!state.session) return;
+      function openMemories(day){
+        if(!state.session)return;
         hide(el('moreSheet'));
-        if(typeof startPhotoSearch==='function')startPhotoSearch();
-        if(state.activeTab==='records') selectLibraryView('photos');
-        else { state.recordView='photos'; activateTab('records'); syncLibraryView(); }
+        startPhotoSearch();
+        // Build one final search before drawing. A click event is not a date.
+        resetLibraryFilters({defer:true});
+        if(typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day))state.rangeFrom=state.rangeTo=day;
+        if(state.tabViews)delete state.tabViews.records;
+        if(state.activeTab==='records')selectLibraryView('photos');
+        else {state.recordView='photos';activateTab('records');syncLibraryView();}
         scrollFeedTop();
         el('libraryPhotosView').focus({preventScroll:true});
       }
@@ -72,13 +77,14 @@
       }
       function refreshPagedFeed(){
         var records=state.activeTab==='records'&&pagedCache('records');
+        if(records&&records.restorePoint&&records.signature===pagedSignature('records'))return reloadRecords(records.restorePoint.count);
         if(records&&records.revision&&records.signature===pagedSignature('records'))return reloadRecords(records.posts.length);
         return fetchPagedFeed(state.activeTab,false,true);
       }
       function pagedResponseIsCurrent(kind,cache,token){
         return !!(state.session&&state.session.token===token&&pagedCache(kind)===cache&&cache.signature===pagedSignature(kind));
       }
-      function fetchPagedFeed(kind,append,refresh){
+      function fetchPagedFeed(kind,append,refresh,restorePoint){
         if(!state.session) return Promise.resolve(false);
         state.pagedFeeds=state.pagedFeeds||{};
         var signature=pagedSignature(kind), cache=pagedCache(kind);
@@ -88,6 +94,9 @@
         if(!append&&!previous){
           cache={signature:signature,posts:[],groups:[],partners:[],histories:{},offset:0,total:0,hasMore:false,loading:false,error:'',weekly:null};
           state.pagedFeeds[kind]=cache;
+          // This new request already replaces the previous record set.
+          if(kind==='records')state.recordsStale=false;
+          if(kind==='records'&&restorePoint){cache.restorePoint=restorePoint;return reloadRecords(restorePoint.count);}
         }
         if(cache.loading) return cache.promise;
         var token=state.session.token, offset=append?cache.offset:0;
@@ -178,9 +187,13 @@
           return true;
         }).catch(function(error){if(valid())cache.error=errorMessage(error);return false;}).then(function(ok){
           cache.loading=cache.reloading=cache.refreshing=false;
-          if(valid()&&state.activeTab==='records'){
-            var view=captureFeedView(),drawn=renderPosts(state.home&&state.home.posts||[]);
-            if(ok&&toTop)scrollFeedTop();else if(drawn)restoreFeedView(view,'records');
+          if(valid()){
+            var restored=ok&&cache.restorePoint&&cache.restorePoint.view;
+            if(ok)delete cache.restorePoint;
+            if(state.activeTab==='records'){
+              var view=restored||captureFeedView(),drawn=renderPosts(state.home&&state.home.posts||[]);
+              if(ok&&toTop)scrollFeedTop();else if(drawn)restoreFeedView(view,'records');
+            }else if(restored&&state.tabViews)state.tabViews.records=restored;
           }
           return ok;
         });

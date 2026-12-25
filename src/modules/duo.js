@@ -35,24 +35,32 @@
         });
       }
       function startPhotoSearch(){
-        var query=el('searchInput').value;
-        if(!query.trim()&&!state.searchQuery&&!state.catFilter&&!state.monthFilter&&!state.rangeFrom&&!state.rangeTo&&(!state.recordSegment||state.recordSegment==='ALL'))return;
-        var data=state.photoSearch={period:el('libraryPeriodType').value,raw:query};
-        ['searchQuery','catFilter','monthFilter','rangeFrom','rangeTo','recordSegment'].forEach(function(k){data[k]=state[k];});
-        data.searchQuery=query.trim().toLowerCase();
-        resetLibraryFilters();show(el('restorePhotoSearch'));
+        var raw=el('searchInput').value,here=state.activeTab==='records',cache=pagedCache('records');
+        if(state.photoSearch&&state.recordView==='photos')return;
+        var returning=here||!!(cache&&state.tabViews&&state.tabViews.records&&cache.signature===pagedSignature('records'));
+        if(!returning&&!raw.trim()&&!state.searchQuery&&!state.catFilter&&!state.monthFilter&&!state.rangeFrom&&!state.rangeTo&&!state.recordFavorite&&!state.recordTrip&&state.recordSegment==='ALL')return;
+        var data=state.photoSearch={owner:currentUserId(),raw:raw,searchQuery:raw.trim().toLowerCase(),count:20};
+        ['recordView','catFilter','monthFilter','rangeFrom','rangeTo','recordSegment','recordFavorite','recordTrip'].forEach(function(k){data[k]=state[k];});
+        if(data.searchQuery===state.searchQuery&&cache&&cache.signature===pagedSignature('records')){
+          data.count=Math.max(20,cache.posts.length);
+          data.view=here?captureFeedView():state.tabViews&&state.tabViews.records;
+        }
+        var back=el('restorePhotoSearch');
+        text(back,state.recordView==='photos'?'이전 사진 검색으로':'이전 글 목록으로');show(back);
       }
       function restorePhotoSearch(){
-        var data=state.photoSearch;if(!data)return;
-        resetLibraryFilters();
-        ['searchQuery','catFilter','monthFilter','rangeFrom','rangeTo','recordSegment'].forEach(function(k){state[k]=data[k];});
-        ['monthFilter','rangeFrom','rangeTo'].forEach(function(k){el(k).value=data[k]||'';});
-        state.viewFilter=state.recordSegment||'ALL';
-        el('searchInput').value=data.raw||state.searchQuery||'';el('viewFilter').value=state.catFilter||'ALL';
-        el('libraryPeriodType').value=data.period;
-        el('monthFilterField').classList.toggle('hidden',data.period!=='month');
-        el('rangeFilterFields').classList.toggle('hidden',data.period!=='range');
-        syncSegUI();state.photoSearch=null;hide(el('restorePhotoSearch'));selectLibraryView('photos');
+        var data=state.photoSearch;
+        if(!data||!state.session||state.activeTab!=='records'||data.owner!==currentUserId())return;
+        resetLibraryFilters({defer:true});
+        ['searchQuery','catFilter','monthFilter','rangeFrom','rangeTo','recordSegment','recordFavorite','recordTrip','recordView'].forEach(function(k){state[k]=data[k];});
+        if(el('segTrip').classList.contains('hidden'))state.recordTrip=false;
+        state.viewFilter=state.recordSegment;
+        el('searchInput').value=data.raw;
+        state.photoSearch=null;hide(el('restorePhotoSearch'));
+        // Recover the loaded depth in the current account, never reuse another query's rows.
+        fetchPagedFeed('records',false,false,{count:data.count,view:data.view||{scrollY:0}});
+        renderPosts(state.home&&state.home.posts||[]);
+        el(state.recordView==='photos'?'libraryPhotosView':'libraryListView').focus({preventScroll:true});
       }
       function appendHomeGroup(feed,posts,i,opened){
         var end=i,first=posts[i],notes=[],counts={},comments=0,photos=0;

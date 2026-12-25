@@ -161,7 +161,9 @@ test('rarely used menus move down but stay reachable, and a saved choice is kept
   const home=template.slice(template.indexOf('id="quickBar"'),template.indexOf('id="homeSummary"'));
   assert.ok(!home.includes('건강 기록'));for(const id of ['quickPhoto','quickKick','homeNotes','homeLabor','partnerNew'])assert.ok(home.includes('id="'+id+'"'),id);
   const rare=template.slice(template.indexOf('id="rareGrid"'),template.indexOf('id="pregArchive"'));
-  assert.ok(rare.includes('openHealthMore')&&rare.includes('openCapsule'));
+  assert.ok(rare.includes('openHealthMore')&&rare.includes('nurseryMore')&&rare.includes('shiftMore'));
+  const memories=template.slice(template.indexOf('id="moreMemoryGrid"'),template.indexOf('id="rareSection"'));
+  for(const id of ['openMemories','monthMore','openCapsule','openBook'])assert.ok(memories.includes('id="'+id+'"'),id);
   const c=vm.createContext({shortcutOptions:()=>['health','notes','checklist','memories'].map(key=>({key}))});
   vm.runInContext(app.match(/^      function normalizeShortcutPreferences\([^]*?^      }/m)[0],c);
   assert.deepEqual([...c.normalizeShortcutPreferences(null).favorites],['notes','checklist','memories']);

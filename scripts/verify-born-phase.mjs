@@ -33,6 +33,23 @@ test('birth moves only the pregnancy tools and cancelling it restores the origin
   assert.equal(m.node('pregArchive').classList.hidden,true);
 });
 
+test('monthly moments and letters stay together through phase changes without duplicate or empty tools',()=>{
+  const m=menus();
+  for(const born of [false,true,false,true]){
+    m.c.renderPhaseMenus({phase:born?'BORN':'PREGNANCY'});
+    assert.deepEqual(m.grids.moreMemoryGrid, born
+      ?['openMemories','monthMore','openCapsule','openBook']
+      :['openMemories','monthMore','openCapsule','openTimelapse','openBook']);
+    assert.equal(m.node('rareSection').classList.hidden,born);
+    assert.equal(m.grids.rareGrid.length===0,born);
+    for(const action of ['openHealthMore','nurseryMore','shiftMore']){
+      assert.ok((born?m.grids.moreCareGrid:m.grids.rareGrid).includes(action));
+    }
+    const all=Object.values(m.grids).flat();
+    assert.equal(new Set(all).size,all.length);
+  }
+});
+
 test('the pregnancy weight range is not used after birth',()=>{
   const run=phase=>{
     const note={},hint={classList:{toggle(_,on){hint.hidden=on;}}};

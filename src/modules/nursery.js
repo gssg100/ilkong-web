@@ -22,10 +22,10 @@
       }
       // 아기가 태어나면 임신 때만 쓰는 메뉴를 한곳에 모은다. 출생일을 취소하면 원래 자리로 돌아간다.
       var MORE_LAYOUT={
-        pregnancy:{moreCareGrid:['openCheckupNotes','openChecklist','openKickMore','shiftMore','monthMore','nurseryMore','openLaborMore','openBirthPlanMore'],
-          moreMemoryGrid:['openMemories','openTimelapse','openBook'],rareGrid:['openHealthMore','openCapsule'],pregArchiveGrid:[]},
-        born:{moreCareGrid:['nurseryMore','shiftMore','openHealthMore','monthMore','openCheckupNotes','openChecklist'],
-          moreMemoryGrid:['openMemories','openBook'],rareGrid:['openCapsule'],pregArchiveGrid:['openKickMore','openLaborMore','openTimelapse','openBirthPlanMore']}
+        pregnancy:{moreCareGrid:['openCheckupNotes','openChecklist','openKickMore','openLaborMore','openBirthPlanMore'],
+          moreMemoryGrid:['openMemories','monthMore','openCapsule','openTimelapse','openBook'],rareGrid:['openHealthMore','nurseryMore','shiftMore'],pregArchiveGrid:[]},
+        born:{moreCareGrid:['nurseryMore','shiftMore','openHealthMore','openCheckupNotes','openChecklist'],
+          moreMemoryGrid:['openMemories','monthMore','openCapsule','openBook'],rareGrid:[],pregArchiveGrid:['openKickMore','openLaborMore','openTimelapse','openBirthPlanMore']}
       };
       function renderPhaseMenus(p){
         if(!p||p.valid===false)return;
@@ -35,9 +35,12 @@
         var layout=MORE_LAYOUT[archive.dataset.phase];
         Object.keys(layout).forEach(function(grid){layout[grid].forEach(function(id){el(grid).appendChild(el(id));});});
         archive.classList.toggle('hidden',!born);
+        el('rareSection').classList.toggle('hidden',born);
         text(el('moreGroup0'),born?'돌봄 · 건강':'검진 · 출산 준비');
       }
       function resetNursery(){
+        el('moreSheet').querySelectorAll('details[open]').forEach(function(panel){panel.open=false;});
+        renderPhaseMenus({phase:'PREGNANCY'});
         clearTimeout(state.careFlushTimer);state.careFlush=null;state.careFlushFailures=0;el('careQueue').replaceChildren();hide(el('careQueue'));
         state.nursery=null;hide(el('nursery'));hide(el('resumeLabor'));hide(el('openNursery'));
         ['careValue','careLength','careMemo','careTime','careDate'].forEach(function(id){el(id).value='';});
@@ -325,9 +328,7 @@
               text(photos,'이날 사진 보기 ›');
               photos.onclick=function(){
                 if(!closeNursery())return;
-                openMemories();resetLibraryFilters();
-                el('rangeFrom').value=el('rangeTo').value=state.rangeFrom=state.rangeTo=p.recordDate;
-                setLibraryPeriod('range');
+                openMemories(p.recordDate);
               };
               entry.appendChild(photos);
             }
@@ -363,7 +364,7 @@
         el('careSchedule').onclick=function(){careAppointment('');};
         el('careVaccine').onclick=function(){careAppointment('예방접종');};
         el('careExam').onclick=function(){careAppointment('영유아 검진');};
-        el('carePhotos').onclick=function(){if(closeNursery()){openMemories();resetLibraryFilters();}};
+        el('carePhotos').onclick=function(){if(closeNursery())openMemories();};
         el('careClear').onclick=function(){
           var c=state.nursery;
           if(!confirm(c.type+' 입력만 지울까? 이미 공유된 글은 기록 탭에 남아.'))return;

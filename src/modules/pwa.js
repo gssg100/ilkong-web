@@ -101,7 +101,13 @@
       function onWebReturn(){
         if(document.hidden||navigator.onLine===false||!state.session||state.logoutBusy)return;
         if(state.discussion){refreshDiscussion(false);return;}
-        if(!el('newsSheet').classList.contains('hidden')){refreshNews(true);return;}
+        if(!el('newsSheet').classList.contains('hidden')){
+          var current=newsPage(),job=state.newsJob;
+          if(job&&job.failed&&job.more)refreshNews(true,true);
+          else if(!current||current.depth<2)refreshNews(true);
+          else if(job&&job.failed)renderNews();
+          return;
+        }
         if(state.homeFromSnapshot||!state.home){
           if(!unsafeToApplyHomeResponse())refreshHome({source:'reconnect',silent:true,force:true});
           else refreshNews(true);
@@ -121,7 +127,11 @@
         window.addEventListener('offline',refreshReplyStatus);
         window.addEventListener('offline',function(){
           if(state.discussion)discussionNotice('오프라인 · 연결되면 대화를 다시 확인할게.');
-          if(!el('newsSheet').classList.contains('hidden'))text(el('newsState'),'오프라인 · 마지막으로 확인한 소식이야.');
+          if(!el('newsSheet').classList.contains('hidden')){
+            var page=newsPage();
+            state.newsJob={filter:state.newsFilter,failed:true,more:!!(page&&page.cursor&&state.newsJob&&state.newsJob.more&&(state.newsJob.failed||state.newsJob.loading))};
+            state.newsPaging=false;renderNews();
+          }
         });
         window.setInterval(function(){
           if(document.hidden||!state.session||state.logoutBusy||navigator.onLine===false)return;
