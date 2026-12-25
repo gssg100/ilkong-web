@@ -111,6 +111,49 @@ test('a failed return retries with the previous mode and position, and one-day c
   requests[2].resolve(page(0,40,44));await retry;
   assert.equal(restored.at(-1).anchorId,'p54');assert.equal(state.recordView,'photos');
 });
+test('album restore never publishes mixed revisions and retries the full range at its anchor',async()=>{
+  const {c,state,requests,restored}=setup();
+  state.pagedFeeds={records:{signature:c.pagedSignature('records'),...page(0,60,80)}};
+  c.openMemories();requests[0].resolve(page(0,0,0));await c.pagedCache('records').promise;
+  c.restorePhotoSearch();
+  const cache=c.pagedCache('records');
+  for(let i=0;i<3;i++){
+    requests.at(-1).resolve(page(0,50,80));await Promise.resolve();
+    assert.equal(requests.at(-1).offset,50);
+    requests.at(-1).resolve({...page(49,10,81),revision:'live-2'});await Promise.resolve();
+  }
+  assert.equal(await cache.promise,false);
+  assert.match(cache.error,/목록이 바뀌/);assert.equal(requests.length,7);
+  assert.equal(cache.posts.length,0);assert.equal(cache.restorePoint.view.anchorId,'p54');
+  const retry=c.refreshPagedFeed();
+  assert.equal(requests.at(-1).offset,0);
+  requests.at(-1).resolve(page(0,50,81));await Promise.resolve();
+  requests.at(-1).resolve(page(50,10,81));assert.equal(await retry,true);
+  assert.equal(restored.at(-1).anchorId,'p54');assert.equal(cache.retryRange,undefined);
+  const more=c.fetchPagedFeed('records',true);
+  assert.equal(requests.at(-1).offset,60);
+  requests.at(-1).resolve(page(60,20,81));await more;
+  assert.equal(new Set(cache.posts.map(row=>row.id)).size,80);
+});
+test('unstable home or overlapping rows keep the old verified range intact',async()=>{
+  for(const mode of ['home','overlap','cursor']){
+    const {c,state,requests}=setup();state.recordsStale=false;
+    const cache={signature:c.pagedSignature('records'),...page(0,60,80)};
+    state.pagedFeeds={records:cache};
+    const old=cache.posts,run=c.reloadRecords(60);
+    for(let i=0;i<3;i++){
+      if(mode==='home')state.homeApplyGeneration=i+1;
+      const first=page(0,50,80);
+      if(mode==='cursor')first.nextOffset=0;
+      requests.at(-1).resolve(first);await Promise.resolve();
+      if(mode==='overlap'){
+        requests.at(-1).resolve(page(49,10,80));await Promise.resolve();
+      }
+    }
+    assert.equal(await run,false);assert.equal(cache.posts,old);assert.equal(cache.retryRange.count,60);
+    assert.equal(requests.length,mode==='overlap'?6:3);
+  }
+});
 test('restoration cannot leak a previous account query to another user',()=>{
   const {c,state,el,requests}=setup();
   state.searchQuery=el('searchInput').value='example';

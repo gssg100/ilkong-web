@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v6.11.0 — 일콩이와 함께하는 주간 질문 -->
+<!-- 일콩 기록 v6.12.0 — 일콩이와 함께하는 주간 질문 -->
 <html lang="ko">
 <head>
 <base target="_top">
 <meta charset="UTF-8">
 <title>일콩 기록</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ilkong-release-version" content="6.11.0">
+<meta name="ilkong-release-version" content="6.12.0">
 <meta name="ilkong-release-date" content="2026-12-25">
 <meta name="theme-color" content="#f5efe6">
 <meta name="mobile-web-app-capable" content="yes">
@@ -698,7 +698,16 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 #homeCareLast{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 #homeShift{width:100%;min-height:44px}
 #careLastRows{min-height:68px;margin-bottom:3px}
+#homeCareLast[data-empty="yes"] #careLastRows{display:none}
+#homeCareLast[data-empty="yes"] .care-last-head strong{display:none}
+#carePreview:not(:empty){padding:10px 12px;border-radius:12px;background:var(--accent2);color:var(--ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #quickBar .home-write-actions button{min-height:48px}
+#quickBar .home-write-actions{flex-wrap:wrap}
+#quickBar .quick-main{min-width:calc(5.4em + 10px);padding-inline:4px}
+@media(max-width:400px){
+#quickBar .home-write-actions{gap:6px}
+#quickPhoto[data-label="초안에 추가"],#quickPhoto[data-label="초안에 추가"]+#quickLine{padding-inline:4px;font-size:13px}
+}
 #homeUpdates{margin:0 16px 12px}
 #homeUpdates .news-home{margin:0 0 8px}
 #openNews{background:var(--card);border:1px solid var(--line);min-height:44px;padding:10px 14px}
@@ -725,6 +734,14 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 #recordsSeg .seg,.record-filter-actions button{min-width:0;min-height:44px;padding:6px 5px;overflow-wrap:anywhere;white-space:normal;line-height:1.4}
 #recordsSeg .seg.active{background:var(--accent);color:var(--on-accent)}
 .record-filter-actions button{margin:0;width:100%}
+.record-filter-actions{position:sticky;bottom:calc(57px + var(--safe-bottom));z-index:5;background:var(--card);padding:8px 0;margin:-4px 0 -6px;border-top:1px solid var(--line)}
+#libraryFilterPanel :is(input,select,button:not(.save)){scroll-margin:calc(78px + var(--safe-top)) 0 calc(126px + var(--safe-bottom))}
+#clearLibraryFilters{justify-self:start;min-height:44px}
+#libraryTools{margin-bottom:3px}
+.library-results{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.library-results .library-count{margin:0;min-width:0;overflow-wrap:anywhere}
+.library-results button{flex:none;min-height:44px;white-space:nowrap;padding-block:6px}
+#libraryFilterPanel:not(.hidden)~.library-results{display:none}
 #libraryFilterPanel .library-period{grid-template-columns:auto minmax(0,1fr);margin:0;gap:8px}
 #monthFilterField{grid-column:1/-1}
 #libraryFilterPanel input,#libraryFilterPanel select{min-width:0;max-width:100%;padding:8px}
@@ -758,7 +775,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="logo">🌱</div>
 <h1>우리 둘과 일콩의 기록</h1>
 <p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-<div id="loginVersion" class="login-version">일콩 기록 v6.11.0 · 2026.12.25 업데이트 (KST)</div>
+<div id="loginVersion" class="login-version">일콩 기록 v6.12.0 · 2026.12.25 업데이트 (KST)</div>
 <div class="users">
 <button type="button" class="user-btn" data-user="JISU" aria-pressed="false">지수</button>
 <button type="button" class="user-btn" data-user="HAKONG" aria-pressed="false">하콩</button>
@@ -769,7 +786,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
 <details class="release-details" id="releaseHistory">
 <summary>버전별 업데이트 내역 보기</summary>
-<div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.11.0 · 2026.12.25</div>
+<div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.12.0 · 2026.12.25</div>
 <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
 <div id="loginReleaseHistory" class="release-history" aria-label="버전별 변경내역"></div>
 </details>
@@ -780,7 +797,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <section id="appPage" class="page hidden">
 <div class="wrap">
 <header class="topbar">
-<div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.11.0 · 2026.12.25 업데이트 (KST)</span></div></div>
+<div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.12.0 · 2026.12.25 업데이트 (KST)</span></div></div>
 <button id="settingsButton" title="계정 및 설정 열기" aria-haspopup="dialog" class="user-chip" type="button">지수</button>
 </header>
 <div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div></div></div>
@@ -813,7 +830,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div id="homeAgenda"></div>
 <p id="homeAgendaStatus" class="home-status" role="status">일정을 불러오는 중…</p>
 <button id="homeAgendaRetry" class="home-text-button hidden" type="button">일정 다시 확인</button>
-<button id="summaryCheckup" class="home-text-button hidden" type="button">검진 일정 잡기 <span aria-hidden="true">›</span></button>
+<button id="summaryCheckup" class="home-text-button hidden" type="button">다음 검진일 잡기 <span aria-hidden="true">›</span></button>
 <div id="homeExtras">
 <button id="summaryChecklist" class="home-shortcut" type="button"><span id="summaryShortcutIcon" aria-hidden="true">🍼</span><strong id="summaryChecklistTitle">출산 준비</strong><small id="summaryChecklistDesc"></small><span aria-hidden="true">›</span></button>
 <button type="button" class="home-text-button hidden" id="retryItems"></button>
@@ -846,10 +863,10 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div id="rangeFilterFields" class="date-range-controls hidden"><label>시작일<input id="rangeFrom" type="date" aria-label="검색 시작일"></label><label>종료일<input id="rangeTo" type="date" aria-label="검색 종료일"></label><button id="rangeClear" class="comment-action" type="button">기간 지우기</button></div>
 <div id="rangeWarning" class="range-warning hidden" role="status" aria-live="polite"></div>
 <label>기록 분류<select id="viewFilter" aria-label="기록 보기"><option value="ALL">전체 분류</option><option value="PHOTO">📷 사진 있는 기록만</option><option value="MOOD:🥰">🥰 행복한 순간</option><option value="MOOD:🥹">🥹 뭉클한 순간</option><option value="MOOD:😴">😴 피곤한 순간</option><option value="MOOD:😟">😟 걱정된 순간</option><option value="MOOD:😂">😂 웃긴 순간</option><option value="CAT:병원">🏥 병원</option><option value="CAT:몸의 변화">🤰 몸의 변화</option><option value="CAT:태교">🎵 태교</option><option value="CAT:아기에게">💌 아기에게</option><option value="CAT:태동">👣 태동</option><option value="CAT:진통">⏱️ 진통</option><option value="CAT:여행">✈️ 여행</option><option value="CAT:웃긴 일">😂 웃긴 일</option><option value="CAT:걱정되는 일">😟 걱정되는 일</option><option value="CAT:배 사진">🤰 배 타임랩스</option><option value="CAT:일상">🌿 일상</option></select></label>
+<button id="clearLibraryFilters" class="home-text-button" type="button">필터 선택 지우기</button>
 <div class="record-filter-actions"><button id="cancelLibraryFilters" class="secondary" type="button">취소</button><button id="applyLibraryFilters" class="save" type="button">적용</button></div>
-<div class="record-filter-actions"><button id="clearLibraryFilters" class="home-text-button" type="button">필터 선택 지우기</button><button id="loadAllRecords" class="home-text-button" type="button">결과 새로고침</button></div>
 </div>
-<div id="libraryCount" class="library-count" role="status" aria-live="polite"></div>
+<div class="library-results"><div id="libraryCount" class="library-count" role="status" aria-live="polite"></div><button id="loadAllRecords" class="home-text-button" type="button">결과 새로고침</button></div>
 </div>
 <div id="feedStatus" class="status-card" role="status" aria-live="polite">최신 기록을 불러오는 중이야…</div>
 <p id="feedOrder" class="feed-order" style="margin:12px 19px 8px;color:var(--muted);font-size:13px">기록일 최신순</p>
@@ -871,6 +888,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="sheet-head"><button id="closeComposer" class="icon" type="button" aria-label="기록 작성 닫기">✕</button><h2 id="composerTitle">기록 남기기</h2><button id="savePost" class="save" type="button">저장</button></div>
 <div class="form">
 <div id="editNote" class="edit-note hidden">글 내용만 수정해. 기존 사진은 그대로 안전하게 유지돼.</div>
+<button type="button" id="composerDateHint" class="secondary hidden" aria-controls="advancedFields" style="width:100%;margin-bottom:12px"></button>
 <div id="answerField" class="field hidden"><p class="family-status" id="answerPrompt"></p><button id="pickSavedMoment" type="button" class="secondary hidden">기록에서 사진 고르기</button><div id="answerContext" class="hidden"></div><label for="answerBody">내 답변</label><textarea id="answerBody" maxlength="4800" placeholder="일콩이에게 남길 답을 적어 줘." aria-describedby="answerPrompt"></textarea><button type="button" class="secondary family-option" id="detachQuestion">질문 빼고 일반 기록으로 쓰기</button></div>
 <div class="field" id="normalBodyField"><label for="postBody">오늘의 기록</label><textarea id="postBody" maxlength="5000" placeholder="짧게 한 줄만 써도 좋아."></textarea></div>
 <div id="photoField" class="field"><span id="photoLabel" class="upload-note">사진 · 최대 8장 · 긴 변 1,600px 이하로 줄여서 보관해</span><div class="photo-actions" role="group" aria-labelledby="photoLabel"><button id="pickPhotos" class="secondary" type="button">앨범에서 고르기</button><button id="takePhoto" class="secondary" type="button">바로 찍기</button></div>
@@ -931,6 +949,10 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="sheet">
 <div class="sheet-head"><button id="closeCheckin" class="icon" type="button" aria-label="오늘 한 줄 닫기">✕</button><h2 id="checkinTitle">오늘 한 줄 ☀️</h2><button id="saveCheckin" class="save" type="button">남기기</button></div>
 <div class="form">
+<section id="checkinDatePrompt" class="photo-day hidden" aria-labelledby="checkinDateNote">
+<strong id="checkinDateNote" aria-live="polite"></strong>
+<div><button type="button" id="checkinOriginal" class="secondary">작성일 유지</button><button type="button" id="checkinToday" class="secondary">오늘로 변경</button></div>
+</section>
 <p class="upload-note" style="margin:0 0 12px">사진 없이도 지금의 마음을 가볍게 남길 수 있어. 입력한 내용은 저장 전에도 이 기기에 보관돼.</p>
 <div class="field"><span id="checkinMoodLabel" class="upload-note">오늘 기분 · 선택</span><div id="checkinMoodChoices" class="moods" role="group" aria-labelledby="checkinMoodLabel"><button class="mood-btn checkin-mood" type="button" data-checkin-mood="🥰">🥰 좋아요</button><button class="mood-btn checkin-mood" type="button" data-checkin-mood="😴">😴 피곤해요</button><button class="mood-btn checkin-mood" type="button" data-checkin-mood="🥹">🥹 뭉클해요</button><button class="mood-btn checkin-mood" type="button" data-checkin-mood="😟">😟 걱정돼요</button></div></div>
 <div class="field"><span id="checkinConditionLabel" class="upload-note">오늘의 컨디션 · 선택</span><div id="checkinConditionChoices" class="moods" role="group" aria-labelledby="checkinConditionLabel"><button class="mood-btn checkin-condition" type="button" data-checkin-condition="편안함">편안함</button><button class="mood-btn checkin-condition" type="button" data-checkin-condition="입덧">입덧</button><button class="mood-btn checkin-condition" type="button" data-checkin-condition="태동">태동</button><button class="mood-btn checkin-condition" type="button" data-checkin-condition="휴식 필요">휴식 필요</button></div></div>
@@ -1014,7 +1036,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="form">
 <div class="care-head"><h3>최근 돌봄</h3><button id="careRefresh" type="button" class="home-text-button">새로고침</button></div>
 <div class="care-summary" id="careSummary" role="status"></div>
-<div id="carePreview" class="upload-note"></div><fieldset id="careFields">
+<fieldset id="careFields">
 <legend>새 기록</legend>
 <div class="care-types" id="careTypes">
 <button type="button" data-care="수유">수유</button><button type="button" data-care="기저귀">기저귀</button>
@@ -1032,6 +1054,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 </fieldset>
 <p class="upload-note" id="careStatus" role="status"></p>
 <div id="careQueue" class="duo-card hidden" role="group" aria-label="전송을 기다리는 돌봄 기록"></div>
+<div id="carePreview" class="upload-note" aria-live="polite"></div>
 <div class="care-head"><button id="careClear" type="button" class="secondary">입력 지우기</button><button id="careSave" type="button" class="save">기록 공유</button></div>
 <div class="care-head"><h3>접종·검진 일정</h3><button id="careSchedule" type="button" class="home-text-button">일정 전체 ›</button></div>
 <div class="care-grid"><button type="button" id="careVaccine" class="secondary">＋ 예방접종</button><button type="button" id="careExam" class="secondary">＋ 영유아 검진</button></div>
@@ -1078,7 +1101,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 </nav>
 <div data-page="" id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
 <h3>앱 업데이트</h3>
-<div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.11.0 · 2026.12.25</div>
+<div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.12.0 · 2026.12.25</div>
 <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
 <details class="release-details">
 <summary>버전별 업데이트 내역 보기</summary>
@@ -1130,7 +1153,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <p>기록·사진 사본과 별도 환경에서 복원한 결과를 구분해 표시해. 이 기기에서 내보낸 JSON에는 사진이 들어 있지 않아.</p>
 <div id="restoreStatus" class="family-status" role="status">전체 백업 및 사진 복원 확인 전</div>
 <button id="verifyBackup" class="secondary family-option" type="button">백업 점검 결과 확인</button></div>
-<div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.11.0 · 2026.12.25 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
+<div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.12.0 · 2026.12.25 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
 <button data-page="account" id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
 </div>
 </div>
@@ -1400,18 +1423,24 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <script>
 (function () {
 'use strict';
-var VERSION = '6.11.0';
+var VERSION = '6.12.0';
 var RELEASE_INFO = {
 version: VERSION,
 date: '2026-12-25',
 timezone: 'Asia/Seoul',
 notes: [
+'검진일을 바꾸면 질문 복사 날짜도 맞추고 돌봄 공유 전에 시각·종류·양 확인하기',
+'쓰던 글에 사진을 붙일 때 날짜를 확인하고 어제 쓰던 한 줄의 기록일 고르기',
+'일정과 돌봄 교대의 반복 조회를 줄이고 사진 추억함에서 글 목록으로 안전하게 돌아오기',
+'검색 필터를 길게 열어도 바로 적용하고 지난 사진에서 날짜가 필요한 장수 확인하기'
+],
+history: [
+{version:'6.11.0',date:'2026-12-25',notes:[
 '소식에서 전체·댓글·표시한 댓글을 바로 고르고 조회 실패와 빈 목록 구분하기',
 '기록에서 작성자·즐겨찾기·기간을 함께 검색하고 원하는 조건만 빼기',
 '사진 추억함에서 이전에 보던 기록과 검색 조건으로 돌아가기',
 '더보기의 기록 모아보기에서 우리의 한 달과 타임캡슐 편지 찾기'
-],
-history: [
+]},
 {version:'6.9.1',date:'2026-12-24',notes:[
 '홈에서 임신 중에는 기록과 사진을, 출산 후에는 최근 돌봄과 교대를 먼저 보기',
 '댓글 읽음 표시 없이 소식에서 댓글과 답글을 최신순으로 찾기',
@@ -2088,6 +2117,8 @@ if(!saveShortcutPreferences(this.value,prefs.favorites)) this.value=prefs.home;
 el('closeCheckin').addEventListener('click',function(){ closeFamilyEditor('checkin'); });
 el('checkin').addEventListener('click',function(e){ if(e.target===el('checkin'))closeFamilyEditor('checkin'); });
 el('saveCheckin').addEventListener('click',saveCheckin);
+el('checkinOriginal').addEventListener('click',function(){chooseCheckinDay(false);});
+el('checkinToday').addEventListener('click',function(){chooseCheckinDay(true);});
 var checkinMoodButtons=document.querySelectorAll('.checkin-mood');
 for(var cm=0;cm<checkinMoodButtons.length;cm++) checkinMoodButtons[cm].addEventListener('click',function(){ var value=this.getAttribute('data-checkin-mood')||''; state.checkinMood=state.checkinMood===value?'':value; renderCheckinChoices(); persistCheckinDraft(); });
 var checkinConditionButtons=document.querySelectorAll('.checkin-condition');
@@ -2132,15 +2163,18 @@ el('birthRevert').addEventListener('click',function(){
 if(!confirm('임신 모드로 되돌릴까? 기록과 사진은 그대로 안전해.')) return;
 setBirthAction('');
 });
+el('checkupDateInput').addEventListener('input',editCheckupDate);
+el('checkupDateInput').addEventListener('change',editCheckupDate);
 el('checkupSave').addEventListener('click',function(){
 var value=String(el('checkupDateInput').value||'').trim();
 if(!value){ toast('검진 날짜를 먼저 선택해 줘.'); return; }
-setCheckupAction(value);
+var edit=state.checkupEdit;
+if(edit&&edit.changed&&edit.base!==edit.saved&&!confirm('저장된 검진일이 바뀌었어. '+(edit.saved||'일정 없음')+' 대신 '+value+'로 저장할까?'))return;
+setCheckupAction(value,true);
 });
 el('checkupClear').addEventListener('click',function(){
 if(!confirm('저장된 검진일을 지울까?')) return;
-el('checkupDateInput').value='';
-setCheckupAction('');
+setCheckupAction('',true);
 });
 el('loadMore').addEventListener('click',loadMorePosts);
 el('searchInput').addEventListener('input',function(e){ state.lastInteractionAt=Date.now(); if(e.isComposing||isImeComposing(this)) return; scheduleSearchApply(this); });
@@ -2328,8 +2362,13 @@ window.visualViewport.addEventListener('scroll',syncComposerViewport);
 }
 window.addEventListener('resize',syncComposerViewport);
 el('postTitle').addEventListener('input',function(e){ state.lastInteractionAt=Date.now(); markComposerMutation(); if(!e.isComposing&&!isImeComposing(this)) scheduleDraftSave(); });
-el('recordDate').addEventListener('input',function(){if(this.value){state.recordDateManual=true;paintPhotoDay();}});
-el('recordDate').addEventListener('change',function(){ state.recordDateManual=!!this.value; syncComposerDate(); markComposerMutation(); saveDraft();paintPhotoDay(); });
+el('recordDate').addEventListener('input',function(){if(this.value){state.recordDateManual=true;paintPhotoDay();}renderComposerDateHint();});
+el('recordDate').addEventListener('change',function(){ state.recordDateManual=!!this.value; syncComposerDate(); markComposerMutation(); saveDraft();paintPhotoDay();renderComposerDateHint(); });
+el('composerDateHint').addEventListener('click',function(){
+el('advancedFields').open=true;
+el('recordDate').focus();
+el('recordDate').scrollIntoView({block:'center'});
+});
 el('category').addEventListener('change',function(){ markComposerMutation(); saveDraft(); });
 var moodButtons=document.querySelectorAll('#moodChoices .mood-btn');
 for(var m=0;m<moodButtons.length;m++) moodButtons[m].addEventListener('click',function(){ selectMood(this.getAttribute('data-mood')); });
@@ -2338,7 +2377,7 @@ window.addEventListener('pageshow',syncComposerDate);
 document.addEventListener('visibilitychange',function(){
 if(!document.hidden&&state.session) refreshDateContext();
 if(!document.hidden && state.session && (state.dateRefreshNeeded||Date.now()-state.lastRefreshAt>=AUTO_REFRESH_MS)){
-setTimeout(checkForUpdates,250);
+scheduleReturnCheck();
 }
 });
 ['scroll','touchstart','pointerdown','keydown'].forEach(function(name){
@@ -2434,7 +2473,6 @@ renderSessionInfo();
 activateTab('home');
 renderHomeSummary(null);
 renderHomeRecord();
-refreshHomeAgenda();
 scheduleCareFlush(2500);
 startAutoRefresh();
 }
@@ -2506,6 +2544,7 @@ return false;
 .then(function(result){
 state.refreshing=false;
 state.refreshPromise=null;
+if(!state.home&&state.session&&state.session.token===requestToken)refreshHomeAgenda();
 if(options.source==='pull') resetPullIndicator(280);
 return result;
 });
@@ -2546,10 +2585,15 @@ box.classList.remove('hidden');
 }
 function applyCheckupSuggestion(){
 var value=state.checkupSuggestion;
-if(!value) return;
+if(!value||state.checkupBusy) return;
 var input=el('checkupDateInput');
-if(input) input.value=value;
+if(input){input.value=value;editCheckupDate();}
 toast('검진일 후보를 넣었어. 저장을 눌러 확정해 줘 🏥');
+}
+function editCheckupDate(){
+var edit=state.checkupEdit;
+if(edit&&edit.owner===currentUserId())edit.changed=el('checkupDateInput').value!==edit.saved;
+renderCheckupSettings();
 }
 function renderCheckupSettings(){
 var status=el('checkupStatus');
@@ -2558,16 +2602,20 @@ var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy||{};
 var date=String(pregnancy.checkupDate||'');
 var dday=Number(pregnancy.checkupDday);
 var clearButton=el('checkupClear'), input=el('checkupDateInput');
-if(date&&isFinite(dday)&&dday>=0){
-text(status,'다음 검진: '+date+(dday===0?' (오늘!)':' (D-'+dday+')'));
-if(input&&!input.value) input.value=date;
-show(clearButton);
-} else {
-text(status,'검진일을 넣어두면 홈 화면 위에 D-day가 떠. 검진이 끝나면 다음 날짜로 바꿔 줘.');
-hide(clearButton);
+var owner=currentUserId(),edit=state.checkupEdit;
+if(!date||!isFinite(dday)||dday<0)date='';
+if(!edit||edit.owner!==owner)edit=state.checkupEdit={owner:owner};
+edit.saved=date;
+if(!edit.changed||input.value===date){
+edit.changed=false;edit.base=date;
+if(input.value!==date)input.value=date;
 }
+if(edit.changed)text(status,'저장된 날짜 '+(date||'없음')+' · 편집 중 '+(input.value||'날짜 미선택'));
+else if(date)text(status,'다음 검진: '+date+(dday===0?' (오늘!)':' (D-'+dday+')'));
+else text(status,'검진일을 넣어두면 홈 화면 위에 D-day가 떠. 검진이 끝나면 다음 날짜로 바꿔 줘.');
+if(date)show(clearButton);else hide(clearButton);
 }
-function setCheckupAction(checkupDate){
+function setCheckupAction(checkupDate,fromSettings){
 if(state.checkupBusy||!state.session) return Promise.resolve(false);
 var token=state.session.token;
 invalidateHomeResponses(); state.checkupBusy=true;
@@ -2577,6 +2625,7 @@ return callApi('apiSetCheckupV291',[token,checkupDate||''],20000).then(unwrap).t
 if(!state.session||state.session.token!==token)return false;
 var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy;
 if(pregnancy){pregnancy.checkupDate=checkupDate||'';pregnancy.checkupDday=checkupDate?calendarDay(checkupDate)-calendarDay(today()):null;renderHomeSummary(pregnancy);}
+if(fromSettings)state.checkupEdit=null;
 renderCheckupSettings();toast(checkupDate?'검진일을 저장했어 🏥':'검진일을 지웠어.');
 return refreshHome({source:'checkup',silent:true,force:true}).then(function(){return true;},function(){return true;});
 }).catch(function(error){if(state.session&&state.session.token===token)toast(errorMessage(error));return false;}).then(function(saved){
@@ -3027,6 +3076,8 @@ show(node);
 }
 function refreshDateContext(){
 syncComposerDate();
+if(state.checkinDay&&!el('checkin').classList.contains('hidden'))renderCheckinDay();
+if(state.recordDateManual&&!el('composer').classList.contains('hidden'))renderComposerDateHint();
 if(!state.home||state.homeDateKey===today()) return false;
 state.dateRefreshNeeded=true;
 applyHome(state.home,{fromSnapshot:state.homeFromSnapshot,dateOnly:true,preserveScroll:true});
@@ -3080,6 +3131,7 @@ renderPregProgress(pregnancy);
 renderTripBanner();
 renderTripSegment();
 renderHomeSummary(pregnancy);
+if(!el('settings').classList.contains('hidden')){renderCheckupSettings();renderCheckupSuggestion();}
 if(!options.dateOnly){ refreshHomeSummaryChecklist(); refreshHomeAgenda(); }
 if(state.activeTab==='question') renderQuestionHead();
 if(!options.fromSnapshot&&!options.dateOnly) persistHomeSnapshot(home);
@@ -3253,7 +3305,7 @@ return Number(parts[0])+'년 '+Number(parts[1])+'월 '+Number(parts[2])+'일';
 function renderLoadMore(){
 if(state.activeTab==='records'||state.activeTab==='question'){
 var cache=pagedCache(state.activeTab), more=el('feedMore'), next=el('loadMore');
-if(!cache||!cache.hasMore){hide(more);return;}
+if(!cache||!cache.hasMore||cache.retryRange){hide(more);return;}
 show(more);next.disabled=!!cache.loading;text(next,cache.loading?'불러오는 중…':(state.activeTab==='question'?'이전 질문 더 보기':state.recordView==='photos'?'이전 사진 더 보기':'검색 결과 더 보기'));return;
 }
 var wrap=el('feedMore');
@@ -3266,7 +3318,7 @@ text(button,state.loadingMore||state.loadingAll?'이전 기록 불러오는 중�
 function loadMorePosts(quiet){
 if(state.activeTab==='records'||state.activeTab==='question'){
 var cache=pagedCache(state.activeTab);
-if(cache&&cache.hasMore&&!cache.loading) return fetchPagedFeed(state.activeTab,true);
+if(cache&&cache.hasMore&&!cache.loading&&!cache.retryRange) return fetchPagedFeed(state.activeTab,true);
 return;
 }
 if(!state.session||state.loadingMore||state.loadingAll||!state.hasMore) return;
@@ -3608,10 +3660,11 @@ if(shouldPauseAutoRefresh()) return;
 if(state.autoRefreshFailures>=3&&Date.now()-state.lastAutoCheckAt<60000) return;
 state.lastAutoCheckAt=Date.now();
 if(state.dateRefreshNeeded) return refreshHome({source:'day-change',silent:true,force:true});
-state.checkingUpdates=true;
-callApi('apiCheckUpdatesV240',[state.session.token,state.revision],12000)
+var owner=state.session.token,check=state.checkingUpdates={};
+return callApi('apiCheckUpdatesV240',[owner,state.revision],12000)
 .then(unwrap)
 .then(function(info){
+if(!state.session||state.session.token!==owner||state.logoutBusy)return false;
 if(info&&info.changed){
 return refreshHome({source:'auto',silent:true,force:true});
 }
@@ -3622,12 +3675,13 @@ state.autoRefreshFailures=0;
 return false;
 })
 .catch(function(error){
+if(!state.session||state.session.token!==owner||state.logoutBusy)return false;
 state.autoRefreshFailures++;
 if(error&&error.code==='AUTH') return refreshHome({source:'auto',silent:true,force:true});
 return false;
 })
 .then(function(result){
-state.checkingUpdates=false;
+if(state.checkingUpdates===check)state.checkingUpdates=false;
 return result;
 });
 }
@@ -4222,7 +4276,7 @@ if(state.discussion!==current)return;
 discussionNotice(error&&error.code==='NOT_FOUND'?'더 이상 볼 수 없는 기록이야.':'연결을 확인해 줘. 이전 대화를 표시하고 있어.');
 }).finally(function(){current.loading=false;});
 }
-function onWebReturn(){
+function onWebReturn(visibleAgain){
 if(document.hidden||navigator.onLine===false||!state.session||state.logoutBusy)return;
 if(state.discussion){refreshDiscussion(false);return;}
 if(!el('newsSheet').classList.contains('hidden')){
@@ -4235,13 +4289,25 @@ return;
 if(state.homeFromSnapshot||!state.home){
 if(!unsafeToApplyHomeResponse())refreshHome({source:'reconnect',silent:true,force:true});
 else refreshNews(true);
-}else refreshNews(false);
+}else if(!visibleAgain||Date.now()-state.lastRefreshAt<AUTO_REFRESH_MS||shouldPauseAutoRefresh())refreshNews(false);
+}
+function scheduleReturnCheck(){
+var owner=state.session.token,prior=state.newsJob;
+function current(){return !document.hidden&&state.session&&state.session.token===owner&&!state.logoutBusy;}
+function newsIfNeeded(){
+if(current()&&navigator.onLine!==false&&prior===state.newsJob&&!state.discussion&&el('newsSheet').classList.contains('hidden'))refreshNews(false);
+}
+setTimeout(function(){
+if(!current())return;
+var timer=setTimeout(newsIfNeeded,1200);
+Promise.resolve(checkForUpdates()).finally(function(){clearTimeout(timer);newsIfNeeded();});
+},250);
 }
 function bindWebContinuity(){
 bindWebNavigation();
 el('refreshDiscussion').onclick=function(){refreshDiscussion(true);};
 document.addEventListener('visibilitychange',function(){
-if(!document.hidden)onWebReturn();
+if(!document.hidden)onWebReturn(true);
 });
 window.addEventListener('pageshow',function(e){if(e.persisted)onWebReturn();});
 function refreshReplyStatus(){
@@ -4974,6 +5040,11 @@ var empty={fresh:'안 본 새 글이 없어.',comment:'아직 받은 댓글이�
 var note=document.createElement('p');note.className='news-empty';note.setAttribute('role','status');
 note.textContent=empty[state.newsFilter]||'이곳에 표시할 소식이 없어.';
 root.appendChild(note);
+if(state.newsFilter==='later'||state.newsFilter==='keep'){
+root.appendChild(reactionButton('secondary','댓글 보기',function(){
+chooseNews('comment');el('newsComments').focus({preventScroll:true});
+}));
+}
 }
 if(page&&page.cursor&&!(job.failed&&job.more)){
 var more=reactionButton('secondary',job.loading&&job.more?'이전 소식 불러오는 중…':'이전 소식 더 보기',function(){refreshNews(true,true);});
@@ -5034,7 +5105,13 @@ if(options.back)hide(el(options.back));
 discussionNotice('');
 el('discussion').querySelector('.sheet').scrollTop=0;
 show(dialog);el('closeDiscussion').focus();text(root,'대화를 불러오는 중…');
-callApi('apiConversationV630',[owner,postId],18000).then(unwrap).then(function(data){
+var preview=options.homePreview&&state.newPostPhotoJob,request;
+if(preview&&preview.request&&preview.owner===owner&&preview.id===postId&&preview.revision===state.revision&&
+preview.generation===state.homeApplyGeneration&&preview.news===state.newsJob&&navigator.onLine!==false&&
+Date.now()>=preview.at&&Date.now()-preview.at<2000){
+request=preview.request;preview.request=null;
+}
+(request||callApi('apiConversationV630',[owner,postId],18000).then(unwrap)).then(function(data){
 if(!state.session||owner!==state.session.token||current!==state.discussion)return;
 if(!data||!data.post||data.post.id!==postId)throw Error();
 var post=current.post=data.post,d=options.draft;
@@ -5187,14 +5264,16 @@ if(Math.abs(shift)>2&&Math.abs(moved-shift)>=Math.abs(moved))window.scrollBy(0,s
 }
 function loadNewPostPhoto(postId,box,thumb){
 if(!state.session||state.logoutBusy||navigator.onLine===false){delete box.dataset.key;return;}
-var owner=state.session.token,job=state.newPostPhotoJob={};
+var owner=state.session.token,job=state.newPostPhotoJob={owner:owner,id:postId,at:Date.now(),revision:state.revision,generation:state.homeApplyGeneration,news:state.newsJob};
 function current(){return state.newPostPhotoJob===job&&state.session&&state.session.token===owner&&!state.logoutBusy;}
-callApi('apiConversationV630',[owner,postId],18000).then(unwrap).then(function(data){
+job.request=callApi('apiConversationV630',[owner,postId],18000).then(unwrap);
+job.request.then(function(data){
 if(!current())return;
 var post=data&&data.post,photo=post&&post.id===postId&&(post.images||[])[0];
-if(!photo||!photo.id){delete box.dataset.key;return;}
+if(!photo||!photo.id){job.request=null;delete box.dataset.key;return;}
 thumb.className='photo';observeImage(photo.id,thumb,'thumbnail');
-}).catch(function(){if(current())delete box.dataset.key;});
+}).catch(function(){job.request=null;if(current())delete box.dataset.key;});
+if(window.setTimeout)window.setTimeout(function(){job.request=null;},2000);
 }
 function paintNewPosts(){
 var list=newPosts(),n=list[0],box=el('partnerNew'),card=el('openNewPost'),more=el('allNewPosts');
@@ -5218,7 +5297,7 @@ text(kind,(n.authorName||'상대')+what+(n.photos?' · 사진 '+n.photos+'장':'
 text(line,n.preview||'기록 보기');words.append(kind,line);
 var arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');text(arrow,'›');
 card.append(words,arrow);
-card.onclick=function(){openDiscussion(n.postId);};
+card.onclick=function(){openDiscussion(n.postId,'',{homePreview:true});};
 text(more,'새 글 '+total+'개 모두 보기 ›');
 });
 }
@@ -5599,11 +5678,12 @@ box.classList.toggle('hidden',!rows.length);
 renderOfflineBanner();
 if(!rows.length){box.open=false;return;}
 text(el('queueTitle'),(busy?'보내는 중':rows.some(function(r){return r.error;})?'전송 확인 필요':navigator.onLine===false?'이 기기에 저장됨 · 연결되면 전송':'전송 대기')+' · '+rows.length+'건');
+var careLabels=careQueueLabels(rows);
 rows.forEach(function(row){
 var line=document.createElement('div'),desc=document.createElement('span');
 var kind=row.kind==='comment'?row.parent?'답글':'댓글':row.kind==='checkin'?'한 줄':row.kind==='post'?'기록':'돌봄';
 var preview=row.pastPhotos?row.payload.recordDate+' · 사진 '+row.payload.imageCount+'장':row.content||(row.kind==='checkin'?row.payload.body:row.payload.title||row.payload.body)||'사진';
-text(desc,kind+' · '+preview.slice(0,28)+(row.error?' · 전송 확인 필요':''));
+text(desc,kind+' · '+(row.kind?preview.slice(0,28):careLabels.get(row.id))+(row.error?' · 전송 확인 필요':''));
 line.appendChild(desc);
 if(row.kind==='post'){
 var edit=reactionButton('secondary','글 확인',function(){if(owner===currentUserId())viewQueuedPost(row);});
@@ -5620,7 +5700,8 @@ var retry=reactionButton('secondary','재시도',function(){change({error:''});f
 retry.disabled=busy;line.appendChild(retry);
 }
 var cancel=reactionButton('home-text-button','취소',function(){
-if(confirm('이 기기에서 전송 대기를 취소할까? 이미 공유된 기록은 남아 있어.'))change(null);
+if(currentUserId()!==owner||state.careFlush)return;
+if(row.kind?confirm('이 기기에서 전송 대기를 취소할까? 이미 공유된 기록은 남아 있어.'):confirmCareCancel(careLabels.get(row.id)))change(null);
 });
 cancel.disabled=busy;line.appendChild(cancel);root.appendChild(line);
 });
@@ -6683,11 +6764,18 @@ resetPastPhotos();
 function updatePastSummary(job){
 if(!pastActive(job))return;
 var groups=pastGroups(job.rows),ready=groups.reduce(function(n,g){return n+g.images.length;},0);
-var any=job.rows.length,failed=job.rows.some(function(r){return r.failed;});
+var any=job.rows.length,failed=job.rows.filter(function(r){return r.failed;}).length;
+var loaded=job.rows.filter(function(r){return r.image;}).length;
+var pending=any-loaded-failed,missing=loaded-ready;
 var notice=job.saving?'기기에 안전하게 보관하는 중…':job.busy?'사진을 준비하고 있어. 잠시만 기다려 줘.':
 failed?'열리지 않는 사진을 빼거나 다시 골라 줘.':ready!==any?'날짜가 비어 있는 사진은 직접 골라 줘.':'';
 text(el('pastNotice'),notice);
-text(el('pastSummary'),any?any+'장 중 '+ready+'장 준비 · '+groups.length+'일':'사진을 고르면 날짜별로 정리해 줄게.');
+var summary=['불러옴 '+loaded+'장'];
+if(pending)summary.push('준비 중 '+pending+'장');
+if(missing)summary.push('날짜 필요 '+missing+'장');
+if(failed)summary.push('불러오기 실패 '+failed+'장');
+if(any&&ready===any)summary.push(groups.length+'일치 기록');
+text(el('pastSummary'),any?summary.join(' · '):'사진을 고르면 날짜별로 정리해 줄게.');
 var result=el('pastGroups');
 result.replaceChildren();
 groups.forEach(function(group){
@@ -6702,7 +6790,7 @@ el('pastDates').classList.toggle('hidden',!job.rows.some(function(row){return ro
 el('pastDates').disabled=disabled;
 el('pastApply').disabled=disabled||!isPhotoDay(el('pastCommonDay').value,today());
 el('pastSave').disabled=disabled||!any||ready!==any;
-text(el('pastSave'),groups.length?'날짜별로 '+groups.length+'건 남기기':'기록 남기기');
+text(el('pastSave'),groups.length&&ready===any?groups.length+'일치 기록 '+groups.length+'개 남기기':'기록 남기기');
 }
 function renderPastRows(job){
 if(!pastActive(job))return;
@@ -6745,7 +6833,7 @@ async function choosePastFiles(files){
 var job=state.pastPhotos;
 if(!pastActive(job)||job.saving||job.busy||!files.length)return;
 if(files.length+job.rows.length>MAX_IMAGES){
-text(el('pastNotice'),'한 번에 '+MAX_IMAGES+'장까지 가능해. '+(MAX_IMAGES-job.rows.length)+'장 이하로 다시 골라 줘.');return;
+text(el('pastNotice'),'최대 '+MAX_IMAGES+'장 · 새로 고른 '+files.length+'장은 추가하지 않았어. '+(MAX_IMAGES-job.rows.length)+'장 이하로 다시 골라 줘.');return;
 }
 job.busy=true;
 var pending=Array.from(files,function(file){return {file:file,day:'',shot:''};});
@@ -7067,7 +7155,7 @@ head.innerHTML=headHtml;
 } else {
 if(info&&info.phase==='BORN'){
 head.innerHTML='<strong>함께 돌보는 하루</strong><p>돌봄을 기록하고 다음에 챙길 일을 인수인계에 남겨 줘. 받은 소식에서 서로의 확인 여부를 볼 수 있어.</p>';
-[['돌봄 기록',function(){openNursery();}],['인수인계',function(){openNews('handover');}],['함께 할 일',function(){openChecklist('tasks');}]].forEach(function(pair){
+[['돌봄 기록',function(){openNursery();}],['인수인계 쓰기',function(){openNursery('인수인계');}],['받은 인수인계 보기',function(){openNews('handover');}],['함께 할 일',function(){openChecklist('tasks');}]].forEach(function(pair){
 head.appendChild(reactionButton('secondary',pair[0],function(){closeOverlaySheet('guidebook');pair[1]();}));
 });
 var care=document.createElement('p');text(care,'엄마나 아기의 몸 상태가 걱정되면 앱보다 병원에 먼저 연락해 줘. 아래 임신 때 가이드는 출산 후 몸 상태를 다루지 않아.');head.appendChild(care);
@@ -8069,11 +8157,11 @@ el('monthMore').onclick=function(){openShortcut('month',true);};
 el('homeShift').onclick=function(){openShift();};
 el('shiftBody').addEventListener('click',function(e){
 if(e.target.closest('button')&&state.shiftJob&&state.shiftJob.at&&Date.now()-state.shiftJob.at>300000){
-e.stopImmediatePropagation();toast('5분이 지나 최신 내용으로 갱신했어. 확인 후 다시 눌러 줘.');openShift(state.sheetReturn.shiftSheet);
+e.stopImmediatePropagation();toast('5분이 지나 최신 내용으로 갱신했어. 확인 후 다시 눌러 줘.');openShift(state.sheetReturn.shiftSheet,true);
 }
 },true);
 el('shiftClose').onclick=function(){closeOverlaySheet('shiftSheet');};
-el('shiftRefresh').onclick=function(){openShift(state.sheetReturn.shiftSheet);};
+el('shiftRefresh').onclick=function(){openShift(state.sheetReturn.shiftSheet,true);};
 el('monthClose').onclick=closeMonth;
 el('monthRefresh').onclick=function(){if(state.monthJob)openMonth(state.monthJob.key,state.sheetReturn.monthSheet);};
 document.querySelectorAll('[data-changes]').forEach(function(box){
@@ -8162,36 +8250,59 @@ text(panel.querySelector('summary'),'함께 편집한 내용 · '+root.childElem
 if(!root.childElementCount)text(root,'최근에 상대가 바꾼 내용이 없어.');
 }).catch(function(){if(job===state.changeJob)root.replaceChildren(duoButton('변경 이력 다시 확인',loadSharedChanges));});
 }
-function openShift(back){
+function openShift(back,force){
 if(!state.session)return;
-var owner=state.session.token,job=state.shiftJob={},root=el('shiftBody');
+var owner=state.session.token,job=state.shiftJob={at:Date.now()},root=el('shiftBody');
 function active(){return state.session&&state.session.token===owner&&job===state.shiftJob&&!el('shiftSheet').classList.contains('hidden');}
-openOverlaySheet('shiftSheet',back);text(root,'최근 돌봄과 전달 메모를 확인하고 있어…');
-var types=['수유','기저귀','수면'];
-var requests=types.map(function(type){return fetchCareType(type,active,0);});
-requests.push(callApi('apiFamilyActivityV630',[owner,'v660',{filter:'handover'}],18000).then(unwrap),loadPreparationPlan());
-Promise.allSettled(requests).then(function(results){
-if(!active())return;
-job.at=Date.now();
-var stamp=duoNode('p',today()+' '+careNow()+' 확인 · 한국 시간','upload-note');
-root.replaceChildren(stamp);
-if(results.some(function(r){return r.status==='rejected'||r.value===false;}))stamp.prepend('일부 정보 확인 실패 · 새로고침해 줘. ');
-var care=duoNode('section','','duo-card');care.appendChild(duoNode('h3','마지막 돌봄'));
-types.forEach(function(type,i){
-var p=results[i].value;
-if(!p){care.appendChild(duoNode('p',type+' · '+(results[i].status==='rejected'?'확인 실패':'기록 없음')));return;}
+openOverlaySheet('shiftSheet',back);
+var stamp=duoNode('p','전달 내용 확인 중…','upload-note');
+stamp.setAttribute('role','status');root.replaceChildren(stamp);
+function section(title){
+var box=duoNode('section','','duo-card');
+box.appendChild(duoNode('h3',title));root.appendChild(box);return box;
+}
+var care=section('마지막 돌봄'),hand=section('전달 메모'),tasks=section('남은 일');
+var handStatus=duoNode('p','메모 확인 중…'),taskStatus=duoNode('p','할 일 확인 중…');
+hand.appendChild(handStatus);tasks.appendChild(taskStatus);
+var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy;
+var model=state.careHome,age=model&&job.at-model.started;
+if(!model||model.token!==owner||model.revision!==state.revision||model.day!==today()||
+model.failed||!model.requests||force||!(age>=0&&age<10000)){
+model=null;
+if(pregnancy&&pregnancy.phase==='BORN'){
+updateCareHome(true,true);model=state.careHome;
+}
+}
+var careStamp=duoNode('small',model&&model.clock?model.clock+' 확인 · 한국 시간':'돌봄 확인 중…');
+care.appendChild(careStamp);
+var requests=['수유','기저귀','수면'].map(function(type,i){
+var row=duoNode('p',type+' 확인 중…');care.appendChild(row);
+var pending=model?model.requests[i]:fetchCareType(type,active,0);
+return pending.catch(function(){return false;}).then(function(p){
+if(!active())return false;
+if(model&&state.careHome!==model)p=false;
+if(!p){text(row,type+' · '+(p===false?'확인 실패':'기록 없음'));return p!==false;}
 var clock=p.body.slice(0,5),minutes=Math.floor((Date.parse(today()+'T'+careNow()+':00+09:00')-Date.parse(p.recordDate+'T'+clock+':00+09:00'))/60000);
 var ago=minutes<0?'시각 확인 필요':minutes<60?minutes+'분 전':Math.floor(minutes/60)+'시간 '+minutes%60+'분 전';
-care.appendChild(duoButton(type+'　'+(p.recordDate===today()?'':p.recordDate+' ')+clock+' · '+ago+' ›',function(){
+row.replaceWith(duoButton(type+'　'+(p.recordDate===today()?'':p.recordDate+' ')+clock+' · '+ago+' ›',function(){
 openDiscussion(p.id,'',{back:'shiftSheet'});
 },'home-text-button'));
+return true;
 });
-root.appendChild(care);
-var hand=duoNode('section','','duo-card');hand.appendChild(duoNode('h3','전달 메모'));root.appendChild(hand);
-var news=results[3].value,all=news&&news.events&&news.events.filter(function(n){return n.type==='handover';});
+});
+var careDone=Promise.all(requests).then(function(done){
+if(!active())return false;
+text(careStamp,done.includes(false)?'일부 확인 실패':(model&&model.clock||careNow())+' 확인 · 한국 시간');
+return !done.includes(false);
+});
+var newsDone=callApi('apiFamilyActivityV630',[owner,'v660',{filter:'handover'}],18000).then(unwrap).then(function(news){
+if(!active())return false;
+if(!news||!Array.isArray(news.events))throw Error();
+handStatus.remove();
+var all=news.events.filter(function(n){return n.type==='handover';});
 var pending=all&&all.filter(function(n){return !n.mine&&!n.confirmed;});
 if(pending&&pending.length&&pending[0]!==all[0])pending.unshift(all[0]);
-if(!all||!all.length)hand.appendChild(duoNode('p',all?'전달 메모가 없어.':'메모 확인 실패'));
+if(!all.length)hand.appendChild(duoNode('p','전달 메모가 없어.'));
 else (pending.length?pending:all.slice(0,1)).forEach(function(n){
 hand.append(duoButton((n.mine?'나':n.authorName)+' · '+shortDateTime(n.createdAt)+' ›',function(){openDiscussion(n.postId,'',{back:'shiftSheet'});},'home-text-button'),duoNode('p',n.preview));
 if(n.mine||n.confirmed){hand.appendChild(duoNode('small',n.confirmed?'확인 완료':'상대 확인 대기'));return;}
@@ -8206,9 +8317,17 @@ refreshNews(true);
 }).catch(function(){if(state.shiftJob===job){ack.disabled=false;if(active())toast('최신 메모를 다시 확인해 줘.');}});
 });hand.appendChild(ack);
 });
-if(news&&news.nextCursor)hand.appendChild(duoButton('인수인계 더 보기 ›',function(){closeOverlaySheet('shiftSheet');openNews('handover');},'home-text-button'));
-var tasks=duoNode('section','','duo-card'),plan=results[4].value&&preparationState.plan;
-tasks.appendChild(duoNode('h3','남은 일'));root.appendChild(tasks);
+if(news.nextCursor)hand.appendChild(duoButton('인수인계 더 보기 ›',function(){closeOverlaySheet('shiftSheet');openNews('handover');},'home-text-button'));
+return true;
+}).catch(function(){
+if(active())hand.replaceChildren(duoNode('h3','전달 메모'),duoNode('p','메모 확인 실패'));
+return false;
+});
+var planRequest=!force&&preparationState.owner===owner&&preparationState.planRevision===state.revision&&preparationState.planPromise;
+var tasksDone=(planRequest||loadPreparationPlan()).then(function(ok){
+if(!active())return false;
+var plan=ok&&preparationState.plan;
+taskStatus.remove();
 if(!plan)tasks.appendChild(duoNode('p','할 일을 확인하지 못했어.'));
 else {
 var todo=plan.data.tasks.filter(function(t){return !t.done;}).sort(function(a,b){return (a.dueDate||'9999').localeCompare(b.dueDate||'9999');});
@@ -8230,6 +8349,12 @@ tasks.appendChild(row);
 tasks.appendChild(duoButton('할 일 전체 보기 ›',function(){
 hide(el('shiftSheet'));openChecklist('tasks','','all');state.sheetReturn.checklist='shiftSheet';
 },'home-text-button'));
+return !!plan;
+});
+return Promise.allSettled([careDone,newsDone,tasksDone]).then(function(results){
+if(!active())return;
+var partial=results.some(function(r){return r.status==='rejected'||!r.value;});
+text(stamp,partial?'일부 정보 확인 실패 · 새로고침해 줘.':today()+' '+careNow()+' 확인 · 한국 시간');
 });
 }
 function questionLines(raw){
@@ -8240,9 +8365,7 @@ return {index:i,status:m?m[1]:'',body:line.slice(m?m[0].length:0).trim()};
 }
 function renderNoteActions(locked){
 var box=el('noteActions'),input=el('noteQuestions'),rows=questionLines(input.value);
-var prior=box.querySelector('input[type=date]');
-if(prior&&box.dataset.source===noteState.date)noteState.carryDate=prior.value;
-if(box.dataset.source!==noteState.date)noteState.carryDate='';
+if(box.dataset.source!==noteState.date)noteState.carryDate=null;
 box.dataset.source=noteState.date;
 box.replaceChildren();if(locked||!rows.length)return;
 var wrapper=duoNode('details','','duo-card');
@@ -8279,11 +8402,11 @@ var field=el('prepTaskEditor').querySelector('input');if(field){field.dispatchEv
 });
 var selected=rows.filter(function(q){return q.status==='다음에';});
 if(selected.length){
-var date=duoNode('input');date.type='date';date.setAttribute('aria-label','다음 검진 날짜');
-if(noteState.carryDate>noteState.date)date.value=noteState.carryDate;
+var date=duoNode('input');date.type='date';date.setAttribute('aria-label','질문을 복사할 검진 날짜');
+if(noteState.carryDate!=null)date.value=noteState.carryDate;
 else if(noteState.scheduleBase>noteState.date)date.value=noteState.scheduleBase;
 var actions=duoNode('div','','duo-tools');wrapper.appendChild(actions);
-actions.append(date,duoButton('선택한 질문 '+selected.length+'개 복사',function(){
+var copy=duoButton('',function(){
 if(!noteState.date||!date.value||date.value<=noteState.date){toast('현재 검진보다 뒤의 날짜를 골라 줘.');return;}
 if(noteState.conflict||noteFormDirty()&&!storeNoteDraft()){toast('현재 검진노트를 먼저 확인해 줘.');return;}
 var target=date.value,latest=noteForDate(target),saved;
@@ -8297,7 +8420,12 @@ if(result.length>3000){toast('복사할 질문을 줄여 줘. 다음 노트가 3
 fillNoteForm(latest,target);restoreNoteDraft(target);
 input.value=result;input.dispatchEvent(new Event('input'));input.focus();
 toast('다음 노트에 복사했어. 검토하고 저장해 줘.');
-}));
+});
+function updateCopyLabel(){
+text(copy,(date.value?date.value+'로 ':'날짜 선택 후 ')+'질문 '+selected.length+'개 복사');
+}
+date.oninput=date.onchange=function(){noteState.carryDate=date.value;updateCopyLabel();};
+updateCopyLabel();actions.append(date,copy);
 }
 box.appendChild(wrapper);
 }
@@ -8468,19 +8596,27 @@ return p.title==='[육아] '+type&&/^\d{4}-\d{2}-\d{2}$/.test(p.recordDate)&&/^(
 }
 function updateCareHome(born,force){
 el('homeCareLast').classList.toggle('hidden',!born);
-if(!born||!state.session){state.careHome=null;return;}
+if(!born||!state.session){
+state.careHome=null;
+if(typeof syncEmptyCare==='function')syncEmptyCare(false);
+return;
+}
 var token=state.session.token,prev=state.careHome,revision=state.revision;
-if(!force&&prev&&prev.token===token&&prev.revision===revision&&(prev.busy||Date.now()-prev.at<60000))return;
-var model=state.careHome={token:token,revision:revision,busy:true};
+if(!force&&prev&&prev.token===token&&prev.revision===revision&&prev.day===today()&&(prev.busy||Date.now()-prev.at<60000))return;
+if(typeof syncEmptyCare==='function')syncEmptyCare(false);
+var model=state.careHome={token:token,revision:revision,day:today(),started:Date.now(),busy:true};
 var types=['수유','기저귀','수면'],root=el('careLastRows');
 if(!prev||prev.token!==token)root.replaceChildren();
 el('careHomeRefresh').disabled=true;
 text(el('careLastStatus'),'최근 돌봄을 확인하는 중…');
-return Promise.all(types.map(function(type){
-return fetchCareType(type,function(){return state.careHome===model;},0).catch(function(){return false;});
-})).then(function(results){
+model.requests=types.map(function(type){
+return fetchCareType(type,function(){return state.careHome===model;},0).then(function(p){
+return p?{id:p.id,body:p.body.slice(0,5),recordDate:p.recordDate,authorId:p.authorId,authorName:p.authorName}:null;
+}).catch(function(){return false;});
+});
+return Promise.all(model.requests).then(function(results){
 if(state.careHome!==model||!state.session||state.session.token!==token)return;
-model.busy=false;model.at=Date.now();
+model.busy=false;model.at=Date.now();model.clock=careNow();model.failed=results.includes(false);
 root.replaceChildren();
 results.forEach(function(p,i){
 var button=document.createElement('button'),label=document.createElement('span'),time=document.createElement('strong'),who=document.createElement('small');
@@ -8492,7 +8628,8 @@ button.onclick=function(){openNursery(types[i]);};
 root.appendChild(button);
 });
 el('careHomeRefresh').disabled=false;
-text(el('careLastStatus'),results.includes(false)?'일부 기록 확인 실패 · 다시 확인해 줘.':careNow()+' 확인 · 한국 시간');
+text(el('careLastStatus'),model.failed?'일부 기록 확인 실패 · 다시 확인해 줘.':model.clock+' 확인 · 한국 시간');
+if(typeof syncEmptyCare==='function')syncEmptyCare(results.every(function(p){return p===null;}));
 });
 }
 function renderNoteProgress(){
@@ -8722,6 +8859,7 @@ var PREP_FIELD_LABELS={content:'물품명',prepState:'준비 상태',method:'확
 function preparationDisplayValue(key,value){var names=key==='prepState'?PREP_STATES:key==='method'?PREP_METHODS:key==='timing'?PREP_TIMINGS:key==='priority'?PREP_PRIORITIES:null;return value==null||value===''?'미확인':names?names[value]||String(value):Array.isArray(value)?value.join(', '):String(value);}
 var PREP_CATEGORIES=['수면·침구','의류·손수건','기저귀·위생','수유','목욕','외출·이동','산모용품','집안·수납','기타'];
 function resetPreparationContext(){
+preparationState.planPromise=null;
 preparationState.taskNotice='';preparationState.taskChanging=false;preparationState.restoreFilters=null;preparationState.recentId='';el('taskScope').value='all';el('hideDone').checked=false;preparationState.seq++;preparationState.planSeq++;preparationState.owner='';preparationState.items=[];preparationState.plan=null;preparationState.planLoading=false;preparationState.planAt=0;preparationState.planRequestedAt=0;preparationState.planRevision='';preparationState.planError='';preparationState.tab='items';preparationState.itemDraft=null;preparationState.planDraft=null;preparationState.taskDraft=null;preparationState.loading=false;preparationState.saving=false;preparationState.loadError='';checklistBusy=false;
 ['prepItemEditor','prepCareForm','prepTaskEditor','prepTasks','prepEvidence','checklistList','prepSummary','prepServiceCalendar','prepTaskSummary'].forEach(function(id){if(el(id))el(id).innerHTML='';});
 if(el('checkItemInput'))el('checkItemInput').value='';if(el('checklist'))hide(el('checklist'));
@@ -8820,7 +8958,7 @@ var seq=++preparationState.planSeq, revision=state.revision;
 preparationState.planLoading=true;
 preparationState.planRequestedAt=Date.now();
 preparationState.planRevision=revision;
-return callApi('apiGetPreparationPlanV500',[token],20000).then(unwrap).then(function(data){
+preparationState.planPromise=callApi('apiGetPreparationPlanV500',[token],20000).then(unwrap).then(function(data){
 if(!state.session||state.session.token!==token||seq!==preparationState.planSeq)return false;
 var plan=data&&data.plan||null;
 if(!preparationState.plan||!plan||Number(plan.version)>=Number(preparationState.plan.version)){
@@ -8841,8 +8979,10 @@ return false;
 }).finally(function(){
 if(!state.session||state.session.token!==token||seq!==preparationState.planSeq)return;
 preparationState.planLoading=false;
+preparationState.planPromise=null;
 renderHomeAgenda(state.home&&state.home.app&&state.home.app.pregnancy);
 });
+return preparationState.planPromise;
 }
 function preparationFilter(item,filter){
 if(filter==='essential')return item.priority==='essential'&&item.timing==='before';
@@ -9398,16 +9538,30 @@ if(undated&&!root.querySelector('.undated-link'))root.appendChild(reactionButton
 var status=error?(loaded?'마지막으로 확인한 일정이야. 최신 일정을 확인하지 못했어.':'일정·할 일을 불러오지 못했어.')
 :!loaded?'일정·할 일을 확인하는 중…':!entries.length?'날짜가 잡힌 할 일이나 일정이 없어.'
 :todayEntries.length===0?'오늘로 잡힌 일정은 없어.':'';
+var showCheckup=!!(pregnancy&&pregnancy.valid!==false&&pregnancy.phase!=='BORN'&&!pregnancy.checkupDate);
+if(showCheckup&&loaded&&!error&&!entries.length&&!undated)status='';
 text(el('homeAgendaStatus'),status);
 el('homeAgendaStatus').classList.toggle('hidden',!status);
 el('homeAgendaRetry').classList.toggle('hidden',!error);
-var showCheckup=!!(pregnancy&&pregnancy.valid!==false&&pregnancy.phase!=='BORN'&&!pregnancy.checkupDate);
 el('summaryCheckup').classList.toggle('hidden',!showCheckup);
+}
+function syncEmptyCare(empty){
+var box=el('homeCareLast'),button=el('openNursery');
+box.dataset.empty=empty?'yes':'no';
+if(!state.session||readNursery()||readCareQueue().length)return;
+text(button,empty?'첫 돌봄 기록하기 · 인수인계　›':'수유 · 기저귀 · 수면 · 인수인계　›');
 }
 function refreshHomeAgenda(force){
 if(!state.session||state.logoutBusy) return;
-preparationOwner();
-if(preparationState.planLoading||preparationState.saving) return;
+var owner=preparationOwner();
+if(preparationState.saving) return;
+if(preparationState.planLoading){
+var seq=preparationState.planSeq,pending=preparationState.planPromise;
+if(!pending||force!==true&&preparationState.planRevision===state.revision)return pending;
+return pending.then(function(){
+if(state.session&&state.session.token===owner&&seq===preparationState.planSeq)return refreshHomeAgenda(force);
+});
+}
 var now=Date.now();
 if(force!==true&&preparationState.planRevision===state.revision&&now-preparationState.planRequestedAt<90000) return;
 return loadPreparationPlan();
@@ -9439,10 +9593,21 @@ var line=el('quickLine');
 text(line,checkin?'한 줄 계속':'한 줄');
 line.disabled=!!state.checkinBusy;
 button.disabled=busy;
-var photo=el('quickPhoto');if(photo)photo.disabled=busy;
+var photo=el('quickPhoto');
+if(photo){
+photo.disabled=busy;
+var blocked=queued||state.composerMode==='edit'||(state.saveAttempt&&state.saveAttempt.postId);
+var label=blocked?'글 확인':draft?'초안에 추가':'사진';
+if(photo.dataset.label!==label){
+photo.dataset.label=label;
+photo.innerHTML='<span aria-hidden="true">📷</span> '+label;
+photo.setAttribute('aria-label',blocked?'작성 중인 글 확인':draft?'작성 중인 초안에 사진 추가':'사진');
+}
+}
+if(state.activeTab==='question')syncQuestionDraftAction();
 var message=state.saving?'기록을 저장하는 중이야.'
 :queued||state.pendingRestored?''
-:draft||checkin?((draft?(state.composerMode==='edit'?'수정 중인 기록':'새 글'):'')+(draft&&checkin?' · ':'')+(checkin?'오늘 한 줄':'')+' · 아직 공유 전')
+:draft||checkin?((draft?(state.composerMode==='edit'?'수정 중인 기록':'새 글'):'')+(draft&&checkin?' · ':'')+(checkin?'한 줄':'')+' · 아직 공유 전')
 :state.session&&(state.homeRecordPublished===today()||(!state.homeFromSnapshot&&hasTodayRecordForCurrentUser()))?'저장 완료 · 상대도 볼 수 있어':'';
 text(status,message);
 status.classList.toggle('hidden',!message);
@@ -9467,6 +9632,7 @@ if(state.homeSummaryChecklistError){
 text(retry,(state.homeSummaryChecklistAt?'마지막 확인 '+formatClock(state.homeSummaryChecklistAt)+' · ':'')+'준비물 다시 확인');
 }
 renderLaborResume();
+if(typeof syncEmptyCare==='function')syncEmptyCare(born&&el('homeCareLast').dataset.empty==='yes');
 }
 var MORE_LAYOUT={
 pregnancy:{moreCareGrid:['openCheckupNotes','openChecklist','openKickMore','openLaborMore','openBirthPlanMore'],
@@ -9497,6 +9663,7 @@ document.querySelectorAll('[data-care]').forEach(function(b){b.setAttribute('ari
 }
 function showCareFields(type){
 var c=state.nursery;c.type=type;
+c.feedUnit='';c.otherFeed='';
 document.querySelectorAll('[data-care]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.care===type));});
 var opts=type==='수유'?['분유','모유','혼합','이유식']:type==='기저귀'?['소변','대변','둘 다','교체']:[];
 var select=el('careChoice');select.replaceChildren();
@@ -9508,10 +9675,23 @@ el('careValueBox').classList.toggle('hidden',!label);
 el('careLengthBox').classList.toggle('hidden',type!=='성장');
 el('careValue').value='';el('careLength').value='';
 }
+function careUnit(type,choice){
+return type==='수유'?(choice==='이유식'?'g':'mL'):type==='수면'?'분':type==='성장'?'kg':'';
+}
+function syncFeedUnit(c){
+if(c.type!=='수유')return;
+var unit=careUnit(c.type,el('careChoice').value),field=el('careValue');
+if(unit===c.feedUnit)return;
+if(c.feedUnit){
+var before=field.value;field.value=c.otherFeed;c.otherFeed=before;
+}
+c.feedUnit=unit;text(el('careValueLabel'),'양 ('+unit+', 선택)');
+}
 function careSnapshot(){
 var c=state.nursery;
+syncFeedUnit(c);
 return {type:c.type,date:el('careDate').value,time:el('careTime').value,choice:el('careChoice').value,
-amount:el('careValue').value,length:el('careLength').value,memo:el('careMemo').value,pending:null};
+amount:el('careValue').value,otherFeed:c.otherFeed,length:el('careLength').value,memo:el('careMemo').value,pending:null};
 }
 function rememberCare(){
 var c=state.nursery;
@@ -9528,7 +9708,9 @@ var has=!!c.drafts[b.dataset.care];
 b.dataset.draft=has?'yes':'no';
 b.setAttribute('aria-label',b.dataset.care+(has?' · 작성 중':''));
 });
-text(el('carePreview'),c.type+' · '+el('careDate').value+' '+el('careTime').value);
+var d=careSnapshot(),amount=d.amount.trim(),length=d.length.trim();
+var summary=[d.date+' '+d.time,d.type,d.choice,amount?amount+' '+careUnit(d.type,d.choice):d.type==='수유'?'양 미입력':'',length?length+' cm':''];
+text(el('carePreview'),summary.filter(Boolean).join(' · '));
 text(el('careSave'),c.type+' 공유');
 }
 function fillCare(c,d){
@@ -9537,7 +9719,7 @@ c.dirty=!!d.type;
 showCareFields(d.type||'수유');
 el('careDate').max=today();el('careDate').value=d.date||today();el('careTime').value=d.time||careNow();
 if(d.choice)el('careChoice').value=d.choice;
-if(c.type==='수유'&&d.choice==='이유식')text(el('careValueLabel'),'양 (g, 선택)');
+if(c.type==='수유')c.otherFeed=d.otherFeed||'';
 el('careValue').value=d.amount||'';el('careLength').value=d.length||'';el('careMemo').value=d.memo||'';
 text(el('careStatus'),c.dirty?'이 기기에 있는 초안을 열었어.':'공유하면 두 사람의 기록에 글로 남아.');
 syncCareControls(c);
@@ -9577,8 +9759,7 @@ if([amount,length].some(function(v){return v&&(!/^\d+(?:\.\d+)?$/.test(v)||Numbe
 if(d.type==='인수인계'&&!memo)throw new Error('전달할 내용을 메모에 적어 줘.');
 if(d.type==='성장'&&!amount&&!length)throw new Error('키나 몸무게 중 하나를 입력해 줘.');
 if(d.type==='수면'&&(!amount||!Number.isInteger(Number(amount))))throw new Error('잠잔 시간을 분 단위 정수로 입력해 줘.');
-var units={'성장':'kg','수유':d.choice==='이유식'?'g':'mL','수면':'분'};
-var info=[d.choice,amount?amount+units[d.type]:'',length?length+'cm':''].filter(Boolean).join(' · ');
+var info=[d.choice,amount?amount+careUnit(d.type,d.choice):'',length?length+'cm':''].filter(Boolean).join(' · ');
 return {recordDate:d.date,title:'[육아] '+d.type,body:d.time+(info?' · '+info:'')+(memo?'\n'+memo:''),category:'일상',imageCount:0,mood:'',requestId:uuid()};
 }
 function careQueueKey(){return 'ilkong_care_queue_v672_'+currentUserId();}
@@ -9689,25 +9870,44 @@ return result;
 renderCareQueue();
 return job.promise;
 }
+function careQueueLabels(rows){
+var labels=new Map(),counts=new Map();
+rows.forEach(function(row){
+if(row.kind)return;
+var payload=row.payload,head=String(payload.body||'').split('\n')[0];
+var clock=/^\d\d:\d\d/.test(head)?head.slice(0,5):'',key=payload.recordDate+' '+clock;
+var label=[key,row.type,clock?head.slice(5).replace(/^\s*·\s*/,''):''].filter(Boolean).join(' · ');
+if(!counts.has(key))counts.set(key,[]);
+counts.get(key).push(row.id);labels.set(row.id,label);
+});
+counts.forEach(function(ids){
+if(ids.length>1)ids.forEach(function(id,i){labels.set(id,labels.get(id)+' · '+(i+1)+'번째');});
+});
+return labels;
+}
+function confirmCareCancel(label){
+return confirm(label+'\n이 기기에서 전송 대기를 취소할까? 이미 공유된 기록은 남아 있어.');
+}
 function renderCareQueue(){
 if(typeof renderOutbox==='function')renderOutbox();
 var root=el('careQueue'),rows=state.session?readCareQueue():[],busy=!!state.careFlush;
 root.replaceChildren();root.classList.toggle('hidden',!rows.length);
 if(rows.length){
+var labels=careQueueLabels(rows),owner=currentUserId();
 var title=document.createElement('strong');text(title,busy?'보내는 중…':'전송 대기 '+rows.length+'건');root.appendChild(title);
 rows.forEach(function(row){
 var line=document.createElement('div'),label=document.createElement('span');line.className='duo-tools';
-text(label,row.type+' · '+row.payload.recordDate.slice(5)+' '+row.payload.body.split('\n')[0]+(row.error?'\n보내지 못했어: '+row.error:''));line.appendChild(label);
+text(label,labels.get(row.id)+(row.error?'\n보내지 못했어: '+row.error:''));line.appendChild(label);
 if(row.error)line.appendChild(reactionButton('secondary','고쳐 쓰기',function(){
 var c=state.nursery;
-if(!c||!careCurrent(c)||state.careFlush)return;
+if(!c||!careCurrent(c)||owner!==currentUserId()||state.careFlush)return;
 if(c.dirty&&!rememberCare()||c.drafts[row.type]){toast('쓰던 '+row.type+' 입력을 먼저 정리해 줘.');return;}
 c.drafts[row.type]=Object.assign({type:row.type},row.draft);
 if(!storeCareSet(c)){delete c.drafts[row.type];toast('기기에 보관하지 못했어.');return;}
 patchCareRow(careQueueKey(),row.id,null);fillCare(c,c.drafts[row.type]);renderCareQueue();
 }));
 var drop=reactionButton('home-text-button','지우기',function(){
-if(state.careFlush||!confirm('이 기기의 대기 목록에서만 지울까? 이미 전달된 기록이면 기록 탭에 남아 있어.'))return;
+if(owner!==currentUserId()||state.careFlush||!confirmCareCancel(labels.get(row.id)))return;
 patchCareRow(careQueueKey(),row.id,null);renderCareQueue();
 });
 drop.disabled=busy;line.appendChild(drop);root.appendChild(line);
@@ -9813,9 +10013,10 @@ var c=state.nursery;
 if(!confirm(c.type+' 입력만 지울까? 이미 공유된 글은 기록 탭에 남아.'))return;
 clearCareType(c);renderFamilyActions(state.home&&state.home.app.pregnancy);
 };
-el('careFields').oninput=function(){
-if(state.nursery.type==='수유')text(el('careValueLabel'),el('careChoice').value==='이유식'?'양 (g, 선택)':'양 (mL, 선택)');
-rememberCare();
+el('careFields').oninput=rememberCare;
+el('careChoice').onchange=function(){
+var c=state.nursery,d=c&&c.drafts[c.type];
+if(c&&(!d||d.choice!==el('careChoice').value))rememberCare();
 };
 document.querySelectorAll('[data-care]').forEach(function(b){
 b.onclick=function(){
@@ -10767,7 +10968,7 @@ el('noteResultDetails').open=!!(note.result||note.weight||note.bloodPressure||no
 function resetNoteContext(){
 var token=state.session&&state.session.token||'';
 if(noteState.owner===token) return;
-noteState.carryDate='';noteState.questionsOpen=false;noteState.requestedDate='';noteState.owner=token; noteState.seq++; noteState.notes=[]; noteState.busy=false; noteState.loading=false; noteState.loaded=false; noteState.error='';
+noteState.carryDate=null;noteState.scheduleBase='';noteState.questionsOpen=false;noteState.requestedDate='';noteState.owner=token; noteState.seq++; noteState.notes=[]; noteState.busy=false; noteState.loading=false; noteState.loaded=false; noteState.error='';
 fillNoteForm(null,''); renderNoteList(null);
 text(el('noteScheduleStatus'),''); el('noteScheduleDate').value='';
 el('noteHistory').open=false;
@@ -11098,6 +11299,13 @@ sections.push('<article><p class="meta">'+htmlEscape(post.date)+' · '+htmlEscap
 }
 return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>'+htmlEscape((data&&data.babyName)||'일콩')+' 기록 책</title><style>body{max-width:760px;margin:0 auto;padding:32px;font-family:system-ui,-apple-system,sans-serif;color:#312c27;line-height:1.65}.cover{text-align:center;padding:54px 0;border-bottom:1px solid #ddd}.cover h1{font-size:32px;margin:0 0 10px}article{padding:28px 0;border-bottom:1px solid #e8e1d8}.meta{color:#746b60;font-size:14px}h2{font-size:22px;margin:8px 0}.body{white-space:normal}.photos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.photos img{width:100%;max-height:360px;object-fit:contain;border-radius:8px;background:#f5f2ed}@media print{body{max-width:none;padding:0}.cover{page-break-after:always}article{break-inside:avoid}}</style></head><body><section class="cover"><h1>우리 둘과 '+htmlEscape((data&&data.babyName)||'일콩')+'의 기록</h1><p>'+htmlEscape((data&&data.from)||'')+' ~ '+htmlEscape((data&&data.to)||'')+'</p><p>인쇄 메뉴에서 PDF로 저장할 수 있어요.</p></section>'+sections.join('')+'</body></html>';
 }
+function renderComposerDateHint(){
+var day=el('recordDate').value,hint=el('composerDateHint');
+var past=!!day&&day!==today();
+hint.classList.toggle('hidden',!past);
+text(hint,past?formatKoreanDate(day)+'로 기록 · 날짜 변경':'');
+text(el('normalBodyField').querySelector('label'),past?'기록 내용':'오늘의 기록');
+}
 function syncComposerDate(){
 if(state.composerMode!=='create'||state.recordDateManual||state.saving||state.saveAttempt) return;
 var field=el('recordDate'), date=today();
@@ -11204,6 +11412,7 @@ if(locked){show(el('editNote'));text(el('editNote'),'중단된 사진 저장을 
 }
 function configureComposerMode(){
 var editing=state.composerMode==='edit';
+renderComposerDateHint();
 text(el('composerTitle'),editing?'기록 수정':'기록 남기기'); text(el('savePost'),editing?'수정 저장':'저장');
 if(editing){show(el('editNote'));text(el('editNote'),'기존 사진은 삭제하거나 순서를 바꿀 수 있어. 저장을 마칠 때 변경 사항을 확정해.');}
 else hide(el('editNote'));
@@ -11319,7 +11528,7 @@ syncAnswerField();
 configureComposerMode();
 }
 if(snapshot){
-text(el('recoveryText'),state.images.length?'사진 '+state.images.length+'장 포함 · 이 기기에 보관 중':'작성 내용을 이 기기에 보관 중');
+text(el('recoveryText'),state.images.length?'사진 '+state.images.length+'장 · 기기에 보관 중':'이 기기에 보관 중');
 show(el('recoveryBanner'));
 } else hide(el('recoveryBanner'));
 if(dialog.open) dialog.close();
@@ -11344,14 +11553,14 @@ if(state.saving||state.composerClosing) return;
 if(composerDraftLocked()){toast('중단된 사진 저장을 먼저 완료하면 내용을 수정할 수 있어.');return;}
 var used=state.composerMode==='edit'?(state.editExistingImages||[]).length:0;
 var files=Array.prototype.slice.call(fileList||[]), room=Math.max(0,MAX_IMAGES-used-state.images.length); files=files.slice(0,room);
-if(!files.length&&fileList&&fileList.length){ toast('사진은 최대 '+MAX_IMAGES+'장까지 가능해.'); return; }
+if(!files.length&&fileList&&fileList.length){ toast('최대 '+MAX_IMAGES+'장 · 추가한 사진 없음 · '+fileList.length+'장 제외'); return; }
 if(files.length) markComposerMutation();
 files.forEach(function(file){
 var replacements=state.composerMode==='edit'?(state.editExpectedImageIds||[]).filter(function(id){return !(state.editExistingImages||[]).some(function(photo){return photo.id===id;})&&!state.images.some(function(photo){return photo.replaceImageId===id||photo.uploadedImageId===id;});}):[];
 state.images.push({id:uuid(),file:file,dataUrl:'',thumbnailDataUrl:'',name:file.name||'사진',status:'queued',width:0,height:0,uploadedPostId:'',uploadedImageId:'',replaceImageId:replacements[0]||''});
 });
 if(files.length){ invalidateSaveAttempt(); renderPreviews(); processImageQueue(); persistPendingSave(); }
-if(fileList&&fileList.length>room) toast('사진은 최대 '+MAX_IMAGES+'장까지 가능해.');
+if(fileList&&fileList.length>room) toast('최대 '+MAX_IMAGES+'장 · '+files.length+'장 추가 · '+(fileList.length-files.length)+'장 제외');
 }
 function processImageQueue(){
 if(state.imageQueueRunning) return;
@@ -11716,24 +11925,80 @@ conditions[j].classList.toggle('active',conditionOn);
 conditions[j].setAttribute('aria-pressed',conditionOn?'true':'false');
 }
 }
+function checkinRetryDay(){
+if(!state.checkinAttempt)return '';
+try{
+var prior=JSON.parse(state.checkinAttempt.signature);
+var body=checkinBody(String(el('checkinNote').value||'').trim(),state.checkinMood,state.checkinCondition);
+if(prior.body===body&&prior.mood===state.checkinMood&&isPhotoDay(prior.recordDate,today()))return prior.recordDate;
+}catch(error){}
+return '';
+}
+function renderCheckinDay(){
+var day=state.checkinDay,now=today(),retry=checkinRetryDay();
+if(!day)return now;
+if(day.chosen&&day.confirmed!==now){day.first=day.chosen;day.chosen='';}
+if(day.empty)day.first=now;
+var chosen=retry||(day.confirmed===now?day.chosen:day.first===now?now:'');
+var panel=el('checkinDatePrompt'),original=el('checkinOriginal'),current=el('checkinToday');
+var prompt=retry?retry!==now:day.first!==now;
+var forToday=chosen===now;
+panel.classList.toggle('hidden',!prompt);
+text(el('checkinTitle'),forToday?'오늘 한 줄 ☀️':'한 줄 ☀️');
+text(el('checkinMoodLabel'),forToday?'오늘 기분 · 선택':'기분 · 선택');
+text(el('checkinConditionLabel'),forToday?'오늘의 컨디션 · 선택':'컨디션 · 선택');
+text(el('checkin').querySelector('label[for="checkinNote"]'),forToday?'오늘의 한 줄 · 선택':'한 줄 · 선택');
+el('saveCheckin').disabled=!!state.checkinBusy||!chosen;
+if(prompt){
+var when=day.first?formatKoreanDate(day.first):'';
+var message=retry?formatKoreanDate(retry)+' 기록으로 다시 시도해.':
+chosen?formatKoreanDate(chosen)+'로 남길게.':
+when?when+'에 쓰던 한 줄이야. 어느 날로 남길까?':'작성일이 없는 예전 한 줄이야. 오늘로 남길까?';
+if(el('checkinDateNote').textContent!==message)text(el('checkinDateNote'),message);
+original.className=chosen&&chosen===day.first?'save':'secondary';
+current.className=forToday?'save':'secondary';
+original.classList.toggle('hidden',!!retry||!day.first);
+current.classList.toggle('hidden',!!retry);
+original.disabled=current.disabled=!!state.checkinBusy;
+text(original,'작성일 유지');text(current,'오늘로 변경');
+original.setAttribute('aria-pressed',String(!!chosen&&chosen===day.first));
+current.setAttribute('aria-pressed',String(chosen===now));
+}else{
+original.classList.toggle('hidden',true);
+current.classList.toggle('hidden',true);
+text(el('checkinDateNote'),'');
+}
+return chosen;
+}
+function chooseCheckinDay(useToday){
+var day=state.checkinDay;
+if(!state.session||!day||state.checkinBusy||checkinRetryDay())return;
+day.confirmed=today();day.chosen=useToday?day.confirmed:day.first;
+persistCheckinDraft();
+}
 function persistCheckinDraft(){
 var userId=currentUserId();
 if(!userId||!el('checkinNote')) return;
 var attempt=state.checkinAttempt;
 var safeAttempt=attempt&&validClientRequestId(attempt.requestId)?{requestId:attempt.requestId,postId:String(attempt.postId||''),signature:String(attempt.signature||'')} : null;
 var draft={wish:state.checkinWish||"",note:String(el('checkinNote').value||'').slice(0,1000),mood:String(state.checkinMood||''),condition:String(state.checkinCondition||''),attempt:safeAttempt};
-var stored=draft.note||draft.mood||draft.condition||draft.wish||draft.attempt?storageSet(checkinDraftKey(userId),JSON.stringify(draft)):removeDeviceDraft(checkinDraftKey(userId));
+var hasDraft=draft.note||draft.mood||draft.condition||draft.wish||draft.attempt;
+if(!hasDraft||!state.checkinDay||state.checkinDay.empty)state.checkinDay={first:today(),empty:!hasDraft};
+draft.date=renderCheckinDay()||state.checkinDay.first;
+var stored=hasDraft?storageSet(checkinDraftKey(userId),JSON.stringify(draft)):removeDeviceDraft(checkinDraftKey(userId));
 if(!stored)text(el('checkinStatus'),'기기에 보관하지 못했어. 저장 공간을 확인해 줘.');
 renderHomeRecord();return stored;
 }
 function restoreCheckinDraft(){
 state.checkinWish=''; state.checkinMood=''; state.checkinCondition=''; state.checkinAttempt=null;
+state.checkinDay={first:today(),empty:true};
 var note='';
 try{
 var raw=storageGet(checkinDraftKey(currentUserId()));
 var draft=raw?JSON.parse(raw):null;
 if(draft&&typeof draft==='object'){
 note=String(draft.note||'').slice(0,1000);
+state.checkinDay={first:isPhotoDay(draft.date,today())?draft.date:''};
 state.checkinWish=String(draft.wish||'');
 state.checkinMood=String(draft.mood||'');
 state.checkinCondition=String(draft.condition||'');
@@ -11742,12 +12007,12 @@ if(draft.attempt&&validClientRequestId(draft.attempt.requestId)) state.checkinAt
 }catch(draftError){}
 el('checkinNote').value=note;
 renderCheckinChoices();
+renderCheckinDay();
 }
 function openCheckin(fromComposer){
 checkinLock(false);restoreCheckinDraft();
 text(el('checkinStatus'),'');
 text(el('saveCheckin'),'남기기');
-el('saveCheckin').disabled=false;
 openOverlaySheet('checkin',fromComposer===true?'composer':null);
 }
 function prepareCheckinAttempt(signature){
@@ -11761,7 +12026,9 @@ var note=String(el('checkinNote').value||'').trim();
 var mood=String(state.checkinMood||'');
 var condition=String(state.checkinCondition||'');
 if(!note&&!mood&&!condition&&!state.checkinWish){ toast('기분이나 원하는 반응을 고르거나 한 줄을 적어 줘.'); return; }
-var payload={recordDate:today(),title:'오늘 한 줄 체크인',body:checkinBody(note,mood,condition),category:'일상',mood:mood,imageCount:0};
+var day=renderCheckinDay();
+if(!day){el('checkinDatePrompt').scrollIntoView({block:'center'});return;}
+var payload={recordDate:day,title:'오늘 한 줄 체크인',body:checkinBody(note,mood,condition),category:'일상',mood:mood,imageCount:0};
 var signature=JSON.stringify({recordDate:payload.recordDate,title:payload.title,body:payload.body,category:payload.category,mood:payload.mood});
 var attempt=prepareCheckinAttempt(signature);
 payload.requestId=attempt.requestId;
@@ -11785,9 +12052,9 @@ return callApi('apiFinishPostV221',[state.session.token,state.checkinAttempt.pos
 if(!state.session||state.session.token!==checkinOwner)return;
 storageRemove(checkinDraftKey(currentUserId()));
 state.checkinAttempt=null; state.checkinWish=''; state.checkinMood=''; state.checkinCondition='';
-state.homeRecordPublished=today();
+state.homeRecordPublished=payload.recordDate;
 closeOverlaySheet('checkin'); renderHomeRecord();
-toast('오늘 한 줄을 남겼어 ☀️');
+toast(payload.recordDate===today()?'오늘 한 줄을 남겼어 ☀️':formatKoreanDate(payload.recordDate)+'로 한 줄을 남겼어.');
 loadHome({source:'checkin',force:true}).catch(function(){});
 }).catch(function(error){
 if(!state.session||state.session.token!==checkinOwner)return;
@@ -11797,7 +12064,7 @@ toast(errorMessage(error));
 }).then(function(){
 if(!state.session||state.session.token!==checkinOwner)return;
 state.checkinBusy=false;checkinLock(false);
-el('saveCheckin').disabled=false;
+renderCheckinDay();
 text(el('saveCheckin'),'남기기');
 });
 }
@@ -11930,7 +12197,7 @@ restoreComposerDate(data);
 el('category').value=data.category||'일상';
 state.selectedMood=data.mood||'';
 renderMoodChoices(); renderPreviews(); state.pendingRestored=true;
-text(el('recoveryText'),state.pendingSaveStatus==='failed'?'저장을 마치지 못했어. 이어서 쓰기에서 다시 저장해 줘.':state.images.length?'사진 '+state.images.length+'장 포함 · 이 기기에 보관 중':'작성 내용을 이 기기에 보관 중');
+text(el('recoveryText'),state.pendingSaveStatus==='failed'?'저장을 마치지 못했어. 이어서 쓰기에서 다시 저장해 줘.':state.images.length?'사진 '+state.images.length+'장 · 기기에 보관 중':'이 기기에 보관 중');
 if(!state.offlineQueued) show(el('recoveryBanner'));
 renderHomeRecord();
 return true;
@@ -12320,6 +12587,8 @@ state.homeApplyGeneration++;
 state.pagedFeeds={};
 state.questionAnswerBusy=false;
 state.checkupBusy=false;
+state.checkupEdit=null;state.checkupSuggestion='';
+el('checkupDateInput').value='';text(el('checkupStatus'),'');text(el('checkupSuggestText'),'');
 hide(el('checkupNotes'));
 if(typeof resetHealthContext==='function'){
 resetHealthContext();resetPlanEditor();
@@ -12560,6 +12829,7 @@ return state.pagedFeeds&&state.pagedFeeds[kind];
 }
 function refreshPagedFeed(){
 var records=state.activeTab==='records'&&pagedCache('records');
+if(records&&records.retryRange&&records.signature===pagedSignature('records'))return reloadRecords(records.retryRange.count,records.retryRange.toTop);
 if(records&&records.restorePoint&&records.signature===pagedSignature('records'))return reloadRecords(records.restorePoint.count);
 if(records&&records.revision&&records.signature===pagedSignature('records'))return reloadRecords(records.posts.length);
 return fetchPagedFeed(state.activeTab,false,true);
@@ -12643,15 +12913,28 @@ var token=state.session.token,wanted=Math.max(20,count),tries=0;
 cache.loading=cache.reloading=cache.refreshing=true;cache.error='';
 if(state.activeTab==='records')renderLoadMore();
 function valid(){return pagedResponseIsCurrent('records',cache,token);}
+function changed(){
+if(tries<3)return read();
+cache.error='목록이 바뀌었어. 같은 조건으로 다시 불러와 줘.';
+return null;
+}
 function read(){
-var posts=[],revision='',generation=state.homeApplyGeneration;tries++;
+var posts=[],ids=new Set(),revision='',generation=state.homeApplyGeneration;tries++;
 function page(offset){
 return pagedRequest('search_posts',{filters:libraryFilters(),offset:offset,limit:Math.min(50,Math.max(1,wanted-posts.length))}).then(function(data){
 if(!valid())return null;
-if(revision&&data.revision!==revision&&tries<3)return read();
-revision=data.revision;posts=posts.concat(data.posts||[]);
-if(data.hasMore&&posts.length<wanted&&(data.posts||[]).length)return page(Number(data.nextOffset));
-if(generation!==state.homeApplyGeneration&&tries<3)return read();
+if(generation!==state.homeApplyGeneration||(offset&&data.revision!==revision))return changed();
+var rows=data.posts||[];
+for(var i=0;i<rows.length;i++){
+if(ids.has(rows[i].id))return changed();
+ids.add(rows[i].id);
+}
+revision=data.revision;posts=posts.concat(rows);
+if(data.hasMore&&posts.length<wanted){
+var next=Number(data.nextOffset);
+if(!rows.length||next!==posts.length)return changed();
+return page(next);
+}
 return {posts:posts,last:data,revision:revision};
 });
 }
@@ -12659,14 +12942,15 @@ return page(0);
 }
 cache.promise=read().then(function(result){
 if(!result||!valid())return false;
-var seen=new Set();
-cache.posts=result.posts.filter(function(post){if(seen.has(post.id))return false;seen.add(post.id);return true;});
+cache.posts=result.posts;
 cache.offset=Number(result.last.nextOffset||0);cache.total=Number(result.last.total||0);cache.hasMore=!!result.last.hasMore;
 cache.revision=cache.checked=result.revision;showRecordsFresh(cache,false);
 return true;
 }).catch(function(error){if(valid())cache.error=errorMessage(error);return false;}).then(function(ok){
 cache.loading=cache.reloading=cache.refreshing=false;
 if(valid()){
+if(ok)delete cache.retryRange;
+else cache.retryRange={count:wanted,toTop:toTop};
 var restored=ok&&cache.restorePoint&&cache.restorePoint.view;
 if(ok)delete cache.restorePoint;
 if(state.activeTab==='records'){
@@ -12680,7 +12964,7 @@ return cache.promise;
 }
 function syncRecords(){
 var cache=pagedCache('records');
-if(state.activeTab!=='records'||!state.session||!cache||cache.loading||!cache.revision||cache.signature!==pagedSignature('records'))return;
+if(state.activeTab!=='records'||!state.session||!cache||cache.loading||cache.retryRange||!cache.revision||cache.signature!==pagedSignature('records'))return;
 if(state.recordsStale){state.recordsStale=false;reloadRecords(cache.posts.length);return;}
 if(!state.revision||state.revision===cache.checked||cache.fresh||cache.checking)return;
 var token=state.session.token;cache.checking=true;
@@ -12730,7 +13014,7 @@ if(cache.error){
 var message=document.createElement('div');message.className='status-card';message.setAttribute('role','status');
 var detail=document.createElement('p');detail.textContent='불러오지 못했어: '+cache.error;message.appendChild(detail);
 var retry=document.createElement('button');retry.className='secondary';retry.type='button';retry.textContent='다시 불러오기';
-retry.addEventListener('click',function(){ if(cache.offset&&!cache.refreshing) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
+retry.addEventListener('click',function(){ if(cache.offset&&!cache.refreshing&&!cache.retryRange) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
 }else if(!feed.children.length){
 if(cache.loading) { var loading=document.createElement('p');loading.className='status-card';loading.textContent=kind==='question'?'질문과 두 사람의 답변을 불러오는 중…':'검색 결과를 불러오는 중…';feed.appendChild(loading); }
 else if(kind==='records'&&state.recordView==='photos'&&!cache.hasMore){
@@ -13045,12 +13329,21 @@ openWeeklyAnswer(question,mine&&mine.post,true);
 }
 if(state.saving) return;
 var body=el('postBody');
+if(state.composerMode==='create'&&question&&String(body.value||'').startsWith('Q. '+question+'\nA.')){
+openComposer();return;
+}
 if(state.composerMode==='edit'||String(body.value||'').trim()||String(el('postTitle').value||'').trim()||(state.images||[]).length||composerDraftLocked()){
 openComposer(); toast('작성 중인 기록을 먼저 마무리해 줘. 질문 답변은 그다음에 남길 수 있어.'); return;
 }
 if(question)body.value='Q. '+question+'\nA. ';
 openComposer();
 if(question)scheduleDraftSave();
+}
+function syncQuestionDraftAction(){
+var box=el('questionHead'),button=box.querySelector('#answerQuestionBtn'),title=box.querySelector('#weeklyQuestionTitle');
+if(!button||!title||button.dataset.existing==='yes')return;
+var same=state.composerMode==='create'&&el('postBody').value.startsWith('Q. '+title.textContent+'\nA.');
+text(button,same?'내 답변 이어 쓰기':'이 질문에 답하기 ✍️');
 }
 function renderQuestionHead(){
 var box=el('questionHead'); if(!box) return;
@@ -13066,6 +13359,10 @@ if(q&&!ready)box.insertAdjacentHTML('beforeend','<p class="upload-note" role="st
 if(q){
 var button=box.querySelector('#answerQuestionBtn');
 button.disabled=!ready;
+if(ready){
+button.dataset.existing=mine?'yes':'no';
+syncQuestionDraftAction();
+}
 button.addEventListener('click',function(){
 if(q!==weeklyQuestion()){ refreshDateContext(); return; }
 openWeeklyAnswer(q,mine&&mine.post);

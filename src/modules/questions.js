@@ -266,12 +266,21 @@
         }
         if(state.saving) return;
         var body=el('postBody');
+        if(state.composerMode==='create'&&question&&String(body.value||'').startsWith('Q. '+question+'\nA.')){
+          openComposer();return;
+        }
         if(state.composerMode==='edit'||String(body.value||'').trim()||String(el('postTitle').value||'').trim()||(state.images||[]).length||composerDraftLocked()){
           openComposer(); toast('작성 중인 기록을 먼저 마무리해 줘. 질문 답변은 그다음에 남길 수 있어.'); return;
         }
         if(question)body.value='Q. '+question+'\nA. ';
         openComposer();
         if(question)scheduleDraftSave();
+      }
+      function syncQuestionDraftAction(){
+        var box=el('questionHead'),button=box.querySelector('#answerQuestionBtn'),title=box.querySelector('#weeklyQuestionTitle');
+        if(!button||!title||button.dataset.existing==='yes')return;
+        var same=state.composerMode==='create'&&el('postBody').value.startsWith('Q. '+title.textContent+'\nA.');
+        text(button,same?'내 답변 이어 쓰기':'이 질문에 답하기 ✍️');
       }
       function renderQuestionHead(){
         var box=el('questionHead'); if(!box) return;
@@ -287,6 +296,10 @@
         if(q){
           var button=box.querySelector('#answerQuestionBtn');
           button.disabled=!ready;
+          if(ready){
+            button.dataset.existing=mine?'yes':'no';
+            syncQuestionDraftAction();
+          }
           button.addEventListener('click',function(){
             if(q!==weeklyQuestion()){ refreshDateContext(); return; }
             openWeeklyAnswer(q,mine&&mine.post);

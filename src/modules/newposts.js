@@ -31,14 +31,17 @@
       // 첫 화면에 아직 없는 글은 맨 위 카드 한 건만 조회한다. 미리보기는 읽음 처리하지 않는다.
       function loadNewPostPhoto(postId,box,thumb){
         if(!state.session||state.logoutBusy||navigator.onLine===false){delete box.dataset.key;return;}
-        var owner=state.session.token,job=state.newPostPhotoJob={};
+        var owner=state.session.token,job=state.newPostPhotoJob={owner:owner,id:postId,at:Date.now(),revision:state.revision,generation:state.homeApplyGeneration,news:state.newsJob};
         function current(){return state.newPostPhotoJob===job&&state.session&&state.session.token===owner&&!state.logoutBusy;}
-        callApi('apiConversationV630',[owner,postId],18000).then(unwrap).then(function(data){
+        job.request=callApi('apiConversationV630',[owner,postId],18000).then(unwrap);
+        job.request.then(function(data){
           if(!current())return;
           var post=data&&data.post,photo=post&&post.id===postId&&(post.images||[])[0];
-          if(!photo||!photo.id){delete box.dataset.key;return;}
+          if(!photo||!photo.id){job.request=null;delete box.dataset.key;return;}
           thumb.className='photo';observeImage(photo.id,thumb,'thumbnail');
-        }).catch(function(){if(current())delete box.dataset.key;});
+        }).catch(function(){job.request=null;if(current())delete box.dataset.key;});
+        // 미리보기를 누르지 않아도 대화 전체를 화면 상태에 계속 보관하지 않는다.
+        if(window.setTimeout)window.setTimeout(function(){job.request=null;},2000);
       }
       function paintNewPosts(){
         var list=newPosts(),n=list[0],box=el('partnerNew'),card=el('openNewPost'),more=el('allNewPosts');
@@ -62,7 +65,7 @@
           text(line,n.preview||'기록 보기');words.append(kind,line);
           var arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');text(arrow,'›');
           card.append(words,arrow);
-          card.onclick=function(){openDiscussion(n.postId);};
+          card.onclick=function(){openDiscussion(n.postId,'',{homePreview:true});};
           text(more,'새 글 '+total+'개 모두 보기 ›');
         });
       }

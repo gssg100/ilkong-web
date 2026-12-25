@@ -98,7 +98,7 @@
           discussionNotice(error&&error.code==='NOT_FOUND'?'더 이상 볼 수 없는 기록이야.':'연결을 확인해 줘. 이전 대화를 표시하고 있어.');
         }).finally(function(){current.loading=false;});
       }
-      function onWebReturn(){
+      function onWebReturn(visibleAgain){
         if(document.hidden||navigator.onLine===false||!state.session||state.logoutBusy)return;
         if(state.discussion){refreshDiscussion(false);return;}
         if(!el('newsSheet').classList.contains('hidden')){
@@ -111,13 +111,26 @@
         if(state.homeFromSnapshot||!state.home){
           if(!unsafeToApplyHomeResponse())refreshHome({source:'reconnect',silent:true,force:true});
           else refreshNews(true);
-        }else refreshNews(false);
+        }else if(!visibleAgain||Date.now()-state.lastRefreshAt<AUTO_REFRESH_MS||shouldPauseAutoRefresh())refreshNews(false);
+      }
+      // 오래 비운 홈은 변경 확인과 함께 소식을 갱신한다. 확인이 느리더라도 소식은 따로 불러온다.
+      function scheduleReturnCheck(){
+        var owner=state.session.token,prior=state.newsJob;
+        function current(){return !document.hidden&&state.session&&state.session.token===owner&&!state.logoutBusy;}
+        function newsIfNeeded(){
+          if(current()&&navigator.onLine!==false&&prior===state.newsJob&&!state.discussion&&el('newsSheet').classList.contains('hidden'))refreshNews(false);
+        }
+        setTimeout(function(){
+          if(!current())return;
+          var timer=setTimeout(newsIfNeeded,1200);
+          Promise.resolve(checkForUpdates()).finally(function(){clearTimeout(timer);newsIfNeeded();});
+        },250);
       }
       function bindWebContinuity(){
         bindWebNavigation();
         el('refreshDiscussion').onclick=function(){refreshDiscussion(true);};
         document.addEventListener('visibilitychange',function(){
-          if(!document.hidden)onWebReturn();
+          if(!document.hidden)onWebReturn(true);
         });
         window.addEventListener('pageshow',function(e){if(e.persisted)onWebReturn();});
         function refreshReplyStatus(){

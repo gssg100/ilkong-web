@@ -77,6 +77,7 @@
       }
       function refreshPagedFeed(){
         var records=state.activeTab==='records'&&pagedCache('records');
+        if(records&&records.retryRange&&records.signature===pagedSignature('records'))return reloadRecords(records.retryRange.count,records.retryRange.toTop);
         if(records&&records.restorePoint&&records.signature===pagedSignature('records'))return reloadRecords(records.restorePoint.count);
         if(records&&records.revision&&records.signature===pagedSignature('records'))return reloadRecords(records.posts.length);
         return fetchPagedFeed(state.activeTab,false,true);
@@ -164,15 +165,28 @@
         cache.loading=cache.reloading=cache.refreshing=true;cache.error='';
         if(state.activeTab==='records')renderLoadMore();
         function valid(){return pagedResponseIsCurrent('records',cache,token);}
+        function changed(){
+          if(tries<3)return read();
+          cache.error='목록이 바뀌었어. 같은 조건으로 다시 불러와 줘.';
+          return null;
+        }
         function read(){
-          var posts=[],revision='',generation=state.homeApplyGeneration;tries++;
+          var posts=[],ids=new Set(),revision='',generation=state.homeApplyGeneration;tries++;
           function page(offset){
             return pagedRequest('search_posts',{filters:libraryFilters(),offset:offset,limit:Math.min(50,Math.max(1,wanted-posts.length))}).then(function(data){
               if(!valid())return null;
-              if(revision&&data.revision!==revision&&tries<3)return read();
-              revision=data.revision;posts=posts.concat(data.posts||[]);
-              if(data.hasMore&&posts.length<wanted&&(data.posts||[]).length)return page(Number(data.nextOffset));
-              if(generation!==state.homeApplyGeneration&&tries<3)return read();
+              if(generation!==state.homeApplyGeneration||(offset&&data.revision!==revision))return changed();
+              var rows=data.posts||[];
+              for(var i=0;i<rows.length;i++){
+                if(ids.has(rows[i].id))return changed();
+                ids.add(rows[i].id);
+              }
+              revision=data.revision;posts=posts.concat(rows);
+              if(data.hasMore&&posts.length<wanted){
+                var next=Number(data.nextOffset);
+                if(!rows.length||next!==posts.length)return changed();
+                return page(next);
+              }
               return {posts:posts,last:data,revision:revision};
             });
           }
@@ -180,14 +194,15 @@
         }
         cache.promise=read().then(function(result){
           if(!result||!valid())return false;
-          var seen=new Set();
-          cache.posts=result.posts.filter(function(post){if(seen.has(post.id))return false;seen.add(post.id);return true;});
+          cache.posts=result.posts;
           cache.offset=Number(result.last.nextOffset||0);cache.total=Number(result.last.total||0);cache.hasMore=!!result.last.hasMore;
           cache.revision=cache.checked=result.revision;showRecordsFresh(cache,false);
           return true;
         }).catch(function(error){if(valid())cache.error=errorMessage(error);return false;}).then(function(ok){
           cache.loading=cache.reloading=cache.refreshing=false;
           if(valid()){
+            if(ok)delete cache.retryRange;
+            else cache.retryRange={count:wanted,toTop:toTop};
             var restored=ok&&cache.restorePoint&&cache.restorePoint.view;
             if(ok)delete cache.restorePoint;
             if(state.activeTab==='records'){
@@ -202,7 +217,7 @@
       // 서버 버전이 바뀌면 첫 화면만 조용히 비교한다. 상대가 읽기만 했다면 안내하지 않는다.
       function syncRecords(){
         var cache=pagedCache('records');
-        if(state.activeTab!=='records'||!state.session||!cache||cache.loading||!cache.revision||cache.signature!==pagedSignature('records'))return;
+        if(state.activeTab!=='records'||!state.session||!cache||cache.loading||cache.retryRange||!cache.revision||cache.signature!==pagedSignature('records'))return;
         if(state.recordsStale){state.recordsStale=false;reloadRecords(cache.posts.length);return;}
         if(!state.revision||state.revision===cache.checked||cache.fresh||cache.checking)return;
         var token=state.session.token;cache.checking=true;
@@ -252,7 +267,7 @@
           var message=document.createElement('div');message.className='status-card';message.setAttribute('role','status');
           var detail=document.createElement('p');detail.textContent='불러오지 못했어: '+cache.error;message.appendChild(detail);
           var retry=document.createElement('button');retry.className='secondary';retry.type='button';retry.textContent='다시 불러오기';
-          retry.addEventListener('click',function(){ if(cache.offset&&!cache.refreshing) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
+          retry.addEventListener('click',function(){ if(cache.offset&&!cache.refreshing&&!cache.retryRange) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
         }else if(!feed.children.length){
           if(cache.loading) { var loading=document.createElement('p');loading.className='status-card';loading.textContent=kind==='question'?'질문과 두 사람의 답변을 불러오는 중…':'검색 결과를 불러오는 중…';feed.appendChild(loading); }
           else if(kind==='records'&&state.recordView==='photos'&&!cache.hasMore){

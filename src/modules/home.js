@@ -72,17 +72,33 @@
         var status=error?(loaded?'마지막으로 확인한 일정이야. 최신 일정을 확인하지 못했어.':'일정·할 일을 불러오지 못했어.')
           :!loaded?'일정·할 일을 확인하는 중…':!entries.length?'날짜가 잡힌 할 일이나 일정이 없어.'
           :todayEntries.length===0?'오늘로 잡힌 일정은 없어.':'';
+        var showCheckup=!!(pregnancy&&pregnancy.valid!==false&&pregnancy.phase!=='BORN'&&!pregnancy.checkupDate);
+        if(showCheckup&&loaded&&!error&&!entries.length&&!undated)status='';
         text(el('homeAgendaStatus'),status);
         el('homeAgendaStatus').classList.toggle('hidden',!status);
         el('homeAgendaRetry').classList.toggle('hidden',!error);
-        var showCheckup=!!(pregnancy&&pregnancy.valid!==false&&pregnancy.phase!=='BORN'&&!pregnancy.checkupDate);
         el('summaryCheckup').classList.toggle('hidden',!showCheckup);
+      }
+
+      function syncEmptyCare(empty){
+        var box=el('homeCareLast'),button=el('openNursery');
+        box.dataset.empty=empty?'yes':'no';
+        if(!state.session||readNursery()||readCareQueue().length)return;
+        text(button,empty?'첫 돌봄 기록하기 · 인수인계　›':'수유 · 기저귀 · 수면 · 인수인계　›');
       }
 
       function refreshHomeAgenda(force){
         if(!state.session||state.logoutBusy) return;
-        preparationOwner();
-        if(preparationState.planLoading||preparationState.saving) return;
+        var owner=preparationOwner();
+        if(preparationState.saving) return;
+        if(preparationState.planLoading){
+          var seq=preparationState.planSeq,pending=preparationState.planPromise;
+          if(!pending||force!==true&&preparationState.planRevision===state.revision)return pending;
+          // 저장본과 실제 홈의 버전이 다르면 앞선 요청이 끝난 뒤 새 버전으로 한 번만 읽는다.
+          return pending.then(function(){
+            if(state.session&&state.session.token===owner&&seq===preparationState.planSeq)return refreshHomeAgenda(force);
+          });
+        }
         var now=Date.now();
         if(force!==true&&preparationState.planRevision===state.revision&&now-preparationState.planRequestedAt<90000) return;
         return loadPreparationPlan();
@@ -118,10 +134,21 @@
         text(line,checkin?'한 줄 계속':'한 줄');
         line.disabled=!!state.checkinBusy;
         button.disabled=busy;
-        var photo=el('quickPhoto');if(photo)photo.disabled=busy;
+        var photo=el('quickPhoto');
+        if(photo){
+          photo.disabled=busy;
+          var blocked=queued||state.composerMode==='edit'||(state.saveAttempt&&state.saveAttempt.postId);
+          var label=blocked?'글 확인':draft?'초안에 추가':'사진';
+          if(photo.dataset.label!==label){
+            photo.dataset.label=label;
+            photo.innerHTML='<span aria-hidden="true">📷</span> '+label;
+            photo.setAttribute('aria-label',blocked?'작성 중인 글 확인':draft?'작성 중인 초안에 사진 추가':'사진');
+          }
+        }
+        if(state.activeTab==='question')syncQuestionDraftAction();
         var message=state.saving?'기록을 저장하는 중이야.'
           :queued||state.pendingRestored?''
-          :draft||checkin?((draft?(state.composerMode==='edit'?'수정 중인 기록':'새 글'):'')+(draft&&checkin?' · ':'')+(checkin?'오늘 한 줄':'')+' · 아직 공유 전')
+          :draft||checkin?((draft?(state.composerMode==='edit'?'수정 중인 기록':'새 글'):'')+(draft&&checkin?' · ':'')+(checkin?'한 줄':'')+' · 아직 공유 전')
           :state.session&&(state.homeRecordPublished===today()||(!state.homeFromSnapshot&&hasTodayRecordForCurrentUser()))?'저장 완료 · 상대도 볼 수 있어':'';
         text(status,message);
         status.classList.toggle('hidden',!message);

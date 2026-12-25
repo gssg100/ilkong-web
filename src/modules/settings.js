@@ -285,6 +285,8 @@
         state.pagedFeeds={};
         state.questionAnswerBusy=false;
         state.checkupBusy=false;
+        state.checkupEdit=null;state.checkupSuggestion='';
+        el('checkupDateInput').value='';text(el('checkupStatus'),'');text(el('checkupSuggestText'),'');
         hide(el('checkupNotes'));
         if(typeof resetHealthContext==='function'){
           resetHealthContext();resetPlanEditor();

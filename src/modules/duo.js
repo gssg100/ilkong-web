@@ -19,11 +19,11 @@
         el('homeShift').onclick=function(){openShift();};
         el('shiftBody').addEventListener('click',function(e){
           if(e.target.closest('button')&&state.shiftJob&&state.shiftJob.at&&Date.now()-state.shiftJob.at>300000){
-            e.stopImmediatePropagation();toast('5분이 지나 최신 내용으로 갱신했어. 확인 후 다시 눌러 줘.');openShift(state.sheetReturn.shiftSheet);
+            e.stopImmediatePropagation();toast('5분이 지나 최신 내용으로 갱신했어. 확인 후 다시 눌러 줘.');openShift(state.sheetReturn.shiftSheet,true);
           }
         },true);
         el('shiftClose').onclick=function(){closeOverlaySheet('shiftSheet');};
-        el('shiftRefresh').onclick=function(){openShift(state.sheetReturn.shiftSheet);};
+        el('shiftRefresh').onclick=function(){openShift(state.sheetReturn.shiftSheet,true);};
         el('monthClose').onclick=closeMonth;
         el('monthRefresh').onclick=function(){if(state.monthJob)openMonth(state.monthJob.key,state.sheetReturn.monthSheet);};
         document.querySelectorAll('[data-changes]').forEach(function(box){
@@ -115,36 +115,60 @@
         }).catch(function(){if(job===state.changeJob)root.replaceChildren(duoButton('변경 이력 다시 확인',loadSharedChanges));});
       }
 
-      function openShift(back){
+      function openShift(back,force){
         if(!state.session)return;
-        var owner=state.session.token,job=state.shiftJob={},root=el('shiftBody');
+        var owner=state.session.token,job=state.shiftJob={at:Date.now()},root=el('shiftBody');
         function active(){return state.session&&state.session.token===owner&&job===state.shiftJob&&!el('shiftSheet').classList.contains('hidden');}
-        openOverlaySheet('shiftSheet',back);text(root,'최근 돌봄과 전달 메모를 확인하고 있어…');
-        var types=['수유','기저귀','수면'];
-        var requests=types.map(function(type){return fetchCareType(type,active,0);});
-        requests.push(callApi('apiFamilyActivityV630',[owner,'v660',{filter:'handover'}],18000).then(unwrap),loadPreparationPlan());
-        Promise.allSettled(requests).then(function(results){
-          if(!active())return;
-          job.at=Date.now();
-          var stamp=duoNode('p',today()+' '+careNow()+' 확인 · 한국 시간','upload-note');
-          root.replaceChildren(stamp);
-          if(results.some(function(r){return r.status==='rejected'||r.value===false;}))stamp.prepend('일부 정보 확인 실패 · 새로고침해 줘. ');
-          var care=duoNode('section','','duo-card');care.appendChild(duoNode('h3','마지막 돌봄'));
-          types.forEach(function(type,i){
-            var p=results[i].value;
-            if(!p){care.appendChild(duoNode('p',type+' · '+(results[i].status==='rejected'?'확인 실패':'기록 없음')));return;}
+        openOverlaySheet('shiftSheet',back);
+        var stamp=duoNode('p','전달 내용 확인 중…','upload-note');
+        stamp.setAttribute('role','status');root.replaceChildren(stamp);
+        function section(title){
+          var box=duoNode('section','','duo-card');
+          box.appendChild(duoNode('h3',title));root.appendChild(box);return box;
+        }
+        var care=section('마지막 돌봄'),hand=section('전달 메모'),tasks=section('남은 일');
+        var handStatus=duoNode('p','메모 확인 중…'),taskStatus=duoNode('p','할 일 확인 중…');
+        hand.appendChild(handStatus);tasks.appendChild(taskStatus);
+        var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy;
+        var model=state.careHome,age=model&&job.at-model.started;
+        // 같은 사용자가 방금 확인한 세 종류만 공유한다. 재확인 버튼은 항상 새로 요청한다.
+        if(!model||model.token!==owner||model.revision!==state.revision||model.day!==today()||
+           model.failed||!model.requests||force||!(age>=0&&age<10000)){
+          model=null;
+          if(pregnancy&&pregnancy.phase==='BORN'){
+            updateCareHome(true,true);model=state.careHome;
+          }
+        }
+        var careStamp=duoNode('small',model&&model.clock?model.clock+' 확인 · 한국 시간':'돌봄 확인 중…');
+        care.appendChild(careStamp);
+        var requests=['수유','기저귀','수면'].map(function(type,i){
+          var row=duoNode('p',type+' 확인 중…');care.appendChild(row);
+          var pending=model?model.requests[i]:fetchCareType(type,active,0);
+          return pending.catch(function(){return false;}).then(function(p){
+            if(!active())return false;
+            if(model&&state.careHome!==model)p=false;
+            if(!p){text(row,type+' · '+(p===false?'확인 실패':'기록 없음'));return p!==false;}
             var clock=p.body.slice(0,5),minutes=Math.floor((Date.parse(today()+'T'+careNow()+':00+09:00')-Date.parse(p.recordDate+'T'+clock+':00+09:00'))/60000);
             var ago=minutes<0?'시각 확인 필요':minutes<60?minutes+'분 전':Math.floor(minutes/60)+'시간 '+minutes%60+'분 전';
-            care.appendChild(duoButton(type+'　'+(p.recordDate===today()?'':p.recordDate+' ')+clock+' · '+ago+' ›',function(){
+            row.replaceWith(duoButton(type+'　'+(p.recordDate===today()?'':p.recordDate+' ')+clock+' · '+ago+' ›',function(){
               openDiscussion(p.id,'',{back:'shiftSheet'});
             },'home-text-button'));
+            return true;
           });
-          root.appendChild(care);
-          var hand=duoNode('section','','duo-card');hand.appendChild(duoNode('h3','전달 메모'));root.appendChild(hand);
-          var news=results[3].value,all=news&&news.events&&news.events.filter(function(n){return n.type==='handover';});
+        });
+        var careDone=Promise.all(requests).then(function(done){
+          if(!active())return false;
+          text(careStamp,done.includes(false)?'일부 확인 실패':(model&&model.clock||careNow())+' 확인 · 한국 시간');
+          return !done.includes(false);
+        });
+        var newsDone=callApi('apiFamilyActivityV630',[owner,'v660',{filter:'handover'}],18000).then(unwrap).then(function(news){
+          if(!active())return false;
+          if(!news||!Array.isArray(news.events))throw Error();
+          handStatus.remove();
+          var all=news.events.filter(function(n){return n.type==='handover';});
           var pending=all&&all.filter(function(n){return !n.mine&&!n.confirmed;});
           if(pending&&pending.length&&pending[0]!==all[0])pending.unshift(all[0]);
-          if(!all||!all.length)hand.appendChild(duoNode('p',all?'전달 메모가 없어.':'메모 확인 실패'));
+          if(!all.length)hand.appendChild(duoNode('p','전달 메모가 없어.'));
           else (pending.length?pending:all.slice(0,1)).forEach(function(n){
             hand.append(duoButton((n.mine?'나':n.authorName)+' · '+shortDateTime(n.createdAt)+' ›',function(){openDiscussion(n.postId,'',{back:'shiftSheet'});},'home-text-button'),duoNode('p',n.preview));
             if(n.mine||n.confirmed){hand.appendChild(duoNode('small',n.confirmed?'확인 완료':'상대 확인 대기'));return;}
@@ -159,9 +183,17 @@
               }).catch(function(){if(state.shiftJob===job){ack.disabled=false;if(active())toast('최신 메모를 다시 확인해 줘.');}});
             });hand.appendChild(ack);
           });
-        if(news&&news.nextCursor)hand.appendChild(duoButton('인수인계 더 보기 ›',function(){closeOverlaySheet('shiftSheet');openNews('handover');},'home-text-button'));
-        var tasks=duoNode('section','','duo-card'),plan=results[4].value&&preparationState.plan;
-          tasks.appendChild(duoNode('h3','남은 일'));root.appendChild(tasks);
+          if(news.nextCursor)hand.appendChild(duoButton('인수인계 더 보기 ›',function(){closeOverlaySheet('shiftSheet');openNews('handover');},'home-text-button'));
+          return true;
+        }).catch(function(){
+          if(active())hand.replaceChildren(duoNode('h3','전달 메모'),duoNode('p','메모 확인 실패'));
+          return false;
+        });
+        var planRequest=!force&&preparationState.owner===owner&&preparationState.planRevision===state.revision&&preparationState.planPromise;
+        var tasksDone=(planRequest||loadPreparationPlan()).then(function(ok){
+          if(!active())return false;
+          var plan=ok&&preparationState.plan;
+          taskStatus.remove();
           if(!plan)tasks.appendChild(duoNode('p','할 일을 확인하지 못했어.'));
           else {
             var todo=plan.data.tasks.filter(function(t){return !t.done;}).sort(function(a,b){return (a.dueDate||'9999').localeCompare(b.dueDate||'9999');});
@@ -183,6 +215,12 @@
           tasks.appendChild(duoButton('할 일 전체 보기 ›',function(){
             hide(el('shiftSheet'));openChecklist('tasks','','all');state.sheetReturn.checklist='shiftSheet';
           },'home-text-button'));
+          return !!plan;
+        });
+        return Promise.allSettled([careDone,newsDone,tasksDone]).then(function(results){
+          if(!active())return;
+          var partial=results.some(function(r){return r.status==='rejected'||!r.value;});
+          text(stamp,partial?'일부 정보 확인 실패 · 새로고침해 줘.':today()+' '+careNow()+' 확인 · 한국 시간');
         });
       }
 
@@ -195,9 +233,7 @@
       }
       function renderNoteActions(locked){
         var box=el('noteActions'),input=el('noteQuestions'),rows=questionLines(input.value);
-        var prior=box.querySelector('input[type=date]');
-        if(prior&&box.dataset.source===noteState.date)noteState.carryDate=prior.value;
-        if(box.dataset.source!==noteState.date)noteState.carryDate='';
+        if(box.dataset.source!==noteState.date)noteState.carryDate=null;
         box.dataset.source=noteState.date;
         box.replaceChildren();if(locked||!rows.length)return;
         var wrapper=duoNode('details','','duo-card');
@@ -234,11 +270,11 @@
         });
         var selected=rows.filter(function(q){return q.status==='다음에';});
         if(selected.length){
-          var date=duoNode('input');date.type='date';date.setAttribute('aria-label','다음 검진 날짜');
-          if(noteState.carryDate>noteState.date)date.value=noteState.carryDate;
+          var date=duoNode('input');date.type='date';date.setAttribute('aria-label','질문을 복사할 검진 날짜');
+          if(noteState.carryDate!=null)date.value=noteState.carryDate;
           else if(noteState.scheduleBase>noteState.date)date.value=noteState.scheduleBase;
           var actions=duoNode('div','','duo-tools');wrapper.appendChild(actions);
-          actions.append(date,duoButton('선택한 질문 '+selected.length+'개 복사',function(){
+          var copy=duoButton('',function(){
             if(!noteState.date||!date.value||date.value<=noteState.date){toast('현재 검진보다 뒤의 날짜를 골라 줘.');return;}
             if(noteState.conflict||noteFormDirty()&&!storeNoteDraft()){toast('현재 검진노트를 먼저 확인해 줘.');return;}
             var target=date.value,latest=noteForDate(target),saved;
@@ -252,7 +288,12 @@
             fillNoteForm(latest,target);restoreNoteDraft(target);
             input.value=result;input.dispatchEvent(new Event('input'));input.focus();
             toast('다음 노트에 복사했어. 검토하고 저장해 줘.');
-          }));
+          });
+          function updateCopyLabel(){
+            text(copy,(date.value?date.value+'로 ':'날짜 선택 후 ')+'질문 '+selected.length+'개 복사');
+          }
+          date.oninput=date.onchange=function(){noteState.carryDate=date.value;updateCopyLabel();};
+          updateCopyLabel();actions.append(date,copy);
         }
         box.appendChild(wrapper);
       }

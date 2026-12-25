@@ -35,11 +35,18 @@
       function updatePastSummary(job){
         if(!pastActive(job))return;
         var groups=pastGroups(job.rows),ready=groups.reduce(function(n,g){return n+g.images.length;},0);
-        var any=job.rows.length,failed=job.rows.some(function(r){return r.failed;});
+        var any=job.rows.length,failed=job.rows.filter(function(r){return r.failed;}).length;
+        var loaded=job.rows.filter(function(r){return r.image;}).length;
+        var pending=any-loaded-failed,missing=loaded-ready;
         var notice=job.saving?'기기에 안전하게 보관하는 중…':job.busy?'사진을 준비하고 있어. 잠시만 기다려 줘.':
           failed?'열리지 않는 사진을 빼거나 다시 골라 줘.':ready!==any?'날짜가 비어 있는 사진은 직접 골라 줘.':'';
         text(el('pastNotice'),notice);
-        text(el('pastSummary'),any?any+'장 중 '+ready+'장 준비 · '+groups.length+'일':'사진을 고르면 날짜별로 정리해 줄게.');
+        var summary=['불러옴 '+loaded+'장'];
+        if(pending)summary.push('준비 중 '+pending+'장');
+        if(missing)summary.push('날짜 필요 '+missing+'장');
+        if(failed)summary.push('불러오기 실패 '+failed+'장');
+        if(any&&ready===any)summary.push(groups.length+'일치 기록');
+        text(el('pastSummary'),any?summary.join(' · '):'사진을 고르면 날짜별로 정리해 줄게.');
         var result=el('pastGroups');
         result.replaceChildren();
         groups.forEach(function(group){
@@ -54,7 +61,7 @@
         el('pastDates').disabled=disabled;
         el('pastApply').disabled=disabled||!isPhotoDay(el('pastCommonDay').value,today());
         el('pastSave').disabled=disabled||!any||ready!==any;
-        text(el('pastSave'),groups.length?'날짜별로 '+groups.length+'건 남기기':'기록 남기기');
+        text(el('pastSave'),groups.length&&ready===any?groups.length+'일치 기록 '+groups.length+'개 남기기':'기록 남기기');
       }
       function renderPastRows(job){
         if(!pastActive(job))return;
@@ -97,7 +104,7 @@
         var job=state.pastPhotos;
         if(!pastActive(job)||job.saving||job.busy||!files.length)return;
         if(files.length+job.rows.length>MAX_IMAGES){
-          text(el('pastNotice'),'한 번에 '+MAX_IMAGES+'장까지 가능해. '+(MAX_IMAGES-job.rows.length)+'장 이하로 다시 골라 줘.');return;
+          text(el('pastNotice'),'최대 '+MAX_IMAGES+'장 · 새로 고른 '+files.length+'장은 추가하지 않았어. '+(MAX_IMAGES-job.rows.length)+'장 이하로 다시 골라 줘.');return;
         }
         job.busy=true;
         var pending=Array.from(files,function(file){return {file:file,day:'',shot:''};});

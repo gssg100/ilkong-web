@@ -700,7 +700,16 @@
     #homeCareLast{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
     #homeShift{width:100%;min-height:44px}
     #careLastRows{min-height:68px;margin-bottom:3px}
+    #homeCareLast[data-empty="yes"] #careLastRows{display:none}
+    #homeCareLast[data-empty="yes"] .care-last-head strong{display:none}
+    #carePreview:not(:empty){padding:10px 12px;border-radius:12px;background:var(--accent2);color:var(--ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
     #quickBar .home-write-actions button{min-height:48px}
+    #quickBar .home-write-actions{flex-wrap:wrap}
+    #quickBar .quick-main{min-width:calc(5.4em + 10px);padding-inline:4px}
+    @media(max-width:400px){
+      #quickBar .home-write-actions{gap:6px}
+      #quickPhoto[data-label="초안에 추가"],#quickPhoto[data-label="초안에 추가"]+#quickLine{padding-inline:4px;font-size:13px}
+    }
     #homeUpdates{margin:0 16px 12px}
     #homeUpdates .news-home{margin:0 0 8px}
     #openNews{background:var(--card);border:1px solid var(--line);min-height:44px;padding:10px 14px}
@@ -727,6 +736,14 @@
     #recordsSeg .seg,.record-filter-actions button{min-width:0;min-height:44px;padding:6px 5px;overflow-wrap:anywhere;white-space:normal;line-height:1.4}
     #recordsSeg .seg.active{background:var(--accent);color:var(--on-accent)}
     .record-filter-actions button{margin:0;width:100%}
+    .record-filter-actions{position:sticky;bottom:calc(57px + var(--safe-bottom));z-index:5;background:var(--card);padding:8px 0;margin:-4px 0 -6px;border-top:1px solid var(--line)}
+    #libraryFilterPanel :is(input,select,button:not(.save)){scroll-margin:calc(78px + var(--safe-top)) 0 calc(126px + var(--safe-bottom))}
+    #clearLibraryFilters{justify-self:start;min-height:44px}
+    #libraryTools{margin-bottom:3px}
+    .library-results{display:flex;gap:8px;align-items:center;justify-content:space-between}
+    .library-results .library-count{margin:0;min-width:0;overflow-wrap:anywhere}
+    .library-results button{flex:none;min-height:44px;white-space:nowrap;padding-block:6px}
+    #libraryFilterPanel:not(.hidden)~.library-results{display:none}
     #libraryFilterPanel .library-period{grid-template-columns:auto minmax(0,1fr);margin:0;gap:8px}
     #monthFilterField{grid-column:1/-1}
     #libraryFilterPanel input,#libraryFilterPanel select{min-width:0;max-width:100%;padding:8px}

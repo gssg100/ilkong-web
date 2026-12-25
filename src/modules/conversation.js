@@ -266,6 +266,11 @@
           var note=document.createElement('p');note.className='news-empty';note.setAttribute('role','status');
           note.textContent=empty[state.newsFilter]||'이곳에 표시할 소식이 없어.';
           root.appendChild(note);
+          if(state.newsFilter==='later'||state.newsFilter==='keep'){
+            root.appendChild(reactionButton('secondary','댓글 보기',function(){
+              chooseNews('comment');el('newsComments').focus({preventScroll:true});
+            }));
+          }
         }
         if(page&&page.cursor&&!(job.failed&&job.more)){
           var more=reactionButton('secondary',job.loading&&job.more?'이전 소식 불러오는 중…':'이전 소식 더 보기',function(){refreshNews(true,true);});
@@ -326,7 +331,14 @@
         discussionNotice('');
         el('discussion').querySelector('.sheet').scrollTop=0;
         show(dialog);el('closeDiscussion').focus();text(root,'대화를 불러오는 중…');
-        callApi('apiConversationV630',[owner,postId],18000).then(unwrap).then(function(data){
+        // 홈 카드에서 바로 연 같은 글에만 미리보기 호출을 한 번 공유한다. 읽음 처리는 본문 표시 후에 한다.
+        var preview=options.homePreview&&state.newPostPhotoJob,request;
+        if(preview&&preview.request&&preview.owner===owner&&preview.id===postId&&preview.revision===state.revision&&
+           preview.generation===state.homeApplyGeneration&&preview.news===state.newsJob&&navigator.onLine!==false&&
+           Date.now()>=preview.at&&Date.now()-preview.at<2000){
+          request=preview.request;preview.request=null;
+        }
+        (request||callApi('apiConversationV630',[owner,postId],18000).then(unwrap)).then(function(data){
           if(!state.session||owner!==state.session.token||current!==state.discussion)return;
           if(!data||!data.post||data.post.id!==postId)throw Error();
           var post=current.post=data.post,d=options.draft;

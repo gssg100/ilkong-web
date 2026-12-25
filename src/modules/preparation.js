@@ -9,6 +9,7 @@
       function preparationDisplayValue(key,value){var names=key==='prepState'?PREP_STATES:key==='method'?PREP_METHODS:key==='timing'?PREP_TIMINGS:key==='priority'?PREP_PRIORITIES:null;return value==null||value===''?'미확인':names?names[value]||String(value):Array.isArray(value)?value.join(', '):String(value);}
       var PREP_CATEGORIES=['수면·침구','의류·손수건','기저귀·위생','수유','목욕','외출·이동','산모용품','집안·수납','기타'];
       function resetPreparationContext(){
+        preparationState.planPromise=null;
         preparationState.taskNotice='';preparationState.taskChanging=false;preparationState.restoreFilters=null;preparationState.recentId='';el('taskScope').value='all';el('hideDone').checked=false;preparationState.seq++;preparationState.planSeq++;preparationState.owner='';preparationState.items=[];preparationState.plan=null;preparationState.planLoading=false;preparationState.planAt=0;preparationState.planRequestedAt=0;preparationState.planRevision='';preparationState.planError='';preparationState.tab='items';preparationState.itemDraft=null;preparationState.planDraft=null;preparationState.taskDraft=null;preparationState.loading=false;preparationState.saving=false;preparationState.loadError='';checklistBusy=false;
         ['prepItemEditor','prepCareForm','prepTaskEditor','prepTasks','prepEvidence','checklistList','prepSummary','prepServiceCalendar','prepTaskSummary'].forEach(function(id){if(el(id))el(id).innerHTML='';});
         if(el('checkItemInput'))el('checkItemInput').value='';if(el('checklist'))hide(el('checklist'));
@@ -107,7 +108,7 @@
         preparationState.planLoading=true;
         preparationState.planRequestedAt=Date.now();
         preparationState.planRevision=revision;
-        return callApi('apiGetPreparationPlanV500',[token],20000).then(unwrap).then(function(data){
+        preparationState.planPromise=callApi('apiGetPreparationPlanV500',[token],20000).then(unwrap).then(function(data){
           if(!state.session||state.session.token!==token||seq!==preparationState.planSeq)return false;
           var plan=data&&data.plan||null;
           if(!preparationState.plan||!plan||Number(plan.version)>=Number(preparationState.plan.version)){
@@ -128,8 +129,10 @@
         }).finally(function(){
           if(!state.session||state.session.token!==token||seq!==preparationState.planSeq)return;
           preparationState.planLoading=false;
+          preparationState.planPromise=null;
           renderHomeAgenda(state.home&&state.home.app&&state.home.app.pregnancy);
         });
+        return preparationState.planPromise;
       }
       function preparationFilter(item,filter){
         if(filter==='essential')return item.priority==='essential'&&item.timing==='before';

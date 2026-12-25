@@ -22,21 +22,30 @@
       }
       function updateCareHome(born,force){
         el('homeCareLast').classList.toggle('hidden',!born);
-        if(!born||!state.session){state.careHome=null;return;}
+        if(!born||!state.session){
+          state.careHome=null;
+          if(typeof syncEmptyCare==='function')syncEmptyCare(false);
+          return;
+        }
         var token=state.session.token,prev=state.careHome,revision=state.revision;
-        if(!force&&prev&&prev.token===token&&prev.revision===revision&&(prev.busy||Date.now()-prev.at<60000))return;
-        var model=state.careHome={token:token,revision:revision,busy:true};
+        if(!force&&prev&&prev.token===token&&prev.revision===revision&&prev.day===today()&&(prev.busy||Date.now()-prev.at<60000))return;
+        if(typeof syncEmptyCare==='function')syncEmptyCare(false);
+        var model=state.careHome={token:token,revision:revision,day:today(),started:Date.now(),busy:true};
         var types=['수유','기저귀','수면'],root=el('careLastRows');
         if(!prev||prev.token!==token)root.replaceChildren();
         el('careHomeRefresh').disabled=true;
         text(el('careLastStatus'),'최근 돌봄을 확인하는 중…');
         // The library sorts by date and posting time. Compare the actual event
         // clock in the post body, including earlier entries added out of order.
-        return Promise.all(types.map(function(type){
-          return fetchCareType(type,function(){return state.careHome===model;},0).catch(function(){return false;});
-        })).then(function(results){
+        // 교대 화면과 공유하는 값에는 시각과 표시용 정보만 남긴다.
+        model.requests=types.map(function(type){
+          return fetchCareType(type,function(){return state.careHome===model;},0).then(function(p){
+            return p?{id:p.id,body:p.body.slice(0,5),recordDate:p.recordDate,authorId:p.authorId,authorName:p.authorName}:null;
+          }).catch(function(){return false;});
+        });
+        return Promise.all(model.requests).then(function(results){
           if(state.careHome!==model||!state.session||state.session.token!==token)return;
-          model.busy=false;model.at=Date.now();
+          model.busy=false;model.at=Date.now();model.clock=careNow();model.failed=results.includes(false);
           root.replaceChildren();
           results.forEach(function(p,i){
             var button=document.createElement('button'),label=document.createElement('span'),time=document.createElement('strong'),who=document.createElement('small');
@@ -48,7 +57,8 @@
             root.appendChild(button);
           });
           el('careHomeRefresh').disabled=false;
-          text(el('careLastStatus'),results.includes(false)?'일부 기록 확인 실패 · 다시 확인해 줘.':careNow()+' 확인 · 한국 시간');
+          text(el('careLastStatus'),model.failed?'일부 기록 확인 실패 · 다시 확인해 줘.':model.clock+' 확인 · 한국 시간');
+          if(typeof syncEmptyCare==='function')syncEmptyCare(results.every(function(p){return p===null;}));
         });
       }
       function renderNoteProgress(){
