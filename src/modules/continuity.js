@@ -44,6 +44,11 @@
               if(input)rememberCommentDraft(input);
               resume.screen='discussion';resume.id=id;resume.target=d&&d.target;
               resume.draft=draftFor(id,(state.replyTargets[id]||{}).id);
+            }else if(state.monthJob&&visible('monthSheet')){
+              var month=state.monthJob;
+              resume.screen='month';resume.key=month.key;
+              // 기기 보관에 실패한 내용만 같은 계정의 재로그인까지 메모리에 둔다.
+              if(month.dirty&&!month.persist())resume.draft=month.snapshot();
             }
           }
           state.expiredComment='';
@@ -59,6 +64,7 @@
         var r=state.resumeWriting;
         state.resumeWriting=null;
         if(!r||r.user!==userId||currentUserId()!==userId)return;
+        if(r.screen==='month')openMonth(r.key,'',r.draft);
         if(r.screen==='discussion')openDiscussion(r.id,r.target||'',{draft:r.draft,write:!!r.draft});
         if(r.screen==='checkin')openCheckin();
         if(r.screen==='past')openPastPhotos(r.photos);

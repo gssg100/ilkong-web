@@ -363,7 +363,9 @@
       }
       // 한날의 공유 합계는 목록 페이지, 보기 필터, 아직 전송하지 않은 입력과 분리한다.
       function validCareDay(data,day){
-        if(!data||data.day!==day)return false;
+        return !!data&&data.day===day&&validCareTotals(data);
+      }
+      function validCareTotals(data){
         var counts=['feeds','milkMissing','meals','foodMissing','diapers','wet','dirty','sleeps','sleepMinutes','legacy'];
         return counts.every(function(k){return Number.isSafeInteger(data[k])&&data[k]>=0;})&&
           [data.milkMl,data.foodGrams].every(function(n){return Number.isFinite(n)&&n>=0;})&&
@@ -372,7 +374,10 @@
           (data.sleeps?data.sleepMinutes>=data.sleeps:!data.sleepMinutes);
       }
       function renderCareDay(data){
-        var body=el('careDailyBody'),notes=[];
+        text(el('careDailyNote'),renderCareTotals(data,el('careDailyBody'),false));
+      }
+      function renderCareTotals(data,body,monthly){
+        var notes=[];
         body.replaceChildren();
         function row(name,total,detail){
           var line=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong');
@@ -393,10 +398,10 @@
           var minutes=data.sleepMinutes,hours=Math.floor(minutes/60),rest=minutes%60;
           row('수면',data.sleeps+'회'+(minutes?' · '+[hours?hours+'시간':'',rest?rest+'분':''].filter(Boolean).join(' '):''),'');
           if(data.milkMissing||data.foodMissing)notes.push('양은 입력한 기록만 더했어.');
-          if(data.sleeps)notes.push('수면은 이날에 걸친 시간만 더했어.');
-        }else notes.push('이날은 합산할 공유 기록이 없어.');
+          if(data.sleeps)notes.push(monthly?'수면은 이달에 걸친 시간만 더했어.':'수면은 이날에 걸친 시간만 더했어.');
+        }else notes.push(monthly?'이달은 합산할 공유 기록이 없어.':'이날은 합산할 공유 기록이 없어.');
         if(data.legacy)notes.push('이전 방식으로 쓴 글 '+data.legacy+'건은 합계에서 뺐어.');
-        text(el('careDailyNote'),notes.join(' '));
+        return notes.join(' ');
       }
       function loadCareDay(c,day){
         if(!c||!careCurrent(c)||state.logoutBusy||el('nursery').classList.contains('hidden'))return;

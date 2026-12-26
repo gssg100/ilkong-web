@@ -15,11 +15,57 @@
         return entries.sort(function(a,b){ return a.date.localeCompare(b.date); });
       }
 
+      function previousHomeMonth(day){
+        var date=new Date(day.slice(0,7)+'-01T00:00:00Z');
+        date.setUTCMonth(date.getUTCMonth()-1);
+        return date.toISOString().slice(0,7);
+      }
+
+      function renderHomeMonth(day){
+        var card=el('homeMonthCard'),owner=currentUserId(),month=previousHomeMonth(day);
+        var last=state.homeMonthVisit,login=state.loginAttemptGeneration;
+        if(last&&last.owner===owner&&last.month===month&&last.login===login)return;
+        if(last&&last.observer)last.observer.disconnect();
+        var visit=state.homeMonthVisit={owner:owner,month:month,login:login};
+        var button=el('homeMonthOpen'),later=el('homeMonthLater');
+        button.onclick=later.onclick=null;
+        var key='ilkong_month_invite_'+owner;
+        if(!owner||month<'2000-01'||storageGet(key)===month){hide(card);return;}
+        text(el('homeMonthLabel'),month.slice(0,4)+'년 '+Number(month.slice(5))+'월 · 우리의 한 달');
+        function current(){
+          if(state.homeMonthVisit!==visit||owner!==currentUserId()||login!==state.loginAttemptGeneration||state.logoutBusy)return false;
+          if(month===previousHomeMonth(today()))return true;
+          renderHomeMonth(today());return false;
+        }
+        function remember(){
+          if(visit.observer){visit.observer.disconnect();visit.observer=null;}
+          if(!visit.seen)visit.seen=storageSet(key,month);
+        }
+        button.onclick=function(){
+          if(!current())return;
+          remember();openMonth(month);
+        };
+        later.onclick=function(){
+          if(!current())return;
+          remember();hide(card);el('homeAllTasks').focus({preventScroll:true});
+        };
+        show(card);
+        // 화면 밖에 있거나 다른 창에 가려진 카드는 다음 방문에 다시 보여 준다.
+        if(typeof IntersectionObserver==='function'){
+          visit.observer=new IntersectionObserver(function(entries){
+            if(entries.some(function(entry){return entry.intersectionRatio>=0.5;})&&
+              !document.hidden&&state.activeTab==='home'&&!overlayOpen()&&current())remember();
+          },{threshold:0.5,rootMargin:'-68px 0px -64px'});
+          visit.observer.observe(card);
+        }
+      }
+
       function renderHomeAgenda(pregnancy){
         var root=el('homeAgenda'); if(!root) return;
         var context=state.session&&preparationState.owner===state.session.token?preparationState:null;
         var plan=context&&context.plan, error=!!(context&&context.planError), loaded=!!(context&&context.planAt);
         var date=today(), entries=homeAgendaEntries(pregnancy,plan,date);
+        renderHomeMonth(date);
         var todayEntries=entries.filter(function(entry){ return entry.date===date; });
         todayEntries.sort(function(a,b){return Number(b.kind==='checkup')-Number(a.kind==='checkup');});
         var overdue=entries.filter(function(entry){ return entry.date<date; });

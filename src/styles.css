@@ -713,6 +713,32 @@
     #noteActions .duo-tools input[type=date]{flex:1 1 130px}
     #noteActions .duo-tools input[type=date]+button{flex:1 1 140px}
     #monthBody .moment-grid:empty,#monthBody .duo-card>.duo-tools:empty{display:none}
+    .month-recap{margin:14px 0 8px;overflow-wrap:anywhere;word-break:keep-all}
+    .month-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:17px;background:var(--accent2);padding:16px 0}
+    .month-counts>div{text-align:center;display:grid;align-content:start;gap:5px;padding:0 4px}
+    .month-counts>div+div{border-left:1px solid color-mix(in srgb,var(--accent) 23%,transparent)}
+    .month-counts span{font-size:13px;font-weight:600}
+    .month-counts strong{font-size:clamp(18px,5vw,22px);letter-spacing:-.04em;color:var(--accent);font-variant-numeric:tabular-nums}
+    .month-care{border-bottom:1px solid var(--line);font-size:14px;padding:2px 0 4px}
+    .month-care summary{font-weight:700;padding:12px 3px;min-height:44px;cursor:pointer}
+    .month-care-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr));gap:7px}
+    .month-care-grid .care-daily-row{background:var(--card);border:1px solid var(--line)}
+    .month-pen{margin:8px 0;padding:0 12px;background:var(--accent2);border-radius:14px}
+    .month-pen[open]{padding-bottom:4px}
+    .month-pen summary{color:var(--ink);line-height:1.6}
+    .pen-tones{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .pen-tones button{min-width:0;font-size:14px;padding:8px 3px}
+    .month-pen input{display:block;width:100%;min-width:0;min-height:46px;margin:6px 0;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);padding:10px;font:inherit;font-size:16px}
+    .month-pen .upload-note{color:var(--ink);font-size:13px}
+    #monthPenPreview{padding:13px;border-radius:12px;background:var(--card);font-size:15px;line-height:1.75;overflow-wrap:anywhere}
+    #monthPenApply{margin:0 0 8px;color:var(--on-accent)}
+    #homeMonthCard{display:flex;align-items:center;gap:4px;background:var(--accent2);border-radius:16px;margin-top:8px;padding-right:5px}
+    #homeMonthCard button{border:0;background:transparent;min-height:44px;border-radius:12px;color:var(--ink);line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+    #homeMonthCard button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+    #homeMonthOpen{display:grid;gap:2px;text-align:left;flex:1;min-width:0;padding:9px 6px 9px 14px;font-size:15px}
+    #homeMonthLabel{font-size:12px;font-weight:650;color:var(--accent)}
+    #homeMonthOpen strong span{margin-left:2px}
+    #homeMonthLater{flex:none;font-size:13px;padding:8px 10px}
     .month-navigation,.month-jump,.moment-scope{display:grid;gap:6px;align-items:center}
     .month-navigation{grid-template-columns:auto minmax(0,1fr) auto}
     .month-navigation button,.moment-scope button{min-width:0;min-height:44px;padding:8px;font-size:14px;overflow-wrap:anywhere}
@@ -804,3 +830,4 @@
     #newsRetry{margin:0 0 10px}
     #newsList>.upload-note{margin:0 0 12px}
     #newsList .news-empty{margin:0;padding:18px 0;color:var(--muted);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+    .release-archive{display:block;min-height:44px;font-size:14px;color:var(--accent);padding:12px 0;text-align:center}

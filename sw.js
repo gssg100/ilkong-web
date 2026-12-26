@@ -1,9 +1,9 @@
 /*
- * 일콩 기록 서비스워커 v6.14.1 (업데이트 기준일 2026-12-26 KST)
+ * 일콩 기록 서비스워커 v6.16.0 (업데이트 기준일 2026-12-26 KST)
  * 화면(껍데기)을 기기에 저장해 인터넷이 없어도 앱이 열리게 한다.
  * 백그라운드 Web Push 알림 수신 및 탭 이동 지원.
  */
-var CACHE = 'ilkong-shell-v6.14.1';
+var CACHE = 'ilkong-shell-v6.16.0';
 var CACHE_PREFIX = 'ilkong-shell-';
 var SHELL = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -20,7 +20,10 @@ self.addEventListener('install', function (event) {
           });
         }
         return cache.add(new Request(url, { cache: 'reload' }));
-      }));
+      })).then(function () {
+        // 이전 버전 설명 페이지를 못 받아도 필수 화면 설치는 계속한다.
+        return cache.add(new Request('./updates-6.9.1.html', { cache: 'reload' })).catch(function () {});
+      });
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -144,7 +147,8 @@ self.addEventListener('fetch', function (event) {
 
   // 화면 진입은 네트워크 우선이다. 홈이 550ms 안에 도착하지 않으면 저장된 정상 화면을 먼저 열고,
   // 늦게 도착한 새 화면은 저장해 두었다가 다음 실행에 쓴다.
-  if (request.mode === 'navigate' || /\/ilkong-web\/(?:index\.html)?$/.test(url.pathname)) {
+  var archive = url.pathname === new URL('./updates-6.9.1.html', self.registration.scope).pathname;
+  if ((request.mode === 'navigate' && !archive) || /\/ilkong-web\/(?:index\.html)?$/.test(url.pathname)) {
     event.respondWith(openScreen(event, request, url));
     return;
   }

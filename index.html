@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v6.14.1 — 일콩이와 함께하는 주간 질문 -->
+<!-- 일콩 기록 v6.16.0 — 일콩이와 함께하는 주간 질문 -->
 <html lang="ko">
 <head>
 <base target="_top">
 <meta charset="UTF-8">
 <title>일콩 기록</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ilkong-release-version" content="6.14.1">
+<meta name="ilkong-release-version" content="6.16.0">
 <meta name="ilkong-release-date" content="2026-12-26">
 <meta name="theme-color" content="#f5efe6">
 <meta name="mobile-web-app-capable" content="yes">
@@ -711,6 +711,32 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 #noteActions .duo-tools input[type=date]{flex:1 1 130px}
 #noteActions .duo-tools input[type=date]+button{flex:1 1 140px}
 #monthBody .moment-grid:empty,#monthBody .duo-card>.duo-tools:empty{display:none}
+.month-recap{margin:14px 0 8px;overflow-wrap:anywhere;word-break:keep-all}
+.month-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:17px;background:var(--accent2);padding:16px 0}
+.month-counts>div{text-align:center;display:grid;align-content:start;gap:5px;padding:0 4px}
+.month-counts>div+div{border-left:1px solid color-mix(in srgb,var(--accent) 23%,transparent)}
+.month-counts span{font-size:13px;font-weight:600}
+.month-counts strong{font-size:clamp(18px,5vw,22px);letter-spacing:-.04em;color:var(--accent);font-variant-numeric:tabular-nums}
+.month-care{border-bottom:1px solid var(--line);font-size:14px;padding:2px 0 4px}
+.month-care summary{font-weight:700;padding:12px 3px;min-height:44px;cursor:pointer}
+.month-care-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr));gap:7px}
+.month-care-grid .care-daily-row{background:var(--card);border:1px solid var(--line)}
+.month-pen{margin:8px 0;padding:0 12px;background:var(--accent2);border-radius:14px}
+.month-pen[open]{padding-bottom:4px}
+.month-pen summary{color:var(--ink);line-height:1.6}
+.pen-tones{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pen-tones button{min-width:0;font-size:14px;padding:8px 3px}
+.month-pen input{display:block;width:100%;min-width:0;min-height:46px;margin:6px 0;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);padding:10px;font:inherit;font-size:16px}
+.month-pen .upload-note{color:var(--ink);font-size:13px}
+#monthPenPreview{padding:13px;border-radius:12px;background:var(--card);font-size:15px;line-height:1.75;overflow-wrap:anywhere}
+#monthPenApply{margin:0 0 8px;color:var(--on-accent)}
+#homeMonthCard{display:flex;align-items:center;gap:4px;background:var(--accent2);border-radius:16px;margin-top:8px;padding-right:5px}
+#homeMonthCard button{border:0;background:transparent;min-height:44px;border-radius:12px;color:var(--ink);line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+#homeMonthCard button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#homeMonthOpen{display:grid;gap:2px;text-align:left;flex:1;min-width:0;padding:9px 6px 9px 14px;font-size:15px}
+#homeMonthLabel{font-size:12px;font-weight:650;color:var(--accent)}
+#homeMonthOpen strong span{margin-left:2px}
+#homeMonthLater{flex:none;font-size:13px;padding:8px 10px}
 .month-navigation,.month-jump,.moment-scope{display:grid;gap:6px;align-items:center}
 .month-navigation{grid-template-columns:auto minmax(0,1fr) auto}
 .month-navigation button,.moment-scope button{min-width:0;min-height:44px;padding:8px;font-size:14px;overflow-wrap:anywhere}
@@ -801,7 +827,8 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 #refreshNews{margin-left:auto;min-height:44px;padding:6px 4px}
 #newsRetry{margin:0 0 10px}
 #newsList>.upload-note{margin:0 0 12px}
-#newsList .news-empty{margin:0;padding:18px 0;color:var(--muted);font-size:14px;line-height:1.6;overflow-wrap:anywhere}</style>
+#newsList .news-empty{margin:0;padding:18px 0;color:var(--muted);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.release-archive{display:block;min-height:44px;font-size:14px;color:var(--accent);padding:12px 0;text-align:center}</style>
 </head>
 <body>
 <noscript>자바스크립트가 꺼져 있어서 앱을 열 수 없어. 브라우저 설정에서 자바스크립트를 켜 줘.</noscript>
@@ -812,7 +839,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="logo">🌱</div>
 <h1>우리 둘과 일콩의 기록</h1>
 <p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-<div id="loginVersion" class="login-version">일콩 기록 v6.14.1 · 2026.12.26 업데이트 (KST)</div>
+<div id="loginVersion" class="login-version">일콩 기록 v6.16.0 · 2026.12.26 업데이트 (KST)</div>
 <div class="users">
 <button type="button" class="user-btn" data-user="JISU" aria-pressed="false">지수</button>
 <button type="button" class="user-btn" data-user="HAKONG" aria-pressed="false">하콩</button>
@@ -823,7 +850,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
 <details class="release-details" id="releaseHistory">
 <summary>버전별 업데이트 내역 보기</summary>
-<div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.14.1 · 2026.12.26</div>
+<div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.16.0 · 2026.12.26</div>
 <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
 <div id="loginReleaseHistory" class="release-history" aria-label="버전별 변경내역"></div>
 </details>
@@ -834,7 +861,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <section id="appPage" class="page hidden">
 <div class="wrap">
 <header class="topbar">
-<div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.14.1 · 2026.12.26 업데이트 (KST)</span></div></div>
+<div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.16.0 · 2026.12.26 업데이트 (KST)</span></div></div>
 <button id="settingsButton" title="계정 및 설정 열기" aria-haspopup="dialog" class="user-chip" type="button">지수</button>
 </header>
 <div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div></div></div>
@@ -860,6 +887,12 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <button type="button" id="homeNotes">검진노트</button><button type="button" id="quickKick" class="hidden">태동 세기</button><button type="button" id="homeLabor">진통 간격</button>
 </div>
 <div id="babyActions" class="baby-actions hidden"><button id="babyPhoto" type="button">추억함</button><button id="babyItems" type="button">산후 준비</button><button id="babyCustomize" type="button">맞춤 설정</button></div>
+<div id="homeMonthCard" class="hidden">
+<button id="homeMonthOpen" type="button" aria-haspopup="dialog">
+<span id="homeMonthLabel"></span><strong>지난달 돌아보기 <span aria-hidden="true">›</span></strong>
+</button>
+<button id="homeMonthLater" type="button" aria-label="나중에 더보기에서 보기">나중에</button>
+</div>
 </section>
 <section id="homeSummary" class="home-summary" aria-labelledby="homeAgendaTitle">
 <div class="home-section-head"><h2 id="homeAgendaTitle">일정</h2><button id="homeAllTasks" class="home-text-button" type="button">할 일 전체 <span aria-hidden="true">›</span></button></div>
@@ -1153,7 +1186,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 </nav>
 <div data-page="" id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
 <h3>앱 업데이트</h3>
-<div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.14.1 · 2026.12.26</div>
+<div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.16.0 · 2026.12.26</div>
 <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
 <details class="release-details">
 <summary>버전별 업데이트 내역 보기</summary>
@@ -1205,7 +1238,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <p>기록·사진 사본과 별도 환경에서 복원한 결과를 구분해 표시해. 이 기기에서 내보낸 JSON에는 사진이 들어 있지 않아.</p>
 <div id="restoreStatus" class="family-status" role="status">전체 백업 및 사진 복원 확인 전</div>
 <button id="verifyBackup" class="secondary family-option" type="button">백업 점검 결과 확인</button></div>
-<div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.14.1 · 2026.12.26 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
+<div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.16.0 · 2026.12.26 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
 <button data-page="account" id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
 </div>
 </div>
@@ -1475,16 +1508,20 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <script>
 (function () {
 'use strict';
-var VERSION = '6.14.1';
+var VERSION = '6.16.0';
 var RELEASE_INFO = {
 version: VERSION,
 date: '2026-12-26',
 timezone: 'Asia/Seoul',
 notes: [
-'자정이 지나면 빈 돌봄 양식과 오늘 요약을 새 날짜에 맞추고 작성 중인 기록은 그대로 유지하기',
-'업데이트 중 이전 화면이 도착해도 기기에 저장된 최신 화면으로 열기'
+'홈에서 지난달로 바로 가고, 우리의 한 달에서 기록한 날과 글·사진 수, 돌봄 합계 보기',
+'직접 적은 장면으로 이 기기에서 일기나 일콩이에게 보내는 편지 초안 만들기'
 ],
 history: [
+{version:'6.14.1',date:'2026-12-26',notes:[
+'자정이 지나면 빈 돌봄 양식과 오늘 요약을 새 날짜에 맞추고 작성 중인 기록은 그대로 유지하기',
+'업데이트 중 이전 화면이 도착해도 기기에 저장된 최신 화면으로 열기'
+]},
 {version:'6.14.0',date:'2026-12-26',notes:[
 '육아 기록에서 하루 수유량과 이유식, 기저귀와 수면을 날짜별로 확인하기',
 '양을 비워 둔 기록과 0을 구분하고, 자정을 넘긴 수면은 각 날짜에 나누어 보기',
@@ -1507,218 +1544,6 @@ history: [
 '기록에서 작성자·즐겨찾기·기간을 함께 검색하고 원하는 조건만 빼기',
 '사진 추억함에서 이전에 보던 기록과 검색 조건으로 돌아가기',
 '더보기의 기록 모아보기에서 우리의 한 달과 타임캡슐 편지 찾기'
-]},
-{version:'6.9.1',date:'2026-12-24',notes:[
-'홈에서 임신 중에는 기록과 사진을, 출산 후에는 최근 돌봄과 교대를 먼저 보기',
-'댓글 읽음 표시 없이 소식에서 댓글과 답글을 최신순으로 찾기',
-'댓글 더보기에서 나중에 답하기와 보관을 나만 볼 수 있게 관리하기'
-]},
-{version:'6.9.0',date:'2026-12-24',notes:[
-'기록 탭에서 지난 사진을 고르면 같은 날의 사진을 한 글로 묶어 알림 없이 공유하기',
-'글에 사진을 붙이면 촬영일을 기록 날짜로 쓸지 고르기',
-'일콩이에게 쓴 편지는 실제 출생일을 입력해야 두 사람이 함께 열어보기',
-'홈에서 상대의 새 글 확인하기 · 소식은 20개씩 불러오기',
-'큰 사진에서 공감과 댓글 남기기 · 우리의 한 달을 소식에서 보기',
-'로그인 후 쓰던 화면으로 복귀하고 연결이 끊겨도 기록과 댓글을 차례로 보내기',
-'기록 내용 없이 앱 버전과 기능, 오류 종류와 시각만 남기기'
-]},
-{version:'6.7.3',date:'2026-12-23',notes:[
-'서버를 데이터와 같은 곳에서 실행해 홈·댓글·공감의 기다리는 시간 줄이기',
-'아기가 태어난 뒤에는 돌봄 메뉴를 먼저, 태동·진통·배 사진·출산 계획서는 임신 때 기록에 모아 보기',
-'출산 후 가이드에서 임신 가이드는 접어 두고 엄마 건강 기록의 임신 체중 권장 범위 숨기기'
-]},
-{version:'6.7.2',date:'2026-12-23',notes:[
-'같은 검진노트에 둘이 함께 써도 두 사람의 질문이 모두 남고, 겹친 줄만 골라서 저장',
-'서로 다른 할 일을 동시에 완료해도 둘 다 저장하고, 상대가 지우거나 먼저 맡은 일은 이유를 안내',
-'연결이 끊겨도 돌봄 기록을 계속 쓰고, 연결되면 빠짐없이 한 번만 전송',
-'보던 기록과 사진의 위치 유지, 댓글 중복 방지, 응답이 느릴 때 저장된 화면 먼저 열기',
-'데이터 내보내기에 공감·건강·검진·우리의 한 달을 더하고 전체 개수를 확인'
-]},
-{version:'6.7.1',date:'2026-12-22',notes:[
-'같은 할 일을 둘이 고쳐도 담당과 완료 상태를 지키고 겹친 항목만 비교',
-'돌봄 초안을 종류별로 이어 쓰고 날짜 미정과 전체 할 일을 바로 전환',
-'검진 질문을 고르는 동안 날짜 유지, 변경 소식을 새로 확인하고 보던 곳으로 복귀',
-'우리의 한 달에 쓰던 한마디와 사진 선택을 이 기기에 보관하고 복구'
-]},
-{version:'6.7.0',date:'2026-12-22',notes:[
-'돌봄 교대에서 최근 기록과 전달 메모를 확인하고 함께 할 일 맡기',
-'상대의 한 줄과 돌봄 묶음, 날짜 미정 일정, 기록 탭 글쓰기와 검색 복원',
-'준비물·상담 초안과 종류별 육아 메모 보관, 전송 대기 표시',
-'알림과 바로가기 맞춤 설정, 검진 질문 정리, 사진으로 남기는 우리의 한 달'
-]},
-{version:'6.6.2',date:'2026-12-22',notes:[
-'새 댓글을 순서대로 읽고 나중에 답할 댓글에서 바로 답글 쓰기',
-'사진을 넘겨 보고, 바뀐 인용문과 기록을 쓰던 문장 그대로 새로고침',
-'오늘 한 줄과 새 글을 따로 이어 쓰고, 서로의 사진을 보며 답하기',
-'같은 댓글로 만든 할 일을 다시 열고 알림 설정 저장 상태 확인'
-]},
-{version:'6.6.1',date:'2026-12-22',notes:[
-'좁은 화면에서도 긴 인용문과 답글 메뉴가 말풍선 안에 들어오게 조정'
-]},
-{version:'6.6.0',date:'2026-12-22',notes:[
-'안 본 댓글만 모아 보고 원문과 사진을 보며 답하기',
-'나중에 답하기와 댓글 보관, 댓글에서 할 일 초안 만들기',
-'오늘 한 줄에 원하는 반응 표시, 질문에서 둘의 사진과 한 줄 모아 보기',
-'공감 알림 따로 설정하고 웹 알림 내용 숨기기'
-]},
-{version:'6.3.1',date:'2026-12-21',notes:[
-'홈 사진에서도 대화로 이동하고 뒤로 가기로 보던 화면에 복귀',
-'웹앱 복귀와 재연결 때 새 답글 확인, 대화창 새로고침 추가',
-'웹 알림 연결 상태와 저장 실패 안내, 답글 보관과 읽음 처리 개선'
-]},
-{version:'6.3.0',date:'2026-12-21',notes:[
-'받은 소식에서 댓글·공감·질문 답변과 인수인계를 확인하고 바로 대화하기',
-'답글 대상별로 이어 쓰기, 화면에서 본 댓글만 읽음 처리, 사진에서 답하기',
-'돌봄 입력과 알림 상태 개선, 할 일·여행 초안 보관과 준비물 검색'
-]},
-{version:'6.2.0',date:'2026-12-21',notes:[
-'댓글과 답글에 공감하고 두 사람이 남긴 반응을 이름과 함께 확인',
-'사랑해·안아줄게·힘내 추가, 글과 댓글에 총 여섯 가지 반응',
-'답글을 쓸 때 이모티콘 넣기, 공감 알림에서 대화로 바로 이동'
-]},
-{version:'6.1.0',date:'2026-12-21',notes:[
-'글을 닫을 때 보관하기, 보관 안 함, 계속 쓰기 중에서 선택',
-'출산 계획서와 편지 초안 복원, 봉인 전 편지와 개봉일 확인',
-'출산 후 홈에 최근 돌봄 표시, 검색 조건 한번에 지우기, 설정 메뉴 분리',
-'검진 일정과 노트 저장 상태 표시, 사진 편집과 더보기·다크 모드 개선'
-]},
-{version:'6.0.1',date:'2026-12-21',notes:[
-'HEIC·HEIF 사진을 이 기기에서 자동으로 JPG로 변환해 저장'
-]},
-{version:'6.0.0',date:'2026-12-19',notes:[
-'진통을 재면서 완료한 회차만 저장하고 홈에서 바로 이어가기',
-'건강 기준과 검진 날짜 보호, 준비물 새로고침과 초안 정리 개선',
-'함께 쓰는 수유·기저귀·수면·성장 기록과 인수인계, 접종·검진 일정 추가'
-]},
-{version:'5.5.0',date:'2026-12-13',notes:[
-'태동 10회 시간과 건강 기록을 따로 저장하고 실패한 시간만 다시 보내기',
-'출산 계획서와 건강 기록의 동시 수정 확인, 검진 초안 복구와 미저장함 추가',
-'지난 질문과 남은 일정 확인, 사진 재시도와 출생 후 바로가기 개선'
-]},
-{version:'5.4.0',date:'2026-12-08',notes:[
-'출산 준비물을 진행률과 분류별 체크리스트로 간단하게 정리',
-'검진노트의 동시 수정과 삭제를 보호하고 날짜별 미저장 입력을 복구',
-'빈 질문 답변을 막고 사진 갱신이 실패해도 마지막 목록을 표시'
-]},
-{version:'5.3.0',date:'2026-12-07',notes:[
-'일콩이에게 전할 마음과 출산 준비, 함께한 순간을 매주 새 질문으로 기록',
-'출생일을 등록한 다음 월요일부터 생후 시기에 맞는 질문 표시'
-]},
-{version:'5.2.0',date:'2026-11-29',notes:[
-'기록 목록과 월별 사진 보기를 한곳에서 전환하고 같은 기간과 검색 조건을 적용',
-'오래된 사진도 선택한 달부터 찾아보고 사진을 남긴 글과 댓글을 바로 확인'
-]},
-{version:'5.1.0',date:'2026-11-29',notes:[
-'홈에 오늘 할 일과 다음 검진·준비 일정을 모아 해당 화면으로 바로 연결',
-'한 줄·사진 기록을 한곳에서 시작하고 작성 중인 글은 이어서 쓰기',
-'기기 보관·전송 대기·공유 완료를 홈에서 확인'
-]},
-{version:'5.0.3',date:'2026-11-29',notes:[
-'주간 전환 직후에도 기존 답변을 찾아 연결하고 이번 주 질문 제목은 한 번만 표시',
-'예정된 질문을 일상 대화에 가까운 말투로 다듬고 2028년 11월까지 연장',
-'해외에서 서머타임이 바뀌어도 한국시간으로 기록 날짜와 시각을 계산'
-]},
-{version:'5.0.2',date:'2026-11-28',notes:[
-'한국시간 월요일마다 홈과 질문 탭에 같은 새 질문을 표시',
-'출산 후에도 이어지는 새 질문 52개를 추가하고 지난 답변은 질문 탭에 보관'
-]},
-{version:'5.0.1',date:'2026-11-23',notes:[
-'앱을 다시 열거나 자정을 지나 저장해도 새 기록은 한국시간 오늘 날짜로 저장',
-'직접 고른 날짜는 초안을 이어 쓸 때도 유지'
-]},
-{version:'5.0.0',date:'2026-11-16',notes:[
-'출산 전 필수품 중심으로 보유·당근·새 제품·산후·보류 상태와 수량을 관리',
-'준비물 수정 이력과 동시 수정 보호, 미확인 금액·무료 나눔 구분',
-'산후도우미 상담·계약·예산과 출산 일정·할 일을 한 화면으로 연결'
-]},
-{version:'4.9.12',date:'2026-10-27',notes:[
-'홈 다음 검진에서 일정·질문·검진 결과를 한 화면으로 연결',
-'같은 날짜의 노트를 이어 쓰고 결과·지난 노트는 필요할 때 펼쳐 보기',
-'노트 저장 상태와 재시도 안내, 아래쪽 저장 버튼 및 입력 보호 강화'
-]},
-{version:'4.9.11',date:'2026-10-27',notes:[
-'건강 기록 날짜 이동과 날짜별 입력 유지, 저장 중·저장됨 상태 표시',
-'체중·혈압 추세를 접어서 보고 아래쪽 저장 버튼으로 쉽게 저장',
-'준비물 기본 입력과 상세 정보를 나누고 저장 실패 시 편집 내용 유지'
-]},
-{version:'4.9.10',date:'2026-10-27',notes:[
-'기록 검색에서 제목·본문·댓글의 일치 문구를 강조해 찾기 쉽게 개선',
-'댓글로 찾은 기록은 일치 댓글을 미리 보고 버튼 한 번으로 해당 댓글로 이동',
-'검색 연결 실패를 검색 결과 0개로 표시하지 않도록 안내 보완'
-]},
-{version:'4.9.9',date:'2026-10-26',notes:[
-'알림을 눌렀을 때 깃허브 사이트 주소로 빠져나가던 문제 수정',
-'알림은 항상 일콩 기록 화면으로 열리고, 이미 열린 화면이 있으면 그 화면으로 이동',
-'알림 주소가 앱 밖을 가리키면 무시하고 기본 화면으로 열도록 보호'
-]},
-{version:'4.9.8',date:'2026-10-26',notes:[
-'질문별로 두 사람의 답변·답변 여부를 모아 보고 작성·수정과 지난 답변 연결',
-'기록·댓글 검색과 분류·기간 조건을 서버에서 처리하고 결과만 페이지별로 표시',
-'화면·스타일·검색·질문·사진·API 소스를 기능별로 분리하고 단일 화면 빌드 검증 추가'
-]},
-{version:'4.9.7',date:'2026-10-26',notes:[
-'모바일 기록 검색에서 상세 필터를 접고 분류·월별·기간 조건을 구분',
-'설명 글자와 버튼 영역을 키우고 밝은 화면·어두운 화면의 색상 대비 개선',
-'홈 바로가기와 더보기 상단 메뉴를 계정별로 선택하고 전체 메뉴를 용도별로 정리'
-]},
-{version:'4.9.6',date:'2026-10-26',notes:[
-'검사 안내 시기와 실제 완료를 구분하고 지난 시기를 완료로 표시하지 않도록 수정',
-'저장된 주수와 검진 D-day를 오늘 기준으로 계산하고 날짜 변경 시 다시 확인',
-'기록일 최신순으로 서버 페이지와 화면의 월별 순서를 통일'
-]},
-{version:'4.9.5',date:'2026-10-21',notes:[
-'로그아웃 또는 계정 전환 뒤 늦게 도착한 세션 교환 응답이 이전 로그인을 복구하지 못하도록 차단',
-'같은 구형 세션의 중복 교환 요청을 하나로 합치고 교환된 사용자 정보 일치 여부 확인',
-'로그아웃·계정 변경 시 세션 경합 회귀 테스트 추가'
-]},
-{version:'4.9.4',date:'2026-10-21',notes:[
-'홈·기록·질문 탭을 오갈 때 각각 읽던 위치를 기억하고 다시 누르면 맨 위로 이동',
-'기록 작성 중 모바일 키보드 높이에 맞춰 작성 화면을 조정',
-'사진 추가 시 준비 완료·변환 중·대기·실패 장수를 바로 확인하도록 개선'
-]},
-{version:'4.9.3',date:'2026-10-21',notes:[
-'결과가 없는 기록 검색에서 필터를 한 번에 해제할 수 있도록 버튼 추가',
-'작은 휴대폰의 날짜 검색 배치 및 시작일·종료일 오류 안내 개선',
-'더보기 하위 화면과 사진 확대 화면을 닫은 후 메뉴·키보드 초점 복귀 개선'
-]},
-{version:'4.9.2',date:'2026-10-21',notes:[
-'기록 탭에서 사진만 보기 및 기분별 보기 필터가 실제로 작동하도록 수정',
-'검색·기간 필터를 기록 탭에서만 적용해 홈·질문 목록이 사라지지 않도록 개선',
-'홈 요약 카드가 기록·질문 탭에 따라오지 않도록 화면 정리'
-]},
-{version:'4.9.1',date:'2026-10-14',notes:[
-'관리자 DB·사진 통합 암호화 백업 성공·실패 경로 검증 강화',
-'새 비운영 Supabase 복원 대상 확인 절차 보강',
-'실제 운영 백업·실복원 미완료 상태 명시 (모의 테스트와 구분)'
-]},
-{version:'4.9.0',date:'2026-10-10',notes:[
-'큰 사진·타임랩스 표시와 만료된 사진 주소 재발급 개선',
-'사진 저장 중 입력 보호 및 중단된 작성·수정 초안 이어 저장',
-'기존 사진 삭제·순서 변경·교체와 사진 저장 버튼 추가'
-]},
-{version:'4.8.10',date:'2026-10-09',notes:[
-'관리자용 DB 및 사진 원본 백업·복원 점검 도구 도입',
-'실제 관리자 백업 실행 여부와 개인 기기 JSON 내보내기를 명확하게 구분',
-'백업 시나리오와 복원 검증 절차 마련 (운영 복원은 별도 검증 필요)'
-]},
-{version:'4.8.9',date:'2026-10-09',notes:[
-'업데이트 날짜·버전·변경내역 항상 표시',
-'릴리스 정합성 검사 강화',
-'기록 내보내기는 사진 원본을 포함하지 않는 JSON이며 완전 백업이 아님을 명확히 안내',
-'저장공간 정리는 자동 실행이 아닌 수동 작업임을 명확히 안내'
-]},
-{version:'4.8.8',date:'2026-10-08',notes:[
-'안드로이드 사진 디스크 캐시 로그아웃 정리 연동',
-'서비스워커 오프라인 안정성 및 터치 조작 영역 개선'
-]},
-{version:'4.8.7',date:'2026-10-08',notes:[
-'로그아웃 시 미완성 글·사진 초안 보관 또는 삭제 선택',
-'기기에 남는 기록·썸네일 캐시 정리 및 저장공간 정리 전 확인 강화'
-]},
-{version:'4.8.6',date:'2026-10-08',notes:[
-'PIN 인증 전환 안정성 보완',
-'엄마 건강 기록 날짜 변경 시 입력값 잔존 방지',
-'진통 5-1-1 조건 판정과 안전 안내 정합성 개선'
 ]}
 ]
 };
@@ -1795,6 +1620,10 @@ items.appendChild(item);
 section.appendChild(items);
 target.appendChild(section);
 });
+var older=document.createElement('a');
+older.href='./updates-6.9.1.html';older.target='_blank';older.rel='noopener noreferrer';
+older.className='release-archive';text(older,'이전 업데이트 내역 보기 · v6.9.1까지 ↗');
+target.appendChild(older);
 }
 function renderReleaseInfo(){
 text(el('loginVersion'),'일콩 기록 '+releaseVersionLine());
@@ -5470,6 +5299,10 @@ if(id){
 if(input)rememberCommentDraft(input);
 resume.screen='discussion';resume.id=id;resume.target=d&&d.target;
 resume.draft=draftFor(id,(state.replyTargets[id]||{}).id);
+}else if(state.monthJob&&visible('monthSheet')){
+var month=state.monthJob;
+resume.screen='month';resume.key=month.key;
+if(month.dirty&&!month.persist())resume.draft=month.snapshot();
 }
 }
 state.expiredComment='';
@@ -5485,6 +5318,7 @@ function resumeWriting(userId){
 var r=state.resumeWriting;
 state.resumeWriting=null;
 if(!r||r.user!==userId||currentUserId()!==userId)return;
+if(r.screen==='month')openMonth(r.key,'',r.draft);
 if(r.screen==='discussion')openDiscussion(r.id,r.target||'',{draft:r.draft,write:!!r.draft});
 if(r.screen==='checkin')openCheckin();
 if(r.screen==='past')openPastPhotos(r.photos);
@@ -8558,6 +8392,79 @@ updateCopyLabel();actions.append(date,copy);
 }
 box.appendChild(wrapper);
 }
+function monthScenes(value){
+if(!value||!Array.isArray(value.lines))return null;
+var lines=[0,1,2].map(function(i){return typeof value.lines[i]==='string'?value.lines[i]:'';});
+return lines.some(function(s){return s.trim();})?{lines:lines,letter:value.letter===true}:null;
+}
+function monthWords(key,notes){
+if(!notes)return '';
+var when=key.slice(0,4)+'년 '+Number(key.slice(5))+'월';
+var lines=notes.lines.map(function(s){return s.trim();}).filter(Boolean);
+if(!lines.length)return '';
+var scenes=lines.map(function(s){return /[.!?…~。！？’”)]$/.test(s)?s:s+'.';}).join(' ');
+return notes.letter?'일콩아,\n'+scenes+'\n\n'+when+', 너에게 남기는 편지.':when+'의 우리\n'+scenes;
+}
+function monthPen(key,saved,body,job,active){
+var panel=duoNode('details','','month-pen'),letter=!!(saved&&saved.letter),last=null;
+panel.id='monthPen';panel.open=!!saved;
+var tones=duoNode('div','','pen-tones');
+tones.setAttribute('role','group');tones.setAttribute('aria-label','한마디 형식');
+function tone(value){
+var button=duoButton(value?'일콩이에게':'우리의 일기',function(){
+if(!active()||job.busy||letter===value)return;
+letter=value;refresh();if(notes())job.persist();
+});
+button.id=value?'monthLetter':'monthDiary';tones.appendChild(button);return button;
+}
+var diary=tone(false),baby=tone(true);
+panel.append(duoNode('summary','일기·편지 초안 만들기'),tones,
+duoNode('p','기억할 장면을 한 문장씩 적어 줘. 이 기기에서만 문장을 이어 줄게.','upload-note'));
+var fields=[1,2,3].map(function(n){
+var field=duoNode('input');field.id='monthScene'+n;field.type='text';field.autocomplete='off';
+field.placeholder=n===1?'예) 첫눈 오는 날 같이 걸었어':'장면 '+n+' (선택)';
+field.setAttribute('aria-label','기억할 장면 '+n);
+field.value=saved?saved.lines[n-1]:'';
+field.oninput=changed;panel.appendChild(field);return field;
+});
+function notes(){return monthScenes({lines:fields.map(function(f){return f.value;}),letter:letter});}
+function compose(){
+var words=monthWords(key,notes());
+return {words:words,next:body.value+(body.value&&words?'\n\n':'')+words};
+}
+var preview=duoNode('p'),count=duoNode('p','','upload-note');
+preview.id='monthPenPreview';count.id='monthPenCount';count.setAttribute('role','status');
+var apply=duoButton('',function(){
+if(!active()||job.busy)return;
+var draft=compose();
+if(!draft.words||draft.next.length>300)return;
+last={before:body.value,after:draft.next,notes:notes()};
+body.value=draft.next;fields.forEach(function(f){f.value='';});
+panel.open=false;refresh();job.persist();undo.focus();
+},'save');
+apply.id='monthPenApply';apply.setAttribute('aria-describedby',count.id);
+panel.append(preview,count,apply);
+var undo=duoButton('한마디에 넣기 취소',function(){
+if(!active()||job.busy||!last||last.after!==body.value||notes())return;
+body.value=last.before;letter=last.notes.letter;
+fields.forEach(function(f,i){f.value=last.notes.lines[i];});
+last=null;panel.open=true;refresh();job.persist();apply.focus();
+},'home-text-button');
+undo.id='monthPenUndo';
+function refresh(){
+diary.setAttribute('aria-pressed',String(!letter));baby.setAttribute('aria-pressed',String(letter));
+var draft=compose(),size=draft.next.length;
+text(preview,draft.words);preview.hidden=!draft.words;
+text(count,!draft.words?'한마디에 넣은 내용만 공유할 수 있어.':size>300?
+'한마디와 합쳐서 '+size+'자야. '+(size-300)+'자 이상 줄여 줘.':'넣은 뒤 '+size+' / 300자 · 공유 전 수정할 수 있어.');
+text(apply,body.value?'한마디 뒤에 덧붙이기':'한마디에 넣기');
+apply.disabled=!draft.words||size>300;
+undo.classList.toggle('hidden',!last);
+}
+function changed(){if(active()&&!job.busy){last=null;refresh();job.persist();}}
+body.oninput=changed;refresh();
+return {panel:panel,undo:undo,notes:notes};
+}
 function monthDraftKey(key){return 'ilkong_month_draft_'+currentUserId()+'_'+key;}
 function readMonthDraft(key){
 try{
@@ -8672,11 +8579,50 @@ text(status,'사진 목록을 불러오지 못했어. 다시 시도해 줘.');
 }
 box.append(bar,status,grid,more);return box;
 }
-function openMonth(key,back){
-if(!state.session||!monthCanLeave())return;
+function validMonthRecap(data,key){
+if(!data||data.month!==key||!data.care)return false;
+var c=data.care,max=new Date(Date.UTC(Number(key.slice(0,4)),Number(key.slice(5)),0)).getUTCDate();
+return [data.days,data.posts,data.photos,c.days].every(function(n){return Number.isSafeInteger(n)&&n>=0;})&&
+data.days<=max&&data.days<=data.posts&&(!data.photos||data.posts>0)&&c.days<=max&&validCareTotals(c)&&
+!!c.days===!!(c.feeds||c.meals||c.diapers||c.sleeps);
+}
+function monthRecapCard(data,key){
+var card=duoNode('section','','month-recap');
+card.id='monthRecap';card.setAttribute('aria-label','이달의 기록 요약');
+if(!validMonthRecap(data,key)){
+card.appendChild(duoNode('p','통계를 불러오지 못했어. 위의 새로고침으로 다시 볼 수 있어.','upload-note'));
+return card;
+}
+var grid=duoNode('div','','month-counts');
+function metric(label,n,unit){
+var item=duoNode('div');
+item.append(duoNode('span',label),duoNode('strong',n.toLocaleString('ko-KR')+unit));
+grid.appendChild(item);
+}
+metric('기록한 날',data.days,'일');metric('공유한 글',data.posts,'개');metric('사진',data.photos,'장');
+card.appendChild(grid);
+if(!data.posts)card.appendChild(duoNode('p','이달에 공유한 글은 없어. 한마디로 추억을 남겨 봐.','upload-note'));
+var c=data.care;
+if(c.days||c.legacy){
+var detail=duoNode('details','','month-care'),body=duoNode('div','','month-care-grid');
+var notes=renderCareTotals(c,body,true);
+detail.append(duoNode('summary',c.days?'돌봄을 기록한 '+c.days+'일의 합계':'돌봄 합산 기준'),body);
+if(notes)detail.appendChild(duoNode('p',notes,'upload-note'));
+card.appendChild(detail);
+}
+return card;
+}
+function openMonth(key,back,recovered){
+if(!recovered&&state.monthJob&&state.monthJob.key===key)recovered=state.monthJob.recovery;
+if(!state.session||(!recovered&&!monthCanLeave()))return;
 var token=state.session.token,root=el('monthBody');
 key=key||today().slice(0,7);
 var job=state.monthJob={key:key},now=today().slice(0,7);
+if(recovered){
+job.recovery=recovered;job.dirty=true;
+job.snapshot=function(){return recovered;};
+job.persist=function(){return storageSet(monthDraftKey(key),JSON.stringify(recovered));};
+}
 function active(){return state.monthJob===job&&state.session&&state.session.token===token;}
 openOverlaySheet('monthSheet',back);root.closest('.sheet').scrollTop=0;
 var nav=monthNavigation(key,now,function(value){if(active())openMonth(value,back);});
@@ -8685,6 +8631,7 @@ root.replaceChildren(nav,status);
 callApi('apiMonthV670',[token,key],16000).then(unwrap).then(function(data){
 if(!active())return;
 if(!Array.isArray(data.entries))throw Error();
+status.before(monthRecapCard(data.recap,key));
 text(status,'사진 한 장, 서로에게 남기는 한마디. 둘 중 하나만 남겨도 좋아.');
 var mine=data.entries.find(function(a){return a.authorId===currentUserId();});
 data.entries.forEach(function(a){
@@ -8694,14 +8641,18 @@ if(a.photoId)card.appendChild(photoStrip([{id:a.photoId}]));
 if(a.missing)card.appendChild(duoNode('small','원본 사진을 볼 수 없어.'));
 if(a.caption)card.appendChild(duoNode('p',a.caption));
 if(a.postId)card.appendChild(duoButton('사진 기록에서 대화하기 ›',function(){
+if(!monthCanLeave())return;
 openDiscussion(a.postId,'',{back:'monthSheet',write:true});
 },'home-text-button'));
 root.appendChild(card);
 });
 var editor=duoNode('details','','duo-card'),body=duoNode('textarea'),pick=duoNode('div','','duo-tools');
 var original=mine&&mine.photoId||'',caption=mine&&mine.caption||'',version=mine&&mine.version||'';
-var draft=readMonthDraft(key);
-if(draft&&draft.caption.trim()===caption&&draft.photoId===original){removeDeviceDraft(monthDraftKey(key));draft=null;}
+var draft=recovered||readMonthDraft(key),scenes=monthScenes(draft&&draft.pen);
+if(draft&&(draft.penOnly===true||draft.caption.trim()===caption&&draft.photoId===original)){
+if(scenes)draft={caption:caption,photoId:original,version:version};
+else{removeDeviceDraft(monthDraftKey(key));draft=null;}
+}
 var selected=draft?draft.photoId:original;
 var conflict=!!draft&&draft.version!==version;
 var base=draft?draft.version:version;
@@ -8716,17 +8667,26 @@ if(!removeDeviceDraft(monthDraftKey(key))){toast('초안을 지우지 못했어.
 job.dirty=false;openMonth(key,back);
 },'home-text-button');
 job.dirty=!!draft;
+job.snapshot=function(){
+var penNotes=pen.notes(),only=body.value===caption&&selected===original;
+var record=only?{caption:'',photoId:'',penOnly:true}:{caption:body.value,photoId:selected,version:base};
+if(penNotes)record.pen=penNotes;
+return record;
+};
+job.recovery=null;
 job.persist=function(){
 if(!active())return false;
-job.dirty=body.value!==caption||selected!==original;
+var record=job.snapshot();
+job.dirty=!record.penOnly||!!record.pen;
 discard.classList.toggle('hidden',!job.dirty);
-var ok=job.dirty?storageSet(monthDraftKey(key),JSON.stringify({caption:body.value,photoId:selected,version:base})):removeDeviceDraft(monthDraftKey(key));
+var ok=job.dirty?storageSet(monthDraftKey(key),JSON.stringify(record)):removeDeviceDraft(monthDraftKey(key));
 text(draftNote,!ok?'기기 보관 실패 · 닫기 전에 공유해 줘.':!job.dirty?'':conflict?'다른 기기에서 변경됐어. 위의 최신 내용과 내 초안을 비교해 줘.':'이 기기에만 보관 중 · 공유를 눌러야 상대가 볼 수 있어.');
 return ok;
 };
 editor.open=!mine||!!draft;editor.appendChild(duoNode('summary',mine?'내 한마디와 사진 수정':'나의 한 달 남기기'));
 body.maxLength=300;body.placeholder='이번 달 함께해서 좋았던 순간은?';body.value=draft?draft.caption:caption;
-body.setAttribute('aria-label','한 달의 한마디');body.oninput=job.persist;
+body.setAttribute('aria-label','한 달의 한마디');
+var pen=monthPen(key,scenes,body,job,active);
 function preview(){
 pick.replaceChildren();if(!selected)return;
 pick.append(photoStrip([{id:selected}]),duoButton('선택 해제',function(){selected='';preview();job.persist();}));
@@ -8741,12 +8701,22 @@ function save(remove){
 if(!active()||job.busy||conflict)return;
 if(remove&&job.dirty){toast('초안을 먼저 정리한 뒤 공유한 내용을 삭제해 줘.');return;}
 if(remove&&!confirm('이달에 남긴 내 한마디와 사진 선택을 지울까? 원본은 그대로 남아.'))return;
+var pending=pen.notes();
+if(pending){
+if(body.value===caption&&selected===original){
+pen.panel.open=true;pen.panel.scrollIntoView({block:'nearest'});toast('초안을 한마디에 넣은 뒤 공유해 줘.');return;
+}
+if(!job.persist()){toast('장면을 보관하지 못했어. 한마디에 넣거나 먼저 정리해 줘.');return;}
+if(!confirm('한마디와 선택한 사진만 공유할까? 넣지 않은 장면은 이 기기에 남아.'))return;
+}
 if(!remove&&!selected&&!body.value.trim()){body.focus();text(hint,'사진이나 한마디를 남겨 줘.');return;}
 job.busy=true;root.inert=true;text(hint,'저장 중…');
 callApi('apiSaveMonthV670',[token,key,{photoId:remove?'':selected,caption:body.value.trim(),version:mine&&mine.version||'',remove:remove}],18000).then(unwrap).then(function(result){
 if(!active())return;
 if(!result.saved)throw Error();
-removeDeviceDraft(monthDraftKey(key));job.dirty=job.busy=false;root.inert=false;openMonth(key,back);toast(remove?'내 선택을 지웠어.':'우리의 한 달에 남겼어.');
+if(pending)storageSet(monthDraftKey(key),JSON.stringify({caption:'',photoId:'',penOnly:true,pen:pending}));
+else removeDeviceDraft(monthDraftKey(key));
+job.dirty=job.busy=false;root.inert=false;openMonth(key,back);toast(remove?'내 선택을 지웠어.':'우리의 한 달에 남겼어.');
 }).catch(function(e){
 if(!active())return;
 job.busy=false;root.inert=false;
@@ -8756,17 +8726,18 @@ openMonth(key,back);return;
 text(hint,errorMessage(e)+' 입력은 그대로 있어. 다시 시도해 줘.');
 });
 }
-editor.append(body,pick,photos,hint,draftNote);
+editor.append(body,pen.undo,pen.panel,pick,photos,hint,draftNote);
 if(conflict){submit.disabled=true;editor.appendChild(use);}
 editor.append(submit,discard);
 discard.classList.toggle('hidden',!draft);
 if(draft)text(draftNote,conflict?'다른 기기에서 변경됐어. 위의 최신 내용과 내 초안을 비교해 줘.':'이 기기에만 보관된 초안을 열었어.');
+if(recovered&&draft)job.persist();
 if(mine&&!conflict)editor.appendChild(duoButton('내 선택 삭제',function(){save(true);},'home-text-button'));
 root.append(editor,duoButton('이달의 기록으로 책 만들기 ›',function(){
 if(!monthCanLeave())return;
 hide(el('monthSheet'));
 el('bookFrom').value=key+'-01';
-el('bookTo').value=key===now?today():new Date(Date.UTC(Number(key.slice(0,4)),Number(key.slice(5)),0)).toISOString().slice(0,10);
+el('bookTo').value=key===today().slice(0,7)?today():new Date(Date.UTC(Number(key.slice(0,4)),Number(key.slice(5)),0)).toISOString().slice(0,10);
 openBookMaker();state.sheetReturn.bookMaker='monthSheet';
 },'home-text-button'));
 }).catch(function(){if(active())text(status,'한 달을 불러오지 못했어. 새로고침을 눌러 줘.');});
@@ -9684,11 +9655,54 @@ if(service) entries.push({kind:'care',title:'산후도우미',date:service,detai
 }
 return entries.sort(function(a,b){ return a.date.localeCompare(b.date); });
 }
+function previousHomeMonth(day){
+var date=new Date(day.slice(0,7)+'-01T00:00:00Z');
+date.setUTCMonth(date.getUTCMonth()-1);
+return date.toISOString().slice(0,7);
+}
+function renderHomeMonth(day){
+var card=el('homeMonthCard'),owner=currentUserId(),month=previousHomeMonth(day);
+var last=state.homeMonthVisit,login=state.loginAttemptGeneration;
+if(last&&last.owner===owner&&last.month===month&&last.login===login)return;
+if(last&&last.observer)last.observer.disconnect();
+var visit=state.homeMonthVisit={owner:owner,month:month,login:login};
+var button=el('homeMonthOpen'),later=el('homeMonthLater');
+button.onclick=later.onclick=null;
+var key='ilkong_month_invite_'+owner;
+if(!owner||month<'2000-01'||storageGet(key)===month){hide(card);return;}
+text(el('homeMonthLabel'),month.slice(0,4)+'년 '+Number(month.slice(5))+'월 · 우리의 한 달');
+function current(){
+if(state.homeMonthVisit!==visit||owner!==currentUserId()||login!==state.loginAttemptGeneration||state.logoutBusy)return false;
+if(month===previousHomeMonth(today()))return true;
+renderHomeMonth(today());return false;
+}
+function remember(){
+if(visit.observer){visit.observer.disconnect();visit.observer=null;}
+if(!visit.seen)visit.seen=storageSet(key,month);
+}
+button.onclick=function(){
+if(!current())return;
+remember();openMonth(month);
+};
+later.onclick=function(){
+if(!current())return;
+remember();hide(card);el('homeAllTasks').focus({preventScroll:true});
+};
+show(card);
+if(typeof IntersectionObserver==='function'){
+visit.observer=new IntersectionObserver(function(entries){
+if(entries.some(function(entry){return entry.intersectionRatio>=0.5;})&&
+!document.hidden&&state.activeTab==='home'&&!overlayOpen()&&current())remember();
+},{threshold:0.5,rootMargin:'-68px 0px -64px'});
+visit.observer.observe(card);
+}
+}
 function renderHomeAgenda(pregnancy){
 var root=el('homeAgenda'); if(!root) return;
 var context=state.session&&preparationState.owner===state.session.token?preparationState:null;
 var plan=context&&context.plan, error=!!(context&&context.planError), loaded=!!(context&&context.planAt);
 var date=today(), entries=homeAgendaEntries(pregnancy,plan,date);
+renderHomeMonth(date);
 var todayEntries=entries.filter(function(entry){ return entry.date===date; });
 todayEntries.sort(function(a,b){return Number(b.kind==='checkup')-Number(a.kind==='checkup');});
 var overdue=entries.filter(function(entry){ return entry.date<date; });
@@ -10171,7 +10185,9 @@ text(el('careStatus'),result==='auth'?'로그인이 만료됐어. 이 기기에 
 });
 }
 function validCareDay(data,day){
-if(!data||data.day!==day)return false;
+return !!data&&data.day===day&&validCareTotals(data);
+}
+function validCareTotals(data){
 var counts=['feeds','milkMissing','meals','foodMissing','diapers','wet','dirty','sleeps','sleepMinutes','legacy'];
 return counts.every(function(k){return Number.isSafeInteger(data[k])&&data[k]>=0;})&&
 [data.milkMl,data.foodGrams].every(function(n){return Number.isFinite(n)&&n>=0;})&&
@@ -10180,7 +10196,10 @@ data.milkMissing<=data.feeds&&data.foodMissing<=data.meals&&data.wet<=data.diape
 (data.sleeps?data.sleepMinutes>=data.sleeps:!data.sleepMinutes);
 }
 function renderCareDay(data){
-var body=el('careDailyBody'),notes=[];
+text(el('careDailyNote'),renderCareTotals(data,el('careDailyBody'),false));
+}
+function renderCareTotals(data,body,monthly){
+var notes=[];
 body.replaceChildren();
 function row(name,total,detail){
 var line=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong');
@@ -10201,10 +10220,10 @@ row('기저귀',data.diapers+'회',data.diapers?'소변 '+data.wet+'회 · 대�
 var minutes=data.sleepMinutes,hours=Math.floor(minutes/60),rest=minutes%60;
 row('수면',data.sleeps+'회'+(minutes?' · '+[hours?hours+'시간':'',rest?rest+'분':''].filter(Boolean).join(' '):''),'');
 if(data.milkMissing||data.foodMissing)notes.push('양은 입력한 기록만 더했어.');
-if(data.sleeps)notes.push('수면은 이날에 걸친 시간만 더했어.');
-}else notes.push('이날은 합산할 공유 기록이 없어.');
+if(data.sleeps)notes.push(monthly?'수면은 이달에 걸친 시간만 더했어.':'수면은 이날에 걸친 시간만 더했어.');
+}else notes.push(monthly?'이달은 합산할 공유 기록이 없어.':'이날은 합산할 공유 기록이 없어.');
 if(data.legacy)notes.push('이전 방식으로 쓴 글 '+data.legacy+'건은 합계에서 뺐어.');
-text(el('careDailyNote'),notes.join(' '));
+return notes.join(' ');
 }
 function loadCareDay(c,day){
 if(!c||!careCurrent(c)||state.logoutBusy||el('nursery').classList.contains('hidden'))return;
