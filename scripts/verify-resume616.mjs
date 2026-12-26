@@ -95,13 +95,13 @@ test('the real month editor restores the unsaved scene, format and separate capt
   state.monthJob=null;
   ctx.openMonth('2026-11');await flush();
   field('monthScene1').edit('가상 장면');
-  field('monthLetter').onclick();
+  assert.equal(field('monthLetter'),undefined);
   field('textarea').edit('별도 한마디');
   expire();
   root.replaceChildren();
   resume();await flush();
   assert.equal(field('monthScene1').value,'가상 장면');
-  assert.match(field('monthPenPreview').textContent,/^일콩아,/);
+  assert.equal(field('monthPenPreview').textContent,'가상 장면');
   assert.equal(field('textarea').value,'별도 한마디');
   assert.equal(state.monthJob.dirty,true);
   assert.deepEqual(requests,[['apiMonthV670','2026-11'],['apiMonthV670','2026-11']]);

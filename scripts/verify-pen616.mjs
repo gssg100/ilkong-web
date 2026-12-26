@@ -48,18 +48,17 @@ async function fixture(){
   return {c,state,id,writes,caption,share,open,entries,toasts,store};
 }
 
-test('the generator accepts only the entered scenes, skips blanks and preserves punctuation and line order',async()=>{
+test('the manual notebook keeps exactly the entered lines without adding punctuation or a letter',async()=>{
   const {c,id,caption,store,writes}=await fixture();
   assert.equal(c.monthScenes({lines:'not an array'}),null);
   assert.equal(c.monthScenes({lines:[1,'  ',null,'outside']}),null);
   assert.equal(id('monthPenApply').disabled,true);
   id('monthScene1').change('  첫눈이 왔어  ');
   id('monthScene3').change('잘 잤니?');
-  assert.equal(id('monthPenPreview').textContent,'2026년 12월의 우리\n첫눈이 왔어. 잘 잤니?');
-  id('monthLetter').onclick();
-  assert.match(id('monthPenPreview').textContent,/^일콩아,[\s\S]+첫눈이 왔어. 잘 잤니\?/);
-  assert.equal(id('monthLetter').attrs['aria-pressed'],'true');
-  assert.equal(id('monthDiary').attrs['aria-pressed'],'false');
+  assert.equal(id('monthPenPreview').textContent,'  첫눈이 왔어  \n잘 잤니?');
+  assert.equal(id('monthLetter'),undefined);
+  assert.equal(id('monthDiary'),undefined);
+  assert.equal(id('monthAI'),undefined);
   assert.equal(caption().value,'');assert.equal(writes.length,0);
   assert.equal(store.size,1);
 });
@@ -67,7 +66,7 @@ test('the generator accepts only the entered scenes, skips blanks and preserves 
 test('apply appends exactly once, undo restores the old caption and source, editing invalidates undo',async()=>{
   const {id,caption,writes}=await fixture();
   caption().change('내 한마디');
-  id('monthScene2').change('두 번째 장면');id('monthLetter').onclick();
+  id('monthScene2').change('두 번째 장면');
   const words=id('monthPenPreview').textContent;
   id('monthPenApply').onclick();id('monthPenApply').onclick();
   assert.equal(caption().value,'내 한마디\n\n'+words);
@@ -96,14 +95,14 @@ test('combining existing text with emoji uses the same 300-unit limit as the cap
 test('pending scenes stay scoped to one month and member without replacing an updated shared entry',async()=>{
   const {id,open,caption,state,entries}=await fixture();
   entries.set('2026-12',[{authorId:'A',caption:'다른 기기의 새 한마디',version:'v2'},{authorId:'B',caption:'상대 글'}]);
-  id('monthScene1').change('내 장면');id('monthLetter').onclick();
+  id('monthScene1').change('내 장면');
   await open('2026-11');assert.equal(id('monthScene1').value,'');
   state.session={token:'B',user:'B'};await open();assert.equal(id('monthScene1').value,'');
   assert.equal(caption().value,'상대 글');
   state.session={token:'A',user:'A'};await open();
   assert.equal(caption().value,'다른 기기의 새 한마디');
   assert.equal(id('monthScene1').value,'내 장면');assert.equal(id('monthPen').open,true);
-  assert.equal(id('monthLetter').attrs['aria-pressed'],'true');
+  assert.equal(id('monthLetter'),undefined);
   assert.ok(!id('monthPenPreview').textContent.includes('상대 글'));
 });
 

@@ -15,6 +15,16 @@ export function compactScript(source) {
 }
 const compactLines = source => source.split('\n').map(line => line.trimStart()).filter(Boolean).join('\n');
 
+// Static markup only. Keep quoted content, metadata, ids and self-closing tags intact.
+export function compactAttributes(html) {
+  return html.replace(/<!--[\s\S]*?-->|<[a-zA-Z](?:[^"'<>]|"[^"]*"|'[^']*')*>/g, tag => {
+    if (/^<(?:!|meta\b|link\b|details\b|input\b|textarea\b|select\b)|\/>$/.test(tag)) return tag;
+    return tag.replace(/(\s[\w:-]+=)("[^"]*"|'[^']*')/g, (match, name, value) =>
+      name.trim() !== 'id=' && /^"[a-zA-Z0-9_-]+"$/.test(value) ? name + value.slice(1,-1) : match
+    );
+  });
+}
+
 // Four bytes per five digits. Omit quotes, backslash and HTML/script delimiters.
 export function pack85(bytes) {
   const alphabet = Array.from({length:94},(_,i)=>i+33)
@@ -36,7 +46,7 @@ export function buildPage({ compact = true } = {}) {
   let styles = read('src/styles.css'), page = read('src/index.template.html');
   if (compact) {
     if (/<(pre|textarea)\b[^>]*>[^<]*\n/.test(page)) throw new Error('Preformatted HTML is not supported by the compact build.');
-    app = compactScript(app); styles = compactLines(styles); page = compactLines(page);
+    app = compactScript(app); styles = compactLines(styles); page = compactAttributes(compactLines(page));
   }
   return page
     .replace(/<style>[\s\S]*?<\/style>/, () => '<style>' + styles + '</style>')

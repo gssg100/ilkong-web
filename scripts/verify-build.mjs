@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import vm from 'node:vm';
-import {buildPage,compactScript} from './build-web.mjs';
+import {buildPage,compactScript,compactAttributes} from './build-web.mjs';
 
 const readable=buildPage({compact:false}),shipped=readFileSync(new URL('../index.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const part=(html,tag)=>html.split('<'+tag+'>')[1].split('</'+tag+'>')[0];
 
-test('the shipped page only drops indentation and whole-line comments',()=>{
+test('the shipped script and style only drop indentation and whole-line comments',()=>{
   assert.equal(shipped,buildPage(),'index.html must be built from src');
   for(const tag of ['script','style']){
     // 문자열과 정규식 안의 공백까지 비교하려고 줄 앞 공백만 지우고 견준다.
@@ -17,6 +17,19 @@ test('the shipped page only drops indentation and whole-line comments',()=>{
   }
   new vm.Script(part(shipped,'script'));new vm.Script(part(readable,'script'));
   assert.ok(Buffer.byteLength(shipped)<1_900_000,'keep room for the next features');
+});
+
+test('attribute compaction preserves every template attribute, quoted text and accessibility label',()=>{
+  const tags=page=>page.replace(/<(style|script)>[\s\S]*?<\/\1>/g,'')
+    .split('\n').map(l=>l.trimStart()).filter(Boolean).join('\n');
+  const before=tags(readable),after=tags(shipped);
+  const requote=html=>html.replace(/(\s[\w:-]+=)([a-zA-Z0-9_-]+)(?=\s|>)/g,'$1"$2"');
+  assert.equal(requote(after),requote(before));
+  const original='<button id="k" class="a" aria-label="두 단어" data-count="3" data-key="a=b" title="a > b">';
+  assert.equal(requote(compactAttributes(original)),original);
+  for(const fixed of ['<input type="text" maxlength="12">','<span id="k" title="a b">','<br class="a"/>','<!-- <b role="x"> -->']){
+    assert.equal(compactAttributes(fixed),fixed);
+  }
 });
 
 test('the compact build refuses syntax whose whitespace is content',()=>{

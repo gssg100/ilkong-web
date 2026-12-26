@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v6.19.0 — 일콩이와 함께하는 주간 질문 -->
-<html lang="ko">
+<!-- 일콩 기록 v6.22.0 — 일콩이와 함께하는 주간 질문 -->
+<html lang=ko>
 <head>
-<base target="_top">
+<base target=_top>
 <meta charset="UTF-8">
 <title>일콩 기록</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ilkong-release-version" content="6.19.0">
+<meta name="ilkong-release-version" content="6.22.0">
 <meta name="ilkong-release-date" content="2026-12-26">
 <meta name="theme-color" content="#f5efe6">
 <meta name="mobile-web-app-capable" content="yes">
@@ -724,8 +724,6 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 .month-pen{margin:8px 0;padding:0 12px;background:var(--accent2);border-radius:14px}
 .month-pen[open]{padding-bottom:4px}
 .month-pen summary{color:var(--ink);line-height:1.6}
-.pen-tones{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.pen-tones button{min-width:0;font-size:14px;padding:8px 3px}
 .month-pen input{display:block;width:100%;min-width:0;min-height:46px;margin:6px 0;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);padding:10px;font:inherit;font-size:16px}
 .month-pen .upload-note{color:var(--ink);font-size:13px}
 #monthPenPreview{padding:13px;border-radius:12px;background:var(--card);font-size:15px;line-height:1.75;overflow-wrap:anywhere}
@@ -886,718 +884,774 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 .expense-line small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 .expense-line div+div{text-align:right;max-width:10em}
 .expense-void{display:block;margin:0 0 -8px auto;color:var(--muted);font-size:13px}
-#monthAI{min-width:0}
-#monthAI{border-top:1px solid var(--line);padding-bottom:5px;overflow-wrap:anywhere}
-#monthAI [hidden]{display:none!important}
-#monthAI label{display:flex;align-items:center;gap:10px;min-height:46px;padding-block:6px;line-height:1.55;color:var(--ink)}
-#monthAI label span{min-width:0;overflow-wrap:anywhere}
-#monthAI input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;padding:0;margin:0;accent-color:var(--accent)}
-#monthAIPreview,#monthAIResult{border-radius:12px;padding:12px;background:var(--card);white-space:pre-wrap;line-height:1.7}
-#monthAI .home-text-button{color:var(--accent);width:100%;text-align:center}
-#monthAI .save{color:var(--on-accent);white-space:normal;line-height:1.5}</style>
+.guide-measure,#goFetalInputs{display:block;min-height:44px;color:var(--accent);font-weight:650;text-align:left;width:100%;white-space:normal;line-height:1.5}
+.guide-measure{padding:10px 14px;border-top:1px solid var(--line)}
+#goFetalInputs{padding:6px 4px}
+#monthPenPreview{white-space:pre-wrap}
+#fetalFields{min-inline-size:0;padding:12px;margin:16px 0 2px;border:1px solid var(--line);background:var(--bg);border-radius:16px}
+#fetalFields legend{font-size:15px;font-weight:800;padding:0 6px;color:var(--accent)}
+#fetalFields p{font-size:13px;line-height:1.55;margin:0 0 12px;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
+#fetalFields .ff-row{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;align-items:end}
+#fetalFields .field{margin-bottom:10px;min-width:0}
+#fetalFields input:not([type=checkbox]),#fetalFields select{min-height:44px;font-size:16px;color:var(--ink);background:var(--card);min-width:0}
+#fetalMore summary{padding:12px 0;color:var(--accent)}
+#fetalMore{border-block:1px solid var(--line);margin:2px 0 12px}
+#fetalFields .ff-confirm{display:flex;align-items:center;gap:10px;font-size:14px;min-height:46px;line-height:1.5;word-break:keep-all}
+#fetalConfirmed{margin:0;flex:none;width:20px;height:20px;accent-color:var(--accent)}
+#fetalFields .ff-sr{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
+#fetalFields #fetalFormMessage{color:var(--ink);margin:0;font-weight:700}
+#fetalReport[hidden],#fetalReport [hidden]{display:none!important}
+#fetalReport{margin:14px 0 18px;border:1px solid var(--line);border-radius:18px;background:var(--card);padding:14px;color:var(--ink);font-size:14px;line-height:1.6;overflow-wrap:anywhere;word-break:keep-all;font-variant-numeric:tabular-nums}
+#fetalReport p{margin:8px 0;line-height:1.6}
+#fetalReport .fr-head,#fetalReport .fr-main,#fetalReport .fr-original,#fetalReport .fr-question{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+#fetalReport h3{margin:0;font-size:16px;letter-spacing:-.4px}
+#fetalMetric{max-width:100%;width:auto;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;color:var(--ink);background:var(--card)}
+#fetalReport .fr-main{justify-content:flex-start;align-items:baseline;margin:8px 0 12px;color:var(--muted);font-size:13px}
+#fetalReport .fr-main strong{font-size:24px;line-height:1.2;color:var(--ink)}
+#fetalReport .fr-original{font:inherit;line-height:1.55;text-align:left;min-height:48px;padding:10px 0;border:0;border-top:1px solid var(--line);color:var(--ink);background:none;width:100%}
+#fetalReport .fr-original span:first-child{color:var(--accent);font-weight:700}
+#fetalReport .fr-original span:last-child{margin-left:auto;text-align:right;max-width:100%}
+#fetalReport .fr-original small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+#fetalReport .fr-reason,#fetalPreview{background:var(--accent2);color:var(--ink);border-radius:12px;padding:11px 12px;font-size:13px;white-space:pre-line}
+#fetalReport summary{min-height:44px;cursor:pointer;color:var(--accent);font-size:14px;font-weight:700;padding:11px 0}
+#fetalAI{border-top:1px solid var(--line);margin-top:10px}
+#fetalAI label{display:flex;gap:9px;align-items:center;margin:10px 0;font-size:14px;color:var(--ink);min-height:44px}
+#fetalConfirm{width:21px;height:21px;flex:none;margin:0;accent-color:var(--accent)}
+#fetalSend{width:100%;min-height:46px;font-size:14px}
+#fetalStatus{color:var(--ink);font-size:13px}
+#fetalOutput{margin:8px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+#fetalReport .fr-question{border-top:1px solid var(--line);padding:10px 0}
+#fetalReport .fr-question span{flex:1 1 165px}
+#fetalReport .fetal-question{font-size:13px;padding:8px 10px;min-height:44px;margin-left:auto}
+#fetalReport button:disabled{opacity:.57}</style>
 </head>
 <body>
 <noscript>자바스크립트가 꺼져 있어서 앱을 열 수 없어. 브라우저 설정에서 자바스크립트를 켜 줘.</noscript>
-<div id="fatal" class="fatal hidden" role="alert">앱 화면에서 오류가 발생했어. <span id="fatalText"></span><button type="button" onclick="location.reload()">새로고침</button></div>
+<div id="fatal" class="fatal hidden" role=alert>앱 화면에서 오류가 발생했어. <span id="fatalText"></span><button type=button onclick="location.reload()">새로고침</button></div>
 <!-- 자바스크립트가 실패해도 이 로그인 화면은 기본으로 보인다. -->
 <section id="loginPage" class="page login">
-<div class="login-card">
-<div class="logo">🌱</div>
+<div class=login-card>
+<div class=logo>🌱</div>
 <h1>우리 둘과 일콩의 기록</h1>
-<p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-<div id="loginVersion" class="login-version">일콩 기록 v6.19.0 · 2026.12.26 업데이트 (KST)</div>
-<div class="users">
-<button type="button" class="user-btn" data-user="JISU" aria-pressed="false">지수</button>
-<button type="button" class="user-btn" data-user="HAKONG" aria-pressed="false">하콩</button>
+<p class=login-desc>지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
+<div id="loginVersion" class=login-version>일콩 기록 v6.22.0 · 2026.12.26 업데이트 (KST)</div>
+<div class=users>
+<button type=button class=user-btn data-user=JISU aria-pressed=false>지수</button>
+<button type=button class=user-btn data-user=HAKONG aria-pressed=false>하콩</button>
 </div>
 <input id="pin" class="pin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN" autocomplete="current-password" aria-label="숫자 4~12자리 로그인 PIN">
-<button id="loginButton" class="primary login-go" type="button">들어가기</button>
-<div id="loginStatus" class="login-status" role="status" aria-live="polite"></div>
+<button id="loginButton" class="primary login-go" type=button>들어가기</button>
+<div id="loginStatus" class=login-status role=status aria-live=polite></div>
 <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
 <details class="release-details" id="releaseHistory">
 <summary>버전별 업데이트 내역 보기</summary>
-<div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.19.0 · 2026.12.26</div>
-<p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
-<div id="loginReleaseHistory" class="release-history" aria-label="버전별 변경내역"></div>
+<div id="loginReleaseStamp" class=release-stamp>최신 버전 v6.22.0 · 2026.12.26</div>
+<p class=release-footnote>업데이트 기준: 한국 시간 (Asia/Seoul)</p>
+<div id="loginReleaseHistory" class=release-history aria-label="버전별 변경내역"></div>
 </details>
 </div>
 </div>
 </section>
-<div id="pullRefresh" class="pull-refresh" aria-live="polite"><span id="pullIcon" class="pull-icon">↓</span><span id="pullText">아래로 당겨 새로고침</span></div>
+<div id="pullRefresh" class=pull-refresh aria-live=polite><span id="pullIcon" class=pull-icon>↓</span><span id="pullText">아래로 당겨 새로고침</span></div>
 <section id="appPage" class="page hidden">
-<div class="wrap">
-<header class="topbar">
-<div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.19.0 · 2026.12.26 업데이트 (KST)</span></div></div>
-<button id="settingsButton" title="계정 및 설정 열기" aria-haspopup="dialog" class="user-chip" type="button">지수</button>
+<div class=wrap>
+<header class=topbar>
+<div class=brand><div class=brand-icon aria-hidden=true>🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.22.0 · 2026.12.26 업데이트 (KST)</span></div></div>
+<button id="settingsButton" title="계정 및 설정 열기" aria-haspopup=dialog class=user-chip type=button>지수</button>
 </header>
-<div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div></div></div>
-<section id="quickBar" class="quick" aria-label="기록 남기기">
-<button id="resumeLabor" class="family-option hidden resume-labor" type="button"></button>
-<button class="family-option care-launch" type="button" id="openNursery">육아 기록 · 인수인계　›</button>
-<section class="hidden" id="homeCareLast" aria-label="최근 돌봄">
-<div class="care-last-head"><strong>최근 돌봄</strong><small id="careLastStatus" role="status"></small><button type="button" id="careHomeRefresh" class="home-text-button">새로고침</button></div>
-<div id="careLastRows"></div><button class="home-text-button" type="button" id="homeShift">돌봄 교대 · 전달 메모와 남은 일 ›</button>
+<div id="heroSection" class=hero><div class=hero-head><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class=hero-toggle type=button aria-expanded=false>오늘 정보 보기</button></div><p id="dateFreshness" class=hidden style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role=status></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class=hidden style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden=true></div><div id="tripBanner" class="trip-banner hidden" role=status></div><div id="milestoneBanner" class="milestone hidden" role=status></div><div id="weekGuide" class="week-guide hidden"></div></div></div>
+<section id="quickBar" class=quick aria-label="기록 남기기">
+<button id="resumeLabor" class="family-option hidden resume-labor" type=button></button>
+<button class="family-option care-launch" type=button id="openNursery">육아 기록 · 인수인계　›</button>
+<section class=hidden id="homeCareLast" aria-label="최근 돌봄">
+<div class=care-last-head><strong>최근 돌봄</strong><small id="careLastStatus" role=status></small><button type=button id="careHomeRefresh" class=home-text-button>새로고침</button></div>
+<div id="careLastRows"></div><button class=home-text-button type=button id="homeShift">돌봄 교대 · 전달 메모와 남은 일 ›</button>
 </section>
-<div class="home-write-actions"><button id="quickWrite" class="save quick-main" type="button">기록 남기기</button><button id="quickPhoto" type="button" class="secondary"><span aria-hidden="true">📷</span> 사진</button><button id="quickLine" type="button" class="secondary">한 줄</button></div>
-<p id="homeRecordStatus" class="home-status hidden" role="status" aria-live="polite"></p>
-<div id="recoveryBanner" class="recovery hidden"><span id="recoveryText" role="status"></span><button id="discardPending" class="discard" type="button">초안 관리</button></div>
+<div class=home-write-actions><button id="quickWrite" class="save quick-main" type=button>기록 남기기</button><button id="quickPhoto" type=button class=secondary><span aria-hidden=true>📷</span> 사진</button><button id="quickLine" type=button class=secondary>한 줄</button></div>
+<p id="homeRecordStatus" class="home-status hidden" role=status aria-live=polite></p>
+<div id="recoveryBanner" class="recovery hidden"><span id="recoveryText" role=status></span><button id="discardPending" class=discard type=button>초안 관리</button></div>
 </section>
-<div id="offlineBanner" class="offline-banner hidden"><span id="offlineText" role="status"></span><button id="offlineRetry" type="button">다시 보내기</button><button type="button" id="offlineOpen">글 확인</button></div>
-<details id="sharedQueue" class="shared-queue hidden"><summary id="queueTitle" aria-live="polite"></summary><div id="queueList"></div></details>
+<div id="offlineBanner" class="offline-banner hidden"><span id="offlineText" role=status></span><button id="offlineRetry" type=button>다시 보내기</button><button type=button id="offlineOpen">글 확인</button></div>
+<details id="sharedQueue" class="shared-queue hidden"><summary id="queueTitle" aria-live=polite></summary><div id="queueList"></div></details>
 <section id="homeUpdates" aria-label="소식과 바로가기">
-<button class="news-home hidden" id="homeHandover" type="button"></button>
-<div id="partnerNew" class="partner-new hidden"><button type="button" id="openNewPost" class="new-post"></button><button type="button" id="allNewPosts" class="home-text-button hidden"></button></div>
-<button type="button" class="news-home hidden" id="partnerLine"></button>
-<button class="news-home" id="openNews" type="button"><strong id="newsLabel">소식 보기</strong><span aria-hidden="true">›</span></button>
-<div class="family-shortcuts" id="pregActions">
-<button type="button" id="homeNotes">검진노트</button><button type="button" id="quickKick" class="hidden">태동 세기</button><button type="button" id="homeLabor">진통 간격</button>
+<button class="news-home hidden" id="homeHandover" type=button></button>
+<div id="partnerNew" class="partner-new hidden"><button type=button id="openNewPost" class=new-post></button><button type=button id="allNewPosts" class="home-text-button hidden"></button></div>
+<button type=button class="news-home hidden" id="partnerLine"></button>
+<button class=news-home id="openNews" type=button><strong id="newsLabel">소식 보기</strong><span aria-hidden=true>›</span></button>
+<div class=family-shortcuts id="pregActions">
+<button type=button id="homeNotes">검진노트</button><button type=button id="quickKick" class=hidden>태동 세기</button><button type=button id="homeLabor">진통 간격</button>
 </div>
-<div id="babyActions" class="baby-actions hidden"><button id="babyPhoto" type="button">추억함</button><button id="babyItems" type="button">산후 준비</button><button id="babyCustomize" type="button">맞춤 설정</button></div>
-<div id="homeMonthCard" class="hidden">
-<button id="homeMonthOpen" type="button" aria-haspopup="dialog">
-<span id="homeMonthLabel"></span><strong>지난달 돌아보기 <span aria-hidden="true">›</span></strong>
+<div id="babyActions" class="baby-actions hidden"><button id="babyPhoto" type=button>추억함</button><button id="babyItems" type=button>산후 준비</button><button id="babyCustomize" type=button>맞춤 설정</button></div>
+<div id="homeMonthCard" class=hidden>
+<button id="homeMonthOpen" type=button aria-haspopup=dialog>
+<span id="homeMonthLabel"></span><strong>지난달 돌아보기 <span aria-hidden=true>›</span></strong>
 </button>
-<button id="homeMonthLater" type="button" aria-label="나중에 더보기에서 보기">나중에</button>
+<button id="homeMonthLater" type=button aria-label="나중에 더보기에서 보기">나중에</button>
 </div>
 </section>
-<section id="homeSummary" class="home-summary" aria-labelledby="homeAgendaTitle">
-<div class="home-section-head"><h2 id="homeAgendaTitle">일정</h2><button id="homeAllTasks" class="home-text-button" type="button">할 일 전체 <span aria-hidden="true">›</span></button></div>
-<button type="button" class="hidden" id="upcomingCheckup"></button>
+<section id="homeSummary" class=home-summary aria-labelledby=homeAgendaTitle>
+<div class=home-section-head><h2 id="homeAgendaTitle">일정</h2><button id="homeAllTasks" class=home-text-button type=button>할 일 전체 <span aria-hidden=true>›</span></button></div>
+<button type=button class=hidden id="upcomingCheckup"></button>
 <div id="homeAgenda"></div>
-<p id="homeAgendaStatus" class="home-status" role="status">일정을 불러오는 중…</p>
-<button id="homeAgendaRetry" class="home-text-button hidden" type="button">일정 다시 확인</button>
-<button id="summaryCheckup" class="home-text-button hidden" type="button">다음 검진일 잡기 <span aria-hidden="true">›</span></button>
+<p id="homeAgendaStatus" class=home-status role=status>일정을 불러오는 중…</p>
+<button id="homeAgendaRetry" class="home-text-button hidden" type=button>일정 다시 확인</button>
+<button id="summaryCheckup" class="home-text-button hidden" type=button>다음 검진일 잡기 <span aria-hidden=true>›</span></button>
 <div id="homeExtras">
-<button id="summaryChecklist" class="home-shortcut" type="button"><span id="summaryShortcutIcon" aria-hidden="true">🍼</span><strong id="summaryChecklistTitle">출산 준비</strong><small id="summaryChecklistDesc"></small><span aria-hidden="true">›</span></button>
-<button type="button" class="home-text-button hidden" id="retryItems"></button>
-<button id="weeklyPrompt" class="checkup home-weekly hidden" type="button" style="width:100%;cursor:pointer;text-align:center"></button>
+<button id="summaryChecklist" class=home-shortcut type=button><span id="summaryShortcutIcon" aria-hidden=true>🍼</span><strong id="summaryChecklistTitle">출산 준비</strong><small id="summaryChecklistDesc"></small><span aria-hidden=true>›</span></button>
+<button type=button class="home-text-button hidden" id="retryItems"></button>
+<button id="weeklyPrompt" class="checkup home-weekly hidden" type=button style="width:100%;cursor:pointer;text-align:center"></button>
 </div>
 </section>
 <div id="questionHead" class="question-head hidden"></div>
 <div id="libraryTools" class="library-tools hidden">
-<div class="library-view" role="group" aria-label="기록 표시 방식"><button id="libraryListView" type="button" aria-pressed="true">기록 목록</button><button id="libraryPhotosView" type="button" aria-pressed="false">사진 모아보기</button></div>
-<div class="duo-tools library-compose"><button class="secondary" id="libraryCompose" type="button">＋ 기록 쓰기</button><button type="button" class="secondary" id="openPastPhotos" aria-haspopup="dialog">지난 사진 채우기</button><button type="button" class="home-text-button hidden" id="restorePhotoSearch">이전 글 목록으로</button></div>
-<div class="library-search-row"><input id="searchInput" type="search" maxlength="300" placeholder="제목·내용·댓글 검색" aria-label="제목·내용·댓글 검색"><button id="toggleLibraryFilters" class="library-filter-toggle" type="button" aria-label="검색 필터" aria-expanded="false" aria-controls="libraryFilterPanel">필터</button></div>
-<div class="filter-strip"><div id="libraryActiveFilters" class="library-active-filters hidden" role="group" aria-label="적용된 조건"></div><button type="button" id="libraryResetNow" class="home-text-button hidden">전체 초기화</button></div>
-<div id="libraryFilterPanel" class="library-filter-panel hidden" role="group" aria-label="기록 필터">
+<div class=library-view role=group aria-label="기록 표시 방식"><button id="libraryListView" type=button aria-pressed=true>기록 목록</button><button id="libraryPhotosView" type=button aria-pressed=false>사진 모아보기</button></div>
+<div class="duo-tools library-compose"><button class=secondary id="libraryCompose" type=button>＋ 기록 쓰기</button><button type=button class=secondary id="openPastPhotos" aria-haspopup=dialog>지난 사진 채우기</button><button type=button class="home-text-button hidden" id="restorePhotoSearch">이전 글 목록으로</button></div>
+<div class=library-search-row><input id="searchInput" type="search" maxlength="300" placeholder="제목·내용·댓글 검색" aria-label="제목·내용·댓글 검색"><button id="toggleLibraryFilters" class=library-filter-toggle type=button aria-label="검색 필터" aria-expanded=false aria-controls=libraryFilterPanel>필터</button></div>
+<div class=filter-strip><div id="libraryActiveFilters" class="library-active-filters hidden" role=group aria-label="적용된 조건"></div><button type=button id="libraryResetNow" class="home-text-button hidden">전체 초기화</button></div>
+<div id="libraryFilterPanel" class="library-filter-panel hidden" role=group aria-label="기록 필터">
 <div id="recordsSeg">
-<div class="record-authors" role="group" aria-label="작성자">
-<button class="seg active" data-seg="ALL" type="button" aria-pressed="true">모두</button>
-<button class="seg" data-seg="JISU" type="button" aria-pressed="false">지수</button>
-<button class="seg" data-seg="HAKONG" type="button" aria-pressed="false">하콩</button>
+<div class=record-authors role=group aria-label="작성자">
+<button class="seg active" data-seg=ALL type=button aria-pressed=true>모두</button>
+<button class=seg data-seg=JISU type=button aria-pressed=false>지수</button>
+<button class=seg data-seg=HAKONG type=button aria-pressed=false>하콩</button>
 </div>
-<div class="record-options">
-<button class="seg" data-seg="FAVORITE" type="button" aria-pressed="false">★ 즐겨찾기</button>
-<button id="segTrip" class="seg hidden" data-seg="TRIP" type="button" aria-pressed="false">✈️ 여행</button>
+<div class=record-options>
+<button class=seg data-seg=FAVORITE type=button aria-pressed=false>★ 즐겨찾기</button>
+<button id="segTrip" class="seg hidden" data-seg=TRIP type=button aria-pressed=false>✈️ 여행</button>
 </div>
 </div>
-<div class="library-period">
-<label for="libraryPeriodType">기록 기간</label>
-<select id="libraryPeriodType"><option value="all">전체 기간</option><option value="month">월별 보기</option><option value="range">기간 직접 지정</option></select>
+<div class=library-period>
+<label for=libraryPeriodType>기록 기간</label>
+<select id="libraryPeriodType"><option value=all>전체 기간</option><option value=month>월별 보기</option><option value=range>기간 직접 지정</option></select>
 <div id="monthFilterField" class="library-month hidden"><input id="monthFilter" type="month" aria-label="조회할 월"></div>
 </div>
-<div id="rangeFilterFields" class="date-range-controls hidden"><label>시작일<input id="rangeFrom" type="date" aria-label="검색 시작일"></label><label>종료일<input id="rangeTo" type="date" aria-label="검색 종료일"></label><button id="rangeClear" class="comment-action" type="button">기간 지우기</button></div>
-<div id="rangeWarning" class="range-warning hidden" role="status" aria-live="polite"></div>
-<label>기록 분류<select id="viewFilter" aria-label="기록 보기"><option value="ALL">전체 분류</option><option value="PHOTO">📷 사진 있는 기록만</option><option value="MOOD:🥰">🥰 행복한 순간</option><option value="MOOD:🥹">🥹 뭉클한 순간</option><option value="MOOD:😴">😴 피곤한 순간</option><option value="MOOD:😟">😟 걱정된 순간</option><option value="MOOD:😂">😂 웃긴 순간</option><option value="CAT:병원">🏥 병원</option><option value="CAT:몸의 변화">🤰 몸의 변화</option><option value="CAT:태교">🎵 태교</option><option value="CAT:아기에게">💌 아기에게</option><option value="CAT:태동">👣 태동</option><option value="CAT:진통">⏱️ 진통</option><option value="CAT:여행">✈️ 여행</option><option value="CAT:웃긴 일">😂 웃긴 일</option><option value="CAT:걱정되는 일">😟 걱정되는 일</option><option value="CAT:배 사진">🤰 배 타임랩스</option><option value="CAT:일상">🌿 일상</option></select></label>
-<button id="clearLibraryFilters" class="home-text-button" type="button">필터 선택 지우기</button>
-<div class="record-filter-actions"><button id="cancelLibraryFilters" class="secondary" type="button">취소</button><button id="applyLibraryFilters" class="save" type="button">적용</button></div>
+<div id="rangeFilterFields" class="date-range-controls hidden"><label>시작일<input id="rangeFrom" type="date" aria-label="검색 시작일"></label><label>종료일<input id="rangeTo" type="date" aria-label="검색 종료일"></label><button id="rangeClear" class=comment-action type=button>기간 지우기</button></div>
+<div id="rangeWarning" class="range-warning hidden" role=status aria-live=polite></div>
+<label>기록 분류<select id="viewFilter" aria-label="기록 보기"><option value=ALL>전체 분류</option><option value=PHOTO>📷 사진 있는 기록만</option><option value="MOOD:🥰">🥰 행복한 순간</option><option value="MOOD:🥹">🥹 뭉클한 순간</option><option value="MOOD:😴">😴 피곤한 순간</option><option value="MOOD:😟">😟 걱정된 순간</option><option value="MOOD:😂">😂 웃긴 순간</option><option value="CAT:병원">🏥 병원</option><option value="CAT:몸의 변화">🤰 몸의 변화</option><option value="CAT:태교">🎵 태교</option><option value="CAT:아기에게">💌 아기에게</option><option value="CAT:태동">👣 태동</option><option value="CAT:진통">⏱️ 진통</option><option value="CAT:여행">✈️ 여행</option><option value="CAT:웃긴 일">😂 웃긴 일</option><option value="CAT:걱정되는 일">😟 걱정되는 일</option><option value="CAT:배 사진">🤰 배 타임랩스</option><option value="CAT:일상">🌿 일상</option></select></label>
+<button id="clearLibraryFilters" class=home-text-button type=button>필터 선택 지우기</button>
+<div class=record-filter-actions><button id="cancelLibraryFilters" class=secondary type=button>취소</button><button id="applyLibraryFilters" class=save type=button>적용</button></div>
 </div>
-<div class="library-results"><div id="libraryCount" class="library-count" role="status" aria-live="polite"></div><button id="loadAllRecords" class="home-text-button" type="button">결과 새로고침</button></div>
+<div class=library-results><div id="libraryCount" class=library-count role=status aria-live=polite></div><button id="loadAllRecords" class=home-text-button type=button>결과 새로고침</button></div>
 </div>
-<div id="feedStatus" class="status-card" role="status" aria-live="polite">최신 기록을 불러오는 중이야…</div>
-<p id="feedOrder" class="feed-order" style="margin:12px 19px 8px;color:var(--muted);font-size:13px">기록일 최신순</p>
-<button id="recordsFresh" class="records-fresh hidden" type="button">새 내용이 있어 · 위로 ↑</button>
-<div id="feed" class="feed"></div>
-<div id="feedMore" class="feed-more hidden"><button id="loadMore" type="button">이전 기록 더 보기</button></div>
+<div id="feedStatus" class=status-card role=status aria-live=polite>최신 기록을 불러오는 중이야…</div>
+<p id="feedOrder" class=feed-order style="margin:12px 19px 8px;color:var(--muted);font-size:13px">기록일 최신순</p>
+<button id="recordsFresh" class="records-fresh hidden" type=button>새 내용이 있어 · 위로 ↑</button>
+<div id="feed" class=feed></div>
+<div id="feedMore" class="feed-more hidden"><button id="loadMore" type=button>이전 기록 더 보기</button></div>
 </div>
-<button id="toTop" class="to-top" type="button" aria-label="맨 위로 가기">↑</button>
-<nav class="tabbar" role="tablist" aria-label="주요 메뉴">
-<button class="tab active" data-tab="home" type="button" role="tab" aria-selected="true" aria-label="홈"><span>🏠</span>홈</button>
-<button class="tab" data-tab="records" type="button" role="tab" aria-selected="false" aria-label="기록"><span>📓</span>기록</button>
-<button class="tab" data-tab="question" type="button" role="tab" aria-selected="false" aria-label="질문"><span>💬</span>질문</button>
-<button class="tab" data-tab="guide" type="button" role="tab" aria-selected="false" aria-label="가이드"><span>📚</span>가이드</button>
-<button class="tab" data-tab="more" type="button" role="tab" aria-selected="false" aria-label="더보기"><span>⋯</span>더보기</button>
+<button id="toTop" class=to-top type=button aria-label="맨 위로 가기">↑</button>
+<nav class=tabbar role=tablist aria-label="주요 메뉴">
+<button class="tab active" data-tab=home type=button role=tab aria-selected=true aria-label="홈"><span>🏠</span>홈</button>
+<button class=tab data-tab=records type=button role=tab aria-selected=false aria-label="기록"><span>📓</span>기록</button>
+<button class=tab data-tab=question type=button role=tab aria-selected=false aria-label="질문"><span>💬</span>질문</button>
+<button class=tab data-tab=guide type=button role=tab aria-selected=false aria-label="가이드"><span>📚</span>가이드</button>
+<button class=tab data-tab=more type=button role=tab aria-selected=false aria-label="더보기"><span>⋯</span>더보기</button>
 </nav>
 </section>
-<div id="composer" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeComposer" class="icon" type="button" aria-label="기록 작성 닫기">✕</button><h2 id="composerTitle">기록 남기기</h2><button id="savePost" class="save" type="button">저장</button></div>
-<div class="form">
+<div id="composer" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=composerTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeComposer" class=icon type=button aria-label="기록 작성 닫기">✕</button><h2 id="composerTitle">기록 남기기</h2><button id="savePost" class=save type=button>저장</button></div>
+<div class=form>
 <div id="editNote" class="edit-note hidden">글 내용만 수정해. 기존 사진은 그대로 안전하게 유지돼.</div>
-<button type="button" id="composerDateHint" class="secondary hidden" aria-controls="advancedFields" style="width:100%;margin-bottom:12px"></button>
-<section id="composerDayPrompt" class="photo-day hidden" aria-labelledby="composerDayNote">
-<strong id="composerDayNote" aria-live="polite"></strong>
-<div><button type="button" id="composerOriginal" class="secondary">작성일 유지</button><button type="button" id="composerToday" class="secondary">오늘로 변경</button></div>
+<button type=button id="composerDateHint" class="secondary hidden" aria-controls=advancedFields style="width:100%;margin-bottom:12px"></button>
+<section id="composerDayPrompt" class="photo-day hidden" aria-labelledby=composerDayNote>
+<strong id="composerDayNote" aria-live=polite></strong>
+<div><button type=button id="composerOriginal" class=secondary>작성일 유지</button><button type=button id="composerToday" class=secondary>오늘로 변경</button></div>
 </section>
-<div id="answerField" class="field hidden"><p class="family-status" id="answerPrompt"></p><button id="pickSavedMoment" type="button" class="secondary hidden">기록에서 사진 고르기</button><div id="answerContext" class="hidden"></div><label for="answerBody">내 답변</label><textarea id="answerBody" maxlength="4800" placeholder="일콩이에게 남길 답을 적어 줘." aria-describedby="answerPrompt"></textarea><button type="button" class="secondary family-option" id="detachQuestion">질문 빼고 일반 기록으로 쓰기</button></div>
-<div class="field" id="normalBodyField"><label for="postBody">오늘의 기록</label><textarea id="postBody" maxlength="5000" placeholder="짧게 한 줄만 써도 좋아."></textarea></div>
-<div id="photoField" class="field"><span id="photoLabel" class="upload-note">사진 · 최대 8장 · 긴 변 1,600px 이하로 줄여서 보관해</span><div class="photo-actions" role="group" aria-labelledby="photoLabel"><button id="pickPhotos" class="secondary" type="button">앨범에서 고르기</button><button id="takePhoto" class="secondary" type="button">바로 찍기</button></div>
+<div id="answerField" class="field hidden"><p class=family-status id="answerPrompt"></p><button id="pickSavedMoment" type=button class="secondary hidden">기록에서 사진 고르기</button><div id="answerContext" class=hidden></div><label for=answerBody>내 답변</label><textarea id="answerBody" maxlength="4800" placeholder="일콩이에게 남길 답을 적어 줘." aria-describedby="answerPrompt"></textarea><button type=button class="secondary family-option" id="detachQuestion">질문 빼고 일반 기록으로 쓰기</button></div>
+<div class=field id="normalBodyField"><label for=postBody>오늘의 기록</label><textarea id="postBody" maxlength="5000" placeholder="짧게 한 줄만 써도 좋아."></textarea></div>
+<div id="photoField" class=field><span id="photoLabel" class=upload-note>사진 · 최대 8장 · 긴 변 1,600px 이하로 줄여서 보관해</span><div class=photo-actions role=group aria-labelledby=photoLabel><button id="pickPhotos" class=secondary type=button>앨범에서 고르기</button><button id="takePhoto" class=secondary type=button>바로 찍기</button></div>
 <input id="photoInput" type="file" accept="image/*,.heic,.heif,image/heic,image/heif" multiple class="hidden" data-source="album">
 <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" data-source="camera">
-<div id="existingPreviews" class="previews"></div><div id="previews" class="previews"></div><div id="photoQueueStatus" class="photo-queue-status hidden" role="status" aria-live="polite"></div>
-<section id="photoDay" class="photo-day hidden" aria-labelledby="photoDayNote">
-<strong id="photoDayNote" aria-live="polite"></strong>
+<div id="existingPreviews" class=previews></div><div id="previews" class=previews></div><div id="photoQueueStatus" class="photo-queue-status hidden" role=status aria-live=polite></div>
+<section id="photoDay" class="photo-day hidden" aria-labelledby=photoDayNote>
+<strong id="photoDayNote" aria-live=polite></strong>
 <div id="photoDayChoices"></div>
-<button type="button" id="keepPhotoDay" class="home-text-button">기록 날짜 그대로 두기</button>
+<button type=button id="keepPhotoDay" class=home-text-button>기록 날짜 그대로 두기</button>
 </section>
-<div class="upload-note">HEIC·HEIF도 이 기기에서 JPG로 줄여 보관해. 인화용 원본은 사진 앱에도 보관해 줘.</div>
+<div class=upload-note>HEIC·HEIF도 이 기기에서 JPG로 줄여 보관해. 인화용 원본은 사진 앱에도 보관해 줘.</div>
 </div>
-<details id="advancedFields" class="advanced"><summary>날짜·분류·제목 자세히</summary><div class="advanced-inner">
-<div class="row">
-<div class="field"><label for="recordDate">기록 날짜</label><input id="recordDate" type="date"></div>
-<div class="field"><label for="category">분류</label><select id="category"><option>일상</option><option>병원</option><option>몸의 변화</option><option>태교</option><option>여행</option><option>아기에게</option><option>웃긴 일</option><option>걱정되는 일</option><option>태동</option><option>진통</option><option>배 사진</option></select></div>
+<details id="advancedFields" class="advanced"><summary>날짜·분류·제목 자세히</summary><div class=advanced-inner>
+<div class=row>
+<div class=field><label for=recordDate>기록 날짜</label><input id="recordDate" type="date"></div>
+<div class=field><label for=category>분류</label><select id="category"><option>일상</option><option>병원</option><option>몸의 변화</option><option>태교</option><option>여행</option><option>아기에게</option><option>웃긴 일</option><option>걱정되는 일</option><option>태동</option><option>진통</option><option>배 사진</option></select></div>
 </div>
-<div class="field"><label for="postTitle">제목 · 선택 입력</label><input id="postTitle" maxlength="80" placeholder="비워두면 제목 없이 본문만 보여"></div>
+<div class=field><label for=postTitle>제목 · 선택 입력</label><input id="postTitle" maxlength="80" placeholder="비워두면 제목 없이 본문만 보여"></div>
 </div></details>
-<div class="field"><span id="moodLabel" class="upload-note">오늘 기분 · 선택</span><div id="moodChoices" class="moods" role="group" aria-labelledby="moodLabel"><button class="mood-btn" type="button" data-mood="🥰">🥰 행복</button><button class="mood-btn" type="button" data-mood="😴">😴 피곤</button><button class="mood-btn" type="button" data-mood="🥹">🥹 뭉클</button><button class="mood-btn" type="button" data-mood="😟">😟 걱정</button><button class="mood-btn" type="button" data-mood="😂">😂 웃김</button></div></div>
-<button id="openCheckin" class="home-text-button" type="button">기분·컨디션 한 줄로 남기기 <span aria-hidden="true">›</span></button>
-<div id="saveProgress" class="hidden" role="status" aria-live="polite"><div id="saveMessage" class="upload-note"></div><div id="saveProgressBar" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progressBar"></i></div></div>
+<div class=field><span id="moodLabel" class=upload-note>오늘 기분 · 선택</span><div id="moodChoices" class=moods role=group aria-labelledby=moodLabel><button class=mood-btn type=button data-mood="🥰">🥰 행복</button><button class=mood-btn type=button data-mood="😴">😴 피곤</button><button class=mood-btn type=button data-mood="🥹">🥹 뭉클</button><button class=mood-btn type=button data-mood="😟">😟 걱정</button><button class=mood-btn type=button data-mood="😂">😂 웃김</button></div></div>
+<button id="openCheckin" class=home-text-button type=button>기분·컨디션 한 줄로 남기기 <span aria-hidden=true>›</span></button>
+<div id="saveProgress" class=hidden role=status aria-live=polite><div id="saveMessage" class=upload-note></div><div id="saveProgressBar" class=progress role=progressbar aria-valuemin=0 aria-valuemax=100 aria-valuenow=0><i id="progressBar"></i></div></div>
 </div>
 </div>
 </div>
-<dialog id="reactionPicker" aria-labelledby="reactionTitle" aria-describedby="reactionContext reactionHelp">
-<div class="reaction-sheet">
-<div class="reaction-head"><strong id="reactionTitle"></strong><button id="reactionClose" type="button" aria-label="이모티콘 닫기">✕</button></div>
-<p id="reactionContext" dir="auto"></p>
+<dialog id="reactionPicker" aria-labelledby=reactionTitle aria-describedby="reactionContext reactionHelp">
+<div class=reaction-sheet>
+<div class=reaction-head><strong id="reactionTitle"></strong><button id="reactionClose" type=button aria-label="이모티콘 닫기">✕</button></div>
+<p id="reactionContext" dir=auto></p>
 <div id="reactionChoices"></div>
 <p id="reactionHelp"></p>
 </div>
 </dialog>
-<dialog id="composerExit" aria-labelledby="composerExitTitle" aria-describedby="composerExitNote">
+<dialog id="composerExit" aria-labelledby=composerExitTitle aria-describedby=composerExitNote>
 <h2 id="composerExitTitle">작성을 그만할까?</h2>
 <p id="composerExitNote"></p>
-<p id="composerExitError" class="hidden" role="alert"></p>
-<button id="composerQueue" type="button" class="save hidden">고친 내용으로 전송 대기</button>
-<button id="composerKeep" type="button" class="save" autofocus>이 기기에 보관하고 닫기</button>
-<button id="composerDrop" type="button" class="secondary">보관 안 함 · 초안 버리기</button>
-<button id="composerContinue" type="button">계속 쓰기</button>
+<p id="composerExitError" class=hidden role=alert></p>
+<button id="composerQueue" type=button class="save hidden">고친 내용으로 전송 대기</button>
+<button id="composerKeep" type=button class=save autofocus>이 기기에 보관하고 닫기</button>
+<button id="composerDrop" type=button class=secondary>보관 안 함 · 초안 버리기</button>
+<button id="composerContinue" type=button>계속 쓰기</button>
 </dialog>
-<dialog class="decision" id="draftExit" aria-labelledby="draftExitTitle" aria-describedby="draftExitNote">
+<dialog class=decision id="draftExit" aria-labelledby=draftExitTitle aria-describedby=draftExitNote>
 <h2 id="draftExitTitle"></h2><p id="draftExitNote">보관하면 이 기기에서 이어 쓸 수 있어. 보관하지 않으면 지금 작성 중인 초안만 사라져. 이미 공유한 내용은 남아.</p>
-<p id="draftExitError" role="alert"></p>
-<button type="button" id="draftKeep" class="save" autofocus>이 기기에 보관하고 닫기</button>
-<button type="button" id="draftDrop" class="secondary">보관 안 함 · 초안 버리기</button>
-<button type="button" id="draftResume" class="home-text-button">계속 쓰기</button>
+<p id="draftExitError" role=alert></p>
+<button type=button id="draftKeep" class=save autofocus>이 기기에 보관하고 닫기</button>
+<button type=button id="draftDrop" class=secondary>보관 안 함 · 초안 버리기</button>
+<button type=button id="draftResume" class=home-text-button>계속 쓰기</button>
 </dialog>
-<dialog class="decision" id="letterReview" aria-labelledby="letterTitle">
+<dialog class=decision id="letterReview" aria-labelledby=letterTitle>
 <h2 id="letterTitle">편지 보내기 전 확인</h2>
-<p id="letterDate"></p><div id="letterPreview" tabindex="0"></div>
-<button type="button" class="secondary" id="letterCancel" autofocus>돌아가서 수정하기</button>
-<button type="button" class="save" id="letterConfirm">확인하고 봉인하기</button>
+<p id="letterDate"></p><div id="letterPreview" tabindex=0></div>
+<button type=button class=secondary id="letterCancel" autofocus>돌아가서 수정하기</button>
+<button type=button class=save id="letterConfirm">확인하고 봉인하기</button>
 </dialog>
-<div id="checkin" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="checkinTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeCheckin" class="icon" type="button" aria-label="오늘 한 줄 닫기">✕</button><h2 id="checkinTitle">오늘 한 줄 ☀️</h2><button id="saveCheckin" class="save" type="button">남기기</button></div>
-<div class="form">
-<section id="checkinDatePrompt" class="photo-day hidden" aria-labelledby="checkinDateNote">
-<strong id="checkinDateNote" aria-live="polite"></strong>
-<div><button type="button" id="checkinOriginal" class="secondary">작성일 유지</button><button type="button" id="checkinToday" class="secondary">오늘로 변경</button></div>
+<div id="checkin" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=checkinTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeCheckin" class=icon type=button aria-label="오늘 한 줄 닫기">✕</button><h2 id="checkinTitle">오늘 한 줄 ☀️</h2><button id="saveCheckin" class=save type=button>남기기</button></div>
+<div class=form>
+<section id="checkinDatePrompt" class="photo-day hidden" aria-labelledby=checkinDateNote>
+<strong id="checkinDateNote" aria-live=polite></strong>
+<div><button type=button id="checkinOriginal" class=secondary>작성일 유지</button><button type=button id="checkinToday" class=secondary>오늘로 변경</button></div>
 </section>
-<p class="upload-note" style="margin:0 0 12px">사진 없이도 지금의 마음을 가볍게 남길 수 있어. 입력한 내용은 저장 전에도 이 기기에 보관돼.</p>
-<div class="field"><span id="checkinMoodLabel" class="upload-note">오늘 기분 · 선택</span><div id="checkinMoodChoices" class="moods" role="group" aria-labelledby="checkinMoodLabel"><button class="mood-btn checkin-mood" type="button" data-checkin-mood="🥰">🥰 좋아요</button><button class="mood-btn checkin-mood" type="button" data-checkin-mood="😴">😴 피곤해요</button><button class="mood-btn checkin-mood" type="button" data-checkin-mood="🥹">🥹 뭉클해요</button><button class="mood-btn checkin-mood" type="button" data-checkin-mood="😟">😟 걱정돼요</button></div></div>
-<div class="field"><span id="checkinConditionLabel" class="upload-note">오늘의 컨디션 · 선택</span><div id="checkinConditionChoices" class="moods" role="group" aria-labelledby="checkinConditionLabel"><button class="mood-btn checkin-condition" type="button" data-checkin-condition="편안함">편안함</button><button class="mood-btn checkin-condition" type="button" data-checkin-condition="입덧">입덧</button><button class="mood-btn checkin-condition" type="button" data-checkin-condition="태동">태동</button><button class="mood-btn checkin-condition" type="button" data-checkin-condition="휴식 필요">휴식 필요</button></div></div>
-<div class="field"><span class="upload-note" id="wishLabel">지금 내가 바라는 것 · 다시 누르면 해제</span><div class="moods" id="wishChoices" role="group" aria-labelledby="wishLabel"><button type="button" class="mood-btn">들어줬으면 해</button><button type="button" class="mood-btn">같이 정하고 싶어</button><button type="button" class="mood-btn">도움이 필요해</button><button type="button" class="mood-btn">안아 줘</button><button type="button" class="mood-btn">그냥 기록할게</button></div></div>
-<div class="field"><label for="checkinNote">오늘의 한 줄 · 선택</label><textarea id="checkinNote" maxlength="1000" placeholder="예) 오늘은 유난히 고마운 하루였어."></textarea></div>
-<div id="checkinStatus" class="upload-note" role="status" aria-live="polite"></div>
+<p class=upload-note style="margin:0 0 12px">사진 없이도 지금의 마음을 가볍게 남길 수 있어. 입력한 내용은 저장 전에도 이 기기에 보관돼.</p>
+<div class=field><span id="checkinMoodLabel" class=upload-note>오늘 기분 · 선택</span><div id="checkinMoodChoices" class=moods role=group aria-labelledby=checkinMoodLabel><button class="mood-btn checkin-mood" type=button data-checkin-mood="🥰">🥰 좋아요</button><button class="mood-btn checkin-mood" type=button data-checkin-mood="😴">😴 피곤해요</button><button class="mood-btn checkin-mood" type=button data-checkin-mood="🥹">🥹 뭉클해요</button><button class="mood-btn checkin-mood" type=button data-checkin-mood="😟">😟 걱정돼요</button></div></div>
+<div class=field><span id="checkinConditionLabel" class=upload-note>오늘의 컨디션 · 선택</span><div id="checkinConditionChoices" class=moods role=group aria-labelledby=checkinConditionLabel><button class="mood-btn checkin-condition" type=button data-checkin-condition="편안함">편안함</button><button class="mood-btn checkin-condition" type=button data-checkin-condition="입덧">입덧</button><button class="mood-btn checkin-condition" type=button data-checkin-condition="태동">태동</button><button class="mood-btn checkin-condition" type=button data-checkin-condition="휴식 필요">휴식 필요</button></div></div>
+<div class=field><span class=upload-note id="wishLabel">지금 내가 바라는 것 · 다시 누르면 해제</span><div class=moods id="wishChoices" role=group aria-labelledby=wishLabel><button type=button class=mood-btn>들어줬으면 해</button><button type=button class=mood-btn>같이 정하고 싶어</button><button type=button class=mood-btn>도움이 필요해</button><button type=button class=mood-btn>안아 줘</button><button type=button class=mood-btn>그냥 기록할게</button></div></div>
+<div class=field><label for=checkinNote>오늘의 한 줄 · 선택</label><textarea id="checkinNote" maxlength="1000" placeholder="예) 오늘은 유난히 고마운 하루였어."></textarea></div>
+<div id="checkinStatus" class=upload-note role=status aria-live=polite></div>
 </div>
 </div>
 </div>
-<div id="kickCounter" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="kickTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeKick" class="icon" type="button" aria-label="태동 세기 닫기">✕</button><h2 id="kickTitle">태동 세기 👣</h2><button id="saveKick" class="save" type="button">기록 저장</button></div>
-<div class="kick-body">
-<div id="kickStatus" class="kick-status">첫 태동이 느껴지면 큰 버튼을 눌러 줘</div>
-<div id="kickTenBox" class="labor-signal hidden" role="status" aria-live="polite"></div>
-<div id="kickCount" class="kick-count">0</div>
-<button id="kickTap" class="kick-tap" type="button">톡! 👣<span>태동이 느껴질 때마다</span></button>
-<div class="kick-tools"><button id="kickUndo" class="secondary" type="button">하나 빼기</button><button id="kickReset" class="secondary" type="button">처음부터</button></div>
-<p class="kick-note">표준 방법은 <strong>10회 세기</strong>예요. 태동이 활발한 시간에 옆으로 누워 10회를 느낄 때까지 걸린 시간을 재요. 보통 2시간 안에 채워져요. 태동은 정상 횟수가 따로 정해져 있지 않고 평소 패턴이 중요해요. 평소보다 움직임이 줄거나 달라졌다면 횟수를 채우려고 기다리지 말고 바로 의료진에게 문의해 주세요. 세다가 닫아도 이 기기에 저장돼서 이어서 셀 수 있어요.</p>
+<div id="kickCounter" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=kickTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeKick" class=icon type=button aria-label="태동 세기 닫기">✕</button><h2 id="kickTitle">태동 세기 👣</h2><button id="saveKick" class=save type=button>기록 저장</button></div>
+<div class=kick-body>
+<div id="kickStatus" class=kick-status>첫 태동이 느껴지면 큰 버튼을 눌러 줘</div>
+<div id="kickTenBox" class="labor-signal hidden" role=status aria-live=polite></div>
+<div id="kickCount" class=kick-count>0</div>
+<button id="kickTap" class=kick-tap type=button>톡! 👣<span>태동이 느껴질 때마다</span></button>
+<div class=kick-tools><button id="kickUndo" class=secondary type=button>하나 빼기</button><button id="kickReset" class=secondary type=button>처음부터</button></div>
+<p class=kick-note>표준 방법은 <strong>10회 세기</strong>예요. 태동이 활발한 시간에 옆으로 누워 10회를 느낄 때까지 걸린 시간을 재요. 보통 2시간 안에 채워져요. 태동은 정상 횟수가 따로 정해져 있지 않고 평소 패턴이 중요해요. 평소보다 움직임이 줄거나 달라졌다면 횟수를 채우려고 기다리지 말고 바로 의료진에게 문의해 주세요. 세다가 닫아도 이 기기에 저장돼서 이어서 셀 수 있어요.</p>
 </div>
 </div>
 </div>
-<div id="healthSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="healthTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeHealth" class="icon" type="button" aria-label="건강 기록 닫기">✕</button><h2 id="healthTitle">엄마 건강 기록 🩺</h2><button id="saveHealth" class="save" type="button">저장</button></div>
-<div class="form">
-<div id="healthDateNav" class="health-date-nav" role="group" aria-label="건강 기록 날짜 이동"><button id="healthPrevDay" class="secondary" type="button" aria-label="하루 전 건강 기록">‹ 하루 전</button><button id="healthToday" class="secondary" type="button">오늘</button><button id="healthNextDay" class="secondary" type="button" aria-label="하루 뒤 건강 기록">하루 뒤 ›</button></div>
+<div id="healthSheet" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=healthTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeHealth" class=icon type=button aria-label="건강 기록 닫기">✕</button><h2 id="healthTitle">엄마 건강 기록 🩺</h2><button id="saveHealth" class=save type=button>저장</button></div>
+<div class=form>
+<div id="healthDateNav" class=health-date-nav role=group aria-label="건강 기록 날짜 이동"><button id="healthPrevDay" class=secondary type=button aria-label="하루 전 건강 기록">‹ 하루 전</button><button id="healthToday" class=secondary type=button>오늘</button><button id="healthNextDay" class=secondary type=button aria-label="하루 뒤 건강 기록">하루 뒤 ›</button></div>
 <label class="chk-field health-date-field"><span>기록 날짜</span><input id="healthDate" type="date"></label>
-<p id="healthEntrySummary" class="health-entry-summary" role="status" aria-live="polite"></p>
-<div id="healthAlert" class="labor-signal hidden" role="status" aria-live="polite"></div>
-<div class="hl-grid">
-<label class="chk-field"><span>몸무게 (kg)</span><input id="healthWeight" inputmode="decimal" placeholder="예) 58.4"></label>
-<div class="health-bp-pair"><label class="chk-field"><span>혈압 수축기</span><input id="healthSys" inputmode="numeric" placeholder="112"></label><span class="health-bp-divider" aria-hidden="true">/</span><label class="chk-field"><span>이완기</span><input id="healthDia" inputmode="numeric" placeholder="70"></label></div>
+<p id="healthEntrySummary" class=health-entry-summary role=status aria-live=polite></p>
+<div id="healthAlert" class="labor-signal hidden" role=status aria-live=polite></div>
+<div class=hl-grid>
+<label class=chk-field><span>몸무게 (kg)</span><input id="healthWeight" inputmode="decimal" placeholder="예) 58.4"></label>
+<div class=health-bp-pair><label class=chk-field><span>혈압 수축기</span><input id="healthSys" inputmode="numeric" placeholder="112"></label><span class=health-bp-divider aria-hidden=true>/</span><label class=chk-field><span>이완기</span><input id="healthDia" inputmode="numeric" placeholder="70"></label></div>
 </div>
-<div class="hl-sect">
-<span class="upload-note">이 날짜에 챙긴 영양제 💊</span>
-<div id="healthSupplements" class="chk-filters"></div>
+<div class=hl-sect>
+<span class=upload-note>이 날짜에 챙긴 영양제 💊</span>
+<div id="healthSupplements" class=chk-filters></div>
 </div>
 <label class="chk-field chk-field-wide" style="margin-top:10px"><span>메모</span><input id="healthMemo" maxlength="200" placeholder="컨디션·증상 등"></label>
-<div class="health-savebar"><p id="healthSaveStatus" class="health-save-status" role="status" aria-live="polite"></p><button id="healthRetry" class="secondary hidden" type="button">기존 기록 다시 불러오기</button><button id="discardHealth" class="secondary hidden" type="button">이 날짜 초안 버리기</button><button id="saveHealthBottom" class="save" type="button">이 날짜 기록 저장</button><p class="health-draft-note">변경한 내용은 이 기기에 초안으로 보관돼. 저장해야 두 사람이 함께 볼 수 있어.</p></div>
+<div class=health-savebar><p id="healthSaveStatus" class=health-save-status role=status aria-live=polite></p><button id="healthRetry" class="secondary hidden" type=button>기존 기록 다시 불러오기</button><button id="discardHealth" class="secondary hidden" type=button>이 날짜 초안 버리기</button><button id="saveHealthBottom" class=save type=button>이 날짜 기록 저장</button><p class=health-draft-note>변경한 내용은 이 기기에 초안으로 보관돼. 저장해야 두 사람이 함께 볼 수 있어.</p></div>
 <details id="healthTrends" class="health-trends"><summary>체중·혈압 추세 보기</summary><p class="upload-note health-trend-note">체중 그래프는 2회 이상, 혈압 목록은 기록이 있을 때 표시돼.</p>
-<div id="healthWeightBox" class="hidden" style="margin-top:16px">
-<span class="upload-note">체중 변화 ⚖️ <small id="healthGainNote"></small></span>
+<div id="healthWeightBox" class=hidden style="margin-top:16px">
+<span class=upload-note>체중 변화 ⚖️ <small id="healthGainNote"></small></span>
 <canvas id="healthWeightChart" style="width:100%;height:170px;border:1px solid var(--line);border-radius:13px;background:var(--card);margin-top:6px"></canvas>
 </div>
-<div id="healthBpBox" class="hidden" style="margin-top:14px">
-<span class="upload-note">혈압 추세 🩺</span>
-<div id="healthBpList" class="labor-list" style="margin-top:6px"></div>
+<div id="healthBpBox" class=hidden style="margin-top:14px">
+<span class=upload-note>혈압 추세 🩺</span>
+<div id="healthBpList" class=labor-list style="margin-top:6px"></div>
 </div>
 </details>
 <details class="settlement-paste" style="margin-top:16px">
 <summary>임신 전 몸무게·키 설정</summary>
-<p id="healthProfileHint" class="upload-note" style="margin:8px 0">한 번만 넣어두면 권장 체중 증가 범위를 그래프에 같이 그려줘.</p>
-<div class="hl-grid">
-<label class="chk-field"><span>임신 전 몸무게 (kg)</span><input id="healthStartWeight" inputmode="decimal" placeholder="예) 52"></label>
-<label class="chk-field"><span>키 (cm)</span><input id="healthHeight" inputmode="numeric" placeholder="예) 163"></label>
+<p id="healthProfileHint" class=upload-note style="margin:8px 0">한 번만 넣어두면 권장 체중 증가 범위를 그래프에 같이 그려줘.</p>
+<div class=hl-grid>
+<label class=chk-field><span>임신 전 몸무게 (kg)</span><input id="healthStartWeight" inputmode="decimal" placeholder="예) 52"></label>
+<label class=chk-field><span>키 (cm)</span><input id="healthHeight" inputmode="numeric" placeholder="예) 163"></label>
 </div>
-<p role="status" class="upload-note" id="profileStatus"></p>
-<button id="profileReload" type="button" class="secondary">최신 기준 다시 불러오기</button>
-<p class="upload-note">이 기준은 모든 날짜의 건강 기록에 공통으로 적용돼. 날짜별 측정값은 바뀌지 않아.</p><button id="saveHealthProfile" disabled class="secondary" type="button" style="width:100%;margin-top:10px">기준 저장</button>
+<p role=status class=upload-note id="profileStatus"></p>
+<button id="profileReload" type=button class=secondary>최신 기준 다시 불러오기</button>
+<p class=upload-note>이 기준은 모든 날짜의 건강 기록에 공통으로 적용돼. 날짜별 측정값은 바뀌지 않아.</p><button id="saveHealthProfile" disabled class=secondary type=button style="width:100%;margin-top:10px">기준 저장</button>
 </details>
 </div>
 </div>
 </div>
-<div id="birthPlanSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="birthPlanTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeBirthPlan" class="icon" type="button" aria-label="출산 계획서 닫기">✕</button><h2 id="birthPlanTitle">출산 계획서 📝</h2><button id="saveBirthPlan" class="save" type="button">저장</button></div>
-<div class="form">
-<p class="upload-note" style="margin:0 0 10px">둘이 미리 정해두면 진통 중에 헤매지 않아. 병원에 보여줄 수도 있어.</p>
-<p class="upload-note" id="planDraftHint">변경한 내용은 이 기기에 임시 보관해. 저장하면 둘이 함께 볼 수 있어.</p>
-<p id="birthPlanStatus" class="family-status" role="status"></p>
-<button type="button" class="secondary hidden" id="birthPlanRetry">기존 계획 다시 불러오기</button>
+<div id="birthPlanSheet" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=birthPlanTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeBirthPlan" class=icon type=button aria-label="출산 계획서 닫기">✕</button><h2 id="birthPlanTitle">출산 계획서 📝</h2><button id="saveBirthPlan" class=save type=button>저장</button></div>
+<div class=form>
+<p class=upload-note style="margin:0 0 10px">둘이 미리 정해두면 진통 중에 헤매지 않아. 병원에 보여줄 수도 있어.</p>
+<p class=upload-note id="planDraftHint">변경한 내용은 이 기기에 임시 보관해. 저장하면 둘이 함께 볼 수 있어.</p>
+<p id="birthPlanStatus" class=family-status role=status></p>
+<button type=button class="secondary hidden" id="birthPlanRetry">기존 계획 다시 불러오기</button>
 <div id="birthPlanChoices"></div>
 <label class="chk-field chk-field-wide" style="margin-top:12px"><span>그 밖에 남길 말</span><input id="birthPlanFree" maxlength="500" placeholder="예) 남편 참관 희망, 태아 음악 준비"></label>
 </div>
 </div>
 </div>
-<div id="nursery" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nurseryTitle">
-<div class="sheet">
-<div class="sheet-head"><button type="button" class="icon" id="careClose" aria-label="육아 기록 닫기">✕</button><h2 id="nurseryTitle">함께 돌보기</h2><button id="carePhotos" class="secondary" type="button">사진</button></div>
-<div class="form">
-<div class="care-head"><h3>최근 돌봄</h3><button id="careShowDay" type="button" class="home-text-button" aria-controls="careDaily">하루 요약 ↓</button><button id="careRefresh" type="button" class="home-text-button">새로고침</button></div>
-<div class="care-summary" id="careSummary" role="status"></div>
+<div id="nursery" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=nurseryTitle>
+<div class=sheet>
+<div class=sheet-head><button type=button class=icon id="careClose" aria-label="육아 기록 닫기">✕</button><h2 id="nurseryTitle">함께 돌보기</h2><button id="carePhotos" class=secondary type=button>사진</button></div>
+<div class=form>
+<div class=care-head><h3>최근 돌봄</h3><button id="careShowDay" type=button class=home-text-button aria-controls=careDaily>하루 요약 ↓</button><button id="careRefresh" type=button class=home-text-button>새로고침</button></div>
+<div class=care-summary id="careSummary" role=status></div>
 <fieldset id="careFields">
 <legend>새 기록</legend>
-<div class="care-types" id="careTypes">
-<button type="button" data-care="수유">수유</button><button type="button" data-care="기저귀">기저귀</button>
-<button type="button" data-care="수면">수면</button><button type="button" data-care="성장">성장</button>
-<button type="button" data-care="인수인계">인수인계</button>
+<div class=care-types id="careTypes">
+<button type=button data-care="수유">수유</button><button type=button data-care="기저귀">기저귀</button>
+<button type=button data-care="수면">수면</button><button type=button data-care="성장">성장</button>
+<button type=button data-care="인수인계">인수인계</button>
 </div>
-<div class="care-grid">
-<label class="chk-field"><span id="careDateLabel">날짜 (한국)</span><input type="date" id="careDate"></label>
-<label class="chk-field"><span id="careTimeLabel">시각</span><input type="time" id="careTime"></label>
-<label class="chk-field" id="careChoiceBox"><span id="careChoiceLabel">종류</span><select id="careChoice"></select></label>
-<label class="chk-field" id="careValueBox"><span id="careValueLabel">수유량 (mL)</span><input id="careValue" inputmode="decimal" maxlength="8"></label>
-<label class="chk-field" id="careLengthBox">키 (cm)<input id="careLength" inputmode="decimal" maxlength="8"></label>
+<div class=care-grid>
+<label class=chk-field><span id="careDateLabel">날짜 (한국)</span><input type="date" id="careDate"></label>
+<label class=chk-field><span id="careTimeLabel">시각</span><input type="time" id="careTime"></label>
+<label class=chk-field id="careChoiceBox"><span id="careChoiceLabel">종류</span><select id="careChoice"></select></label>
+<label class=chk-field id="careValueBox"><span id="careValueLabel">수유량 (mL)</span><input id="careValue" inputmode="decimal" maxlength="8"></label>
+<label class=chk-field id="careLengthBox">키 (cm)<input id="careLength" inputmode="decimal" maxlength="8"></label>
 </div>
-<label class="chk-field">메모<textarea id="careMemo" rows="2" maxlength="500" placeholder="다음에 돌볼 사람에게 남길 말"></textarea></label>
+<label class=chk-field>메모<textarea id="careMemo" rows="2" maxlength="500" placeholder="다음에 돌볼 사람에게 남길 말"></textarea></label>
 </fieldset>
-<p class="upload-note" id="careStatus" role="status"></p>
-<div id="careQueue" class="duo-card hidden" role="group" aria-label="전송을 기다리는 돌봄 기록"></div>
-<div id="carePreview" class="upload-note" aria-live="polite"></div>
-<div class="care-head"><button id="careClear" type="button" class="secondary">입력 지우기</button><button id="careSave" type="button" class="save">기록 공유</button></div>
-<section id="careDaily" aria-labelledby="careDailyTitle">
-<div class="care-head"><h3 id="careDailyTitle" tabindex="-1">하루 요약</h3><button type="button" id="careToday" class="home-text-button">오늘</button></div>
-<div class="care-date-jump">
-<button type="button" id="carePrevDay" class="secondary" aria-label="이전 날">‹</button>
+<p class=upload-note id="careStatus" role=status></p>
+<div id="careQueue" class="duo-card hidden" role=group aria-label="전송을 기다리는 돌봄 기록"></div>
+<div id="carePreview" class=upload-note aria-live=polite></div>
+<div class=care-head><button id="careClear" type=button class=secondary>입력 지우기</button><button id="careSave" type=button class=save>기록 공유</button></div>
+<section id="careDaily" aria-labelledby=careDailyTitle>
+<div class=care-head><h3 id="careDailyTitle" tabindex=-1>하루 요약</h3><button type=button id="careToday" class=home-text-button>오늘</button></div>
+<div class=care-date-jump>
+<button type=button id="carePrevDay" class=secondary aria-label="이전 날">‹</button>
 <input type="date" id="careSummaryDay" aria-label="하루 요약 날짜 (한국)" min="2000-01-01">
-<button type="button" id="careNextDay" class="secondary" aria-label="다음 날">›</button>
+<button type=button id="careNextDay" class=secondary aria-label="다음 날">›</button>
 </div>
 <div id="careDailyBody"></div>
-<p class="upload-note" id="careDailyNote" role="status"></p>
-<button id="careDayRetry" type="button" class="secondary hidden">하루 요약 다시 불러오기</button>
+<p class=upload-note id="careDailyNote" role=status></p>
+<button id="careDayRetry" type=button class="secondary hidden">하루 요약 다시 불러오기</button>
 </section>
-<div class="care-head"><h3>접종·검진 일정</h3><button id="careSchedule" type="button" class="home-text-button">일정 전체 ›</button></div>
-<div class="care-grid"><button type="button" id="careVaccine" class="secondary">＋ 예방접종</button><button type="button" id="careExam" class="secondary">＋ 영유아 검진</button></div>
-<div class="care-head"><h3>육아 기록</h3><label>보기 <select id="careFilter"><option>전체</option><option>수유</option><option>기저귀</option><option>수면</option><option>성장</option><option>인수인계</option></select></label></div>
-<p class="upload-note">두 사람의 공유 기록이야. 기록 탭에서 수정하거나 삭제할 수 있어. 수정할 때는 첫 줄 형식을 유지하고 메모는 다음 줄에 적어 줘.</p>
+<div class=care-head><h3>접종·검진 일정</h3><button id="careSchedule" type=button class=home-text-button>일정 전체 ›</button></div>
+<div class=care-grid><button type=button id="careVaccine" class=secondary>＋ 예방접종</button><button type=button id="careExam" class=secondary>＋ 영유아 검진</button></div>
+<div class=care-head><h3>육아 기록</h3><label>보기 <select id="careFilter"><option>전체</option><option>수유</option><option>기저귀</option><option>수면</option><option>성장</option><option>인수인계</option></select></label></div>
+<p class=upload-note>두 사람의 공유 기록이야. 기록 탭에서 수정하거나 삭제할 수 있어. 수정할 때는 첫 줄 형식을 유지하고 메모는 다음 줄에 적어 줘.</p>
 <div id="careList"></div>
-<button class="secondary hidden" type="button" id="careMore">이전 기록 더 보기</button>
+<button class="secondary hidden" type=button id="careMore">이전 기록 더 보기</button>
 </div>
 </div>
 </div>
-<div id="laborTimer" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="laborTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeLabor" class="icon" type="button" aria-label="진통 간격 닫기">✕</button><h2 id="laborTitle">진통 간격 ⏱️</h2><button id="saveLabor" class="save" type="button">기록 저장</button></div>
-<div class="kick-body">
-<p class="upload-note" id="laborSaveNote"></p><div id="laborStatus" class="kick-status">진통이 시작되면 아래 큰 버튼을 눌러 줘</div>
-<div id="laborSignal" class="labor-signal hidden" role="status" aria-live="polite"></div>
-<button id="laborTap" class="kick-tap" type="button">진통 시작 ⏱️<span>끝나면 한 번 더</span></button>
-<div class="labor-stats">
+<div id="laborTimer" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=laborTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeLabor" class=icon type=button aria-label="진통 간격 닫기">✕</button><h2 id="laborTitle">진통 간격 ⏱️</h2><button id="saveLabor" class=save type=button>기록 저장</button></div>
+<div class=kick-body>
+<p class=upload-note id="laborSaveNote"></p><div id="laborStatus" class=kick-status>진통이 시작되면 아래 큰 버튼을 눌러 줘</div>
+<div id="laborSignal" class="labor-signal hidden" role=status aria-live=polite></div>
+<button id="laborTap" class=kick-tap type=button>진통 시작 ⏱️<span>끝나면 한 번 더</span></button>
+<div class=labor-stats>
 <div><span>평균 간격</span><strong id="laborAvgGap">–</strong></div>
 <div><span>평균 지속</span><strong id="laborAvgDur">–</strong></div>
 <div><span>1시간 횟수</span><strong id="laborCount">0</strong></div>
 </div>
-<div id="laborList" class="labor-list"></div>
-<div class="kick-tools"><button id="laborUndo" class="secondary" type="button">방금 지우기</button><button id="laborReset" class="secondary" type="button">처음부터</button></div>
-<p class="kick-note">5-1-1 = 5분 이내 간격 · 매회 1분 이상 지속 · 1시간 이상 이어짐. 기록은 참고용이며 의료진이 안내한 연락·내원 기준을 가장 먼저 따라 주세요. 양수가 터지거나 출혈이 있으면 간격과 상관없이 바로 연락하세요. 재던 중 앱을 닫아도 이 기기에 저장돼요.</p>
+<div id="laborList" class=labor-list></div>
+<div class=kick-tools><button id="laborUndo" class=secondary type=button>방금 지우기</button><button id="laborReset" class=secondary type=button>처음부터</button></div>
+<p class=kick-note>5-1-1 = 5분 이내 간격 · 매회 1분 이상 지속 · 1시간 이상 이어짐. 기록은 참고용이며 의료진이 안내한 연락·내원 기준을 가장 먼저 따라 주세요. 양수가 터지거나 출혈이 있으면 간격과 상관없이 바로 연락하세요. 재던 중 앱을 닫아도 이 기기에 저장돼요.</p>
 </div>
 </div>
 </div>
-<div id="settings" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeSettings" class="icon" type="button" aria-label="설정 닫기">✕</button><h2 id="settingsTitle">이 기기 설정</h2><span></span></div>
-<div class="settings">
-<div class="settings-box"><h3 id="settingsUser">로그인 정보</h3><p id="sessionInfo">현재 로그인 상태를 이 기기에서 관리해.</p></div>
-<button type="button" class="home-text-button hidden" id="settingsBack">‹ 설정 목록</button>
+<div id="settings" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=settingsTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeSettings" class=icon type=button aria-label="설정 닫기">✕</button><h2 id="settingsTitle">이 기기 설정</h2><span></span></div>
+<div class=settings>
+<div class=settings-box><h3 id="settingsUser">로그인 정보</h3><p id="sessionInfo">현재 로그인 상태를 이 기기에서 관리해.</p></div>
+<button type=button class="home-text-button hidden" id="settingsBack">‹ 설정 목록</button>
 <nav id="settingsNav" aria-label="설정 메뉴">
-<button type="button" data-setting="drafts">미저장함</button>
-<button type="button" data-setting="changes">변경 이력</button>
-<button type="button" data-setting="dates">검진·출생</button>
-<button type="button" data-setting="theme">화면 테마</button>
-<button type="button" data-setting="notify">알림</button>
-<button type="button" data-setting="backup">백업·내보내기</button>
-<button type="button" data-setting="storage">저장공간 정리</button>
-<button type="button" data-setting="account">계정·PIN·연결</button>
+<button type=button data-setting=drafts>미저장함</button>
+<button type=button data-setting=changes>변경 이력</button>
+<button type=button data-setting=dates>검진·출생</button>
+<button type=button data-setting=theme>화면 테마</button>
+<button type=button data-setting=notify>알림</button>
+<button type=button data-setting=backup>백업·내보내기</button>
+<button type=button data-setting=storage>저장공간 정리</button>
+<button type=button data-setting=account>계정·PIN·연결</button>
 </nav>
 <div data-page="" id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
 <h3>앱 업데이트</h3>
-<div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.19.0 · 2026.12.26</div>
-<p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
+<div id="settingsReleaseStamp" class=release-stamp>최신 버전 v6.22.0 · 2026.12.26</div>
+<p class=release-footnote>업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
 <details class="release-details">
 <summary>버전별 업데이트 내역 보기</summary>
-<div id="settingsReleaseHistory" class="release-history" aria-label="버전별 변경내역"></div>
+<div id="settingsReleaseHistory" class=release-history aria-label="버전별 변경내역"></div>
 </details>
 </div>
 <details class="settings-box family-calendar" data-page="drafts" id="familyDrafts" tabindex="-1"><summary>이 기기의 미저장함</summary>
 <p>현재 계정의 초안이야. 저장하기 전까지는 이 기기에서만 보관해. 공용 기기에서는 로그아웃할 때 삭제할 수 있어.</p>
 <div id="familyDraftList"></div>
 </details>
-<div data-page="changes" class="settings-box"><h3>함께 바꾼 기록</h3><p>건강 기록 · 출산 계획서 · 검진노트의 최근 변경 20건</p>
-<button id="showChanges" type="button" class="secondary family-option">변경 이력 확인</button><div id="familyChanges" role="status"></div></div>
-<div class="settings-box" data-page="dates" id="datePanel" tabindex="-1"><h3>다음 검진일 🏥</h3><p id="checkupStatus">검진일을 넣어두면 홈 화면 위에 D-day가 떠.</p><input id="checkupDateInput" type="date" aria-label="다음 검진일" aria-describedby="checkupStatus"><button id="checkupSave" class="save" type="button">검진일 저장</button><button id="checkupClear" class="secondary hidden" type="button">검진일 지우기</button><div id="checkupSuggestBox" class="hidden" style="margin-top:8px"><p id="checkupSuggestText" class="upload-note" style="margin:0 0 6px"></p><button id="checkupSuggest" class="secondary" type="button" style="width:100%">이 날짜로 넣기</button></div></div>
-<div data-page="dates" class="settings-box"><h3>일콩이 시간</h3><p id="birthStatus">임신 정보를 불러오는 중이야.</p><div id="birthControls" class="hidden"><label class="upload-note" for="birthDateInput">실제 출생일</label><input id="birthDateInput" type="date"><button id="birthConfirm" class="save" type="button">일콩이가 태어났어요 🎉</button></div><button id="birthRevert" class="secondary hidden" type="button">임신 모드로 되돌리기</button></div>
-<div class="settings-box" data-page="theme" id="themePanel" tabindex="-1"><h3>화면 테마 🌙</h3><p id="themeStatus">시스템 설정을 따라가는 중</p><div class="photo-actions" style="grid-template-columns:1fr 1fr 1fr" role="group"><button id="themeSystem" class="secondary" type="button">시스템</button><button id="themeLight" class="secondary" type="button">☀️ 라이트</button><button id="themeDark" class="secondary" type="button">🌙 다크</button></div></div>
-<div data-page="storage" class="settings-box"><h3>저장공간 정리 🧹</h3><p id="storageStatus" class="upload-note" style="margin:0 0 10px">삭제한 기록의 사진은 복구를 위해 일정 기간 보관돼. 보관 기간이 지난 사진은 아래 버튼으로 직접 정리할 수 있어. 자동 삭제되는 건 아니야.</p><button id="runCleanup" class="secondary" type="button" style="width:100%">지금 정리하기</button></div><div data-page="account" class="settings-box"><h3>PIN 변경 🔒</h3><p>로그인할 때 쓰는 숫자 4~12자리를 바꿔. 상대방 것은 각자 폰에서 바꾸면 돼.</p><input id="pinCurrent" class="pin" type="password" inputmode="numeric" maxlength="12" placeholder="지금 PIN" aria-label="지금 PIN"><input id="pinNew" class="pin" type="password" inputmode="numeric" maxlength="12" placeholder="새 PIN" aria-label="새 PIN"><input id="pinNew2" class="pin" type="password" inputmode="numeric" maxlength="12" placeholder="새 PIN 다시" aria-label="새 PIN 확인"><button id="changePin" class="save" type="button" style="width:100%;margin-top:10px">PIN 바꾸기</button><p id="pinChangeStatus" class="upload-note" style="margin-top:8px"></p></div>
-<div class="settings-box" data-page="notify" id="notifyPanel" tabindex="-1"><h3>실시간 푸시 알림 🔔</h3>
-<p id="pushGuideText" class="upload-note" style="margin:0 0 10px">앱이 닫혀 있거나 화면이 꺼져 있어도 상대방의 새 글·사진·댓글·공감 소식을 휴대폰 알림으로 바로 받을 수 있어.</p>
+<div data-page=changes class=settings-box><h3>함께 바꾼 기록</h3><p>건강 기록 · 출산 계획서 · 검진노트의 최근 변경 20건</p>
+<button id="showChanges" type=button class="secondary family-option">변경 이력 확인</button><div id="familyChanges" role=status></div></div>
+<div class=settings-box data-page=dates id="datePanel" tabindex=-1><h3>다음 검진일 🏥</h3><p id="checkupStatus">검진일을 넣어두면 홈 화면 위에 D-day가 떠.</p><input id="checkupDateInput" type="date" aria-label="다음 검진일" aria-describedby="checkupStatus"><button id="checkupSave" class=save type=button>검진일 저장</button><button id="checkupClear" class="secondary hidden" type=button>검진일 지우기</button><div id="checkupSuggestBox" class=hidden style="margin-top:8px"><p id="checkupSuggestText" class=upload-note style="margin:0 0 6px"></p><button id="checkupSuggest" class=secondary type=button style="width:100%">이 날짜로 넣기</button></div></div>
+<div data-page=dates class=settings-box><h3>일콩이 시간</h3><p id="birthStatus">임신 정보를 불러오는 중이야.</p><div id="birthControls" class=hidden><label class=upload-note for=birthDateInput>실제 출생일</label><input id="birthDateInput" type="date"><button id="birthConfirm" class=save type=button>일콩이가 태어났어요 🎉</button></div><button id="birthRevert" class="secondary hidden" type=button>임신 모드로 되돌리기</button></div>
+<div class=settings-box data-page=theme id="themePanel" tabindex=-1><h3>화면 테마 🌙</h3><p id="themeStatus">시스템 설정을 따라가는 중</p><div class=photo-actions style="grid-template-columns:1fr 1fr 1fr" role=group><button id="themeSystem" class=secondary type=button>시스템</button><button id="themeLight" class=secondary type=button>☀️ 라이트</button><button id="themeDark" class=secondary type=button>🌙 다크</button></div></div>
+<div data-page=storage class=settings-box><h3>저장공간 정리 🧹</h3><p id="storageStatus" class=upload-note style="margin:0 0 10px">삭제한 기록의 사진은 복구를 위해 일정 기간 보관돼. 보관 기간이 지난 사진은 아래 버튼으로 직접 정리할 수 있어. 자동 삭제되는 건 아니야.</p><button id="runCleanup" class=secondary type=button style="width:100%">지금 정리하기</button></div><div data-page=account class=settings-box><h3>PIN 변경 🔒</h3><p>로그인할 때 쓰는 숫자 4~12자리를 바꿔. 상대방 것은 각자 폰에서 바꾸면 돼.</p><input id="pinCurrent" class="pin" type="password" inputmode="numeric" maxlength="12" placeholder="지금 PIN" aria-label="지금 PIN"><input id="pinNew" class="pin" type="password" inputmode="numeric" maxlength="12" placeholder="새 PIN" aria-label="새 PIN"><input id="pinNew2" class="pin" type="password" inputmode="numeric" maxlength="12" placeholder="새 PIN 다시" aria-label="새 PIN 확인"><button id="changePin" class=save type=button style="width:100%;margin-top:10px">PIN 바꾸기</button><p id="pinChangeStatus" class=upload-note style="margin-top:8px"></p></div>
+<div class=settings-box data-page=notify id="notifyPanel" tabindex=-1><h3>실시간 푸시 알림 🔔</h3>
+<p id="pushGuideText" class=upload-note style="margin:0 0 10px">앱이 닫혀 있거나 화면이 꺼져 있어도 상대방의 새 글·사진·댓글·공감 소식을 휴대폰 알림으로 바로 받을 수 있어.</p>
 <div id="pushBannerBox" style="margin-bottom:12px">
-<button id="enablePushBtn" class="save" type="button" style="width:100%;font-size:14px;padding:12px">🔔 이 기기에서 알림 켜기</button>
-<div id="pushActiveTools" class="hidden" style="display:flex;gap:7px;margin-top:6px">
-<button id="testPushBtn" class="secondary" type="button" style="flex:1;font-size:12px;min-height:42px">테스트 알림 보내보기 🚀</button>
-<button id="disablePushBtn" class="secondary" type="button" style="font-size:12px;min-height:42px;color:var(--muted)">알림 끄기</button>
+<button id="enablePushBtn" class=save type=button style="width:100%;font-size:14px;padding:12px">🔔 이 기기에서 알림 켜기</button>
+<div id="pushActiveTools" class=hidden style="display:flex;gap:7px;margin-top:6px">
+<button id="testPushBtn" class=secondary type=button style="flex:1;font-size:12px;min-height:42px">테스트 알림 보내보기 🚀</button>
+<button id="disablePushBtn" class=secondary type=button style="font-size:12px;min-height:42px;color:var(--muted)">알림 끄기</button>
 </div>
 </div>
-<p id="pushStatus" class="upload-note" style="margin-top:6px" role="status" aria-live="polite"></p>
+<p id="pushStatus" class=upload-note style="margin-top:6px" role=status aria-live=polite></p>
 <hr style="border:0;border-top:1px dashed var(--line);margin:12px 0">
-<span class="upload-note" style="display:block;margin-bottom:8px">이 기기에서 받을 웹 알림</span>
+<span class=upload-note style="display:block;margin-bottom:8px">이 기기에서 받을 웹 알림</span>
 <label style="display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14px"><input id="notifyPost" type="checkbox" style="width:20px;height:20px" checked> 사진·한 줄 등 새 기록</label>
 <label style="display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14px"><input id="notifyCare" type="checkbox" style="width:20px;height:20px" checked> 수유·수면·기저귀·성장 기록</label>
 <label style="display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14px"><input id="notifyHandover" type="checkbox" style="width:20px;height:20px" checked> 인수인계 메모</label>
 <label style="display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14px"><input id="notifyComment" type="checkbox" style="width:20px;height:20px" checked> 댓글·답글 알림</label>
 <label style="display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14px"><input id="notifyReaction" type="checkbox" style="width:20px;height:20px" checked> 공감 알림</label>
 <label style="display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14px"><input id="notifyHidePreview" aria-describedby="previewNote" type="checkbox" style="width:20px;height:20px"> 이 기기의 웹 알림에서 내용 숨기기</label>
-<p class="upload-note" id="previewNote">켜면 이 기기의 새 알림에서 이름과 내용이 숨겨져. 알림을 누르면 해당 기록으로 이동해.</p>
+<p class=upload-note id="previewNote">켜면 이 기기의 새 알림에서 이름과 내용이 숨겨져. 알림을 누르면 해당 기록으로 이동해.</p>
 <label style="display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14px"><input id="notifyQuiet" type="checkbox" style="width:20px;height:20px"> 밤에는 조용히 (23시~7시)</label>
 <label style="display:flex;align-items:center;gap:9px;min-height:44px"><input id="showHandover" type="checkbox" style="width:20px;height:20px"> 홈에 미확인 인수인계 표시</label>
-<fieldset class="duo-change"><legend>받은 소식에서 상대의 변경 보기</legend>
-<p class="upload-note">웹앱 안에서만 보여. 잠금 화면으로 따로 알리지 않아.</p>
+<fieldset class=duo-change><legend>받은 소식에서 상대의 변경 보기</legend>
+<p class=upload-note>웹앱 안에서만 보여. 잠금 화면으로 따로 알리지 않아.</p>
 <label><input type="checkbox" data-changes="HEALTH_LOG"> 건강 기록</label>
 <label><input type="checkbox" data-changes="CHECKUP_NOTE"> 검진노트</label>
 <label><input type="checkbox" data-changes="BIRTH_PLAN"> 출산 계획서</label>
 </fieldset>
-<button id="retryNotify" class="secondary hidden" type="button">알림 설정 다시 저장</button>
-<p id="notifyStatus" role="status" class="upload-note" style="margin-top:6px"></p>
+<button id="retryNotify" class="secondary hidden" type=button>알림 설정 다시 저장</button>
+<p id="notifyStatus" role=status class=upload-note style="margin-top:6px"></p>
 </div>
-<div class="settings-box" data-page="backup" id="exportPanel" tabindex="-1"><h3>기록 데이터 내보내기 💾 (사진 원본 별도)</h3><p>기록·댓글·공감, 건강 기록, 검진노트, 우리의 한 달, 공동 지출과 사진 정보를 JSON 파일로 받을 수 있어. 사진 파일은 따로 저장되고 이 파일에는 들어 있지 않아. 앱 전체를 복구하는 완전 백업은 아니야.</p><button id="exportData" class="secondary" type="button" style="width:100%">데이터 내보내기</button><p id="exportStatus" class="upload-note" style="margin-top:8px"></p><p id="backupStatus" class="upload-note" style="margin-top:8px"></p></div>
-<div data-page="backup" class="settings-box"><h3>전체 백업과 복원 확인</h3>
+<div class=settings-box data-page=backup id="exportPanel" tabindex=-1><h3>기록 데이터 내보내기 💾 (사진 원본 별도)</h3><p>기록·댓글·공감, 건강 기록, 검진노트, 우리의 한 달, 공동 지출과 사진 정보를 JSON 파일로 받을 수 있어. 사진 파일은 따로 저장되고 이 파일에는 들어 있지 않아. 앱 전체를 복구하는 완전 백업은 아니야.</p><button id="exportData" class=secondary type=button style="width:100%">데이터 내보내기</button><p id="exportStatus" class=upload-note style="margin-top:8px"></p><p id="backupStatus" class=upload-note style="margin-top:8px"></p></div>
+<div data-page=backup class=settings-box><h3>전체 백업과 복원 확인</h3>
 <p>기록·사진 사본과 별도 환경에서 복원한 결과를 구분해 표시해. 이 기기에서 내보낸 JSON에는 사진이 들어 있지 않아.</p>
-<div id="restoreStatus" class="family-status" role="status">전체 백업 및 사진 복원 확인 전</div>
-<button id="verifyBackup" class="secondary family-option" type="button">백업 점검 결과 확인</button></div>
-<div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.19.0 · 2026.12.26 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
-<button data-page="account" id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
+<div id="restoreStatus" class=family-status role=status>전체 백업 및 사진 복원 확인 전</div>
+<button id="verifyBackup" class="secondary family-option" type=button>백업 점검 결과 확인</button></div>
+<div class=settings-box data-page=account id="accountPanel" tabindex=-1><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.22.0 · 2026.12.26 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class=upload-note style="margin-top:8px" role=status aria-live=polite></p><button id="retryFeed" class=secondary type=button>최신 기록 다시 불러오기</button></div>
+<button data-page=account id="logout" class=danger type=button>이 기기에서 로그아웃</button>
 </div>
 </div>
 </div>
-<dialog id="threadPhotos" aria-label="대화 사진"><div class="together-row"><strong id="photoPosition" aria-live="polite"></strong><button type="button" id="closeThreadPhotos" class="secondary">닫기</button></div><div id="threadImage" role="status" aria-live="polite"></div><div class="together-row"><button type="button" class="secondary" id="prevThreadPhoto">‹ 이전 사진</button><button type="button" class="secondary" id="nextThreadPhoto">다음 사진 ›</button></div></dialog>
-<dialog id="chooseMoment" aria-label="기록에서 사진 고르기"><div class="together-row"><strong>사진 한 장을 사본으로 첨부</strong><button type="button" id="closeMoment" class="secondary">닫기</button></div><div id="momentPhotos"></div></dialog>
-<div id="shiftSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shiftTitle">
-<div class="sheet"><div class="sheet-head"><button id="shiftClose" class="icon" type="button" aria-label="돌봄 교대 닫기">✕</button><h2 id="shiftTitle">돌봄 교대</h2><button type="button" class="home-text-button" id="shiftRefresh">새로고침</button></div>
+<dialog id="threadPhotos" aria-label="대화 사진"><div class=together-row><strong id="photoPosition" aria-live=polite></strong><button type=button id="closeThreadPhotos" class=secondary>닫기</button></div><div id="threadImage" role=status aria-live=polite></div><div class=together-row><button type=button class=secondary id="prevThreadPhoto">‹ 이전 사진</button><button type=button class=secondary id="nextThreadPhoto">다음 사진 ›</button></div></dialog>
+<dialog id="chooseMoment" aria-label="기록에서 사진 고르기"><div class=together-row><strong>사진 한 장을 사본으로 첨부</strong><button type=button id="closeMoment" class=secondary>닫기</button></div><div id="momentPhotos"></div></dialog>
+<div id="shiftSheet" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=shiftTitle>
+<div class=sheet><div class=sheet-head><button id="shiftClose" class=icon type=button aria-label="돌봄 교대 닫기">✕</button><h2 id="shiftTitle">돌봄 교대</h2><button type=button class=home-text-button id="shiftRefresh">새로고침</button></div>
 <div id="shiftBody" class="form duo-body"></div>
 </div>
 </div>
-<div id="yearSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="yearTitle">
-<div class="sheet"><div class="sheet-head"><button id="yearClose" class="icon" type="button" aria-label="우리의 한 해 닫기">✕</button><h2 id="yearTitle">우리의 한 해</h2><button type="button" class="home-text-button" id="yearRefresh">새로고침</button></div>
+<div id="yearSheet" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=yearTitle>
+<div class=sheet><div class=sheet-head><button id="yearClose" class=icon type=button aria-label="우리의 한 해 닫기">✕</button><h2 id="yearTitle">우리의 한 해</h2><button type=button class=home-text-button id="yearRefresh">새로고침</button></div>
 <div id="yearBody" class="form duo-body"></div>
 </div>
 </div>
-<div id="expenseSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="expenseTitle">
-<div class="sheet"><div class="sheet-head"><button id="expenseClose" class="icon" type="button" aria-label="공동 지출 닫기">✕</button><h2 id="expenseTitle">공동 지출</h2><button type="button" class="home-text-button" id="expenseRefresh">새로고침</button></div>
+<div id="expenseSheet" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=expenseTitle>
+<div class=sheet><div class=sheet-head><button id="expenseClose" class=icon type=button aria-label="공동 지출 닫기">✕</button><h2 id="expenseTitle">공동 지출</h2><button type=button class=home-text-button id="expenseRefresh">새로고침</button></div>
 <div id="expenseBody" class="form duo-body"></div>
 </div>
 </div>
-<div id="monthSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="monthTitle">
-<div class="sheet"><div class="sheet-head"><button id="monthClose" class="icon" type="button" aria-label="우리의 한 달 닫기">✕</button><h2 id="monthTitle">우리의 한 달</h2><button type="button" class="home-text-button" id="monthRefresh">새로고침</button></div>
+<div id="monthSheet" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=monthTitle>
+<div class=sheet><div class=sheet-head><button id="monthClose" class=icon type=button aria-label="우리의 한 달 닫기">✕</button><h2 id="monthTitle">우리의 한 달</h2><button type=button class=home-text-button id="monthRefresh">새로고침</button></div>
 <div id="monthBody" class="form duo-body"></div>
 </div>
 </div>
-<div id="pairSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pairTitle">
-<div class="sheet"><div class="sheet-head"><button id="closePair" class="icon" type="button" aria-label="둘의 답 닫기">✕</button><h2 id="pairTitle">둘의 답</h2><button type="button" class="home-text-button" id="refreshPair">새로고침</button></div>
-<div id="pairBody" class="form" aria-live="polite"></div>
+<div id="pairSheet" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=pairTitle>
+<div class=sheet><div class=sheet-head><button id="closePair" class=icon type=button aria-label="둘의 답 닫기">✕</button><h2 id="pairTitle">둘의 답</h2><button type=button class=home-text-button id="refreshPair">새로고침</button></div>
+<div id="pairBody" class=form aria-live=polite></div>
 </div>
 </div>
-<div id="newsSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="newsTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeNews" class="icon" type="button" aria-label="소식 닫기">✕</button><h2 id="newsTitle">받은 소식</h2><span></span></div>
-<div class="form">
-<div class="news-views" role="group" aria-label="소식 보기 방식">
-<button type="button" id="newsAll" aria-controls="newsList" aria-pressed="true">전체</button>
-<button type="button" id="newsComments" aria-controls="newsList" aria-pressed="false">댓글</button>
-<button type="button" id="newsMarked" aria-controls="newsList" aria-pressed="false">표시한 댓글</button>
+<div id="newsSheet" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=newsTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeNews" class=icon type=button aria-label="소식 닫기">✕</button><h2 id="newsTitle">받은 소식</h2><span></span></div>
+<div class=form>
+<div class=news-views role=group aria-label="소식 보기 방식">
+<button type=button id="newsAll" aria-controls=newsList aria-pressed=true>전체</button>
+<button type=button id="newsComments" aria-controls=newsList aria-pressed=false>댓글</button>
+<button type=button id="newsMarked" aria-controls=newsList aria-pressed=false>표시한 댓글</button>
 </div>
-<div class="news-controls">
-<select id="newsFilter" aria-label="소식 종류"><option value="all">전체 소식</option><option value="comment" hidden>댓글과 답글</option><option value="fresh">새 글</option><option value="later" hidden>나중에 답하기</option><option value="keep" hidden>내가 보관한 댓글</option><option value="post">상대가 쓴 글</option><option value="care">돌봄 기록</option><option value="reaction">받은 공감</option><option value="answer">질문 답변</option><option value="month">우리의 한 달</option><option value="handover">인수인계</option></select>
-<strong id="newsCommentTitle" class="hidden">댓글과 답글</strong>
-<div id="newsMarks" class="hidden" role="group" aria-label="나만 표시한 댓글">
-<button type="button" id="newsLater" aria-controls="newsList" aria-pressed="false">나중에 답하기</button>
-<button type="button" id="newsKeep" aria-controls="newsList" aria-pressed="false">보관</button>
+<div class=news-controls>
+<select id="newsFilter" aria-label="소식 종류"><option value=all>전체 소식</option><option value=comment hidden>댓글과 답글</option><option value=fresh>새 글</option><option value=later hidden>나중에 답하기</option><option value=keep hidden>내가 보관한 댓글</option><option value=post>상대가 쓴 글</option><option value=care>돌봄 기록</option><option value=reaction>받은 공감</option><option value=answer>질문 답변</option><option value=month>우리의 한 달</option><option value=handover>인수인계</option></select>
+<strong id="newsCommentTitle" class=hidden>댓글과 답글</strong>
+<div id="newsMarks" class=hidden role=group aria-label="나만 표시한 댓글">
+<button type=button id="newsLater" aria-controls=newsList aria-pressed=false>나중에 답하기</button>
+<button type=button id="newsKeep" aria-controls=newsList aria-pressed=false>보관</button>
 </div>
-<button class="home-text-button" id="refreshNews" type="button">새로고침</button>
+<button class=home-text-button id="refreshNews" type=button>새로고침</button>
 </div>
-<div id="newsState" class="upload-note" role="status"></div>
+<div id="newsState" class=upload-note role=status></div>
 <details class="duo-card hidden" id="sharedChanges"><summary>함께 편집한 내용</summary><div id="changeList"></div></details>
 <div id="newsList"></div>
 </div>
 </div>
 </div>
-<div id="discussion" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="discussionTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeDiscussion" class="icon" type="button" aria-label="대화 닫기">✕</button><h2 id="discussionTitle">우리 대화</h2><button type="button" class="home-text-button" id="refreshDiscussion">새로고침</button></div>
-<div id="discussionNotice" class="hidden" role="status"></div>
-<div id="discussionBody" class="form"></div>
+<div id="discussion" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=discussionTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeDiscussion" class=icon type=button aria-label="대화 닫기">✕</button><h2 id="discussionTitle">우리 대화</h2><button type=button class=home-text-button id="refreshDiscussion">새로고침</button></div>
+<div id="discussionNotice" class=hidden role=status></div>
+<div id="discussionBody" class=form></div>
 </div>
 </div>
-<div id="tripSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tripTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeTrip" class="icon" type="button" aria-label="여행 모드 닫기">✕</button><h2 id="tripTitle">여행 모드 ✈️</h2><button id="saveTrip" class="save" type="button">저장</button></div>
-<div class="form">
-<p class="upload-note" style="margin:0 0 12px">여행 기간을 정해두면 그 기간의 기록에 ✈️ 표시가 붙고, 기록 탭에서 "여행"만 모아볼 수 있어. 홈에는 출발 D-day가 떠.</p>
-<div class="field"><label for="tripName">여행 이름</label><input id="tripName" maxlength="40" placeholder="예) 비엔나 여행"></div>
-<div class="row">
-<div class="field"><label for="tripFrom">출발일</label><input id="tripFrom" type="date"></div>
-<div class="field"><label for="tripTo">도착일(귀국일)</label><input id="tripTo" type="date"></div>
+<div id="tripSheet" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=tripTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeTrip" class=icon type=button aria-label="여행 모드 닫기">✕</button><h2 id="tripTitle">여행 모드 ✈️</h2><button id="saveTrip" class=save type=button>저장</button></div>
+<div class=form>
+<p class=upload-note style="margin:0 0 12px">여행 기간을 정해두면 그 기간의 기록에 ✈️ 표시가 붙고, 기록 탭에서 "여행"만 모아볼 수 있어. 홈에는 출발 D-day가 떠.</p>
+<div class=field><label for=tripName>여행 이름</label><input id="tripName" maxlength="40" placeholder="예) 비엔나 여행"></div>
+<div class=row>
+<div class=field><label for=tripFrom>출발일</label><input id="tripFrom" type="date"></div>
+<div class=field><label for=tripTo>도착일(귀국일)</label><input id="tripTo" type="date"></div>
 </div>
-<div id="tripStatus" class="upload-note"></div>
-<button id="clearTrip" class="secondary" type="button" style="width:100%;margin-top:10px">여행 설정 지우기</button>
+<div id="tripStatus" class=upload-note></div>
+<button id="clearTrip" class=secondary type=button style="width:100%;margin-top:10px">여행 설정 지우기</button>
 </div>
 </div>
 </div>
-<div id="moreSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeMore" class="icon" type="button" aria-label="더보기 닫기">✕</button><h2 id="moreTitle">더보기</h2><span></span></div>
-<div class="form">
-<section class="more-section" aria-labelledby="shortcutSectionTitle"><h3 id="shortcutSectionTitle">내 바로가기</h3><div id="favoriteShortcuts" class="more-grid"></div>
-<details class="shortcut-settings"><summary>바로가기 편집</summary><label>홈 바로가기<select id="homeShortcutSelect" aria-label="홈 바로가기"></select></label><fieldset><legend>더보기 상단 메뉴 · 최대 3개</legend><div id="shortcutChoices" class="shortcut-choices"></div></fieldset><p class="shortcut-save-note">이 기기의 내 계정에 자동으로 저장돼.</p></details>
+<div id="moreSheet" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=moreTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeMore" class=icon type=button aria-label="더보기 닫기">✕</button><h2 id="moreTitle">더보기</h2><span></span></div>
+<div class=form>
+<section class=more-section aria-labelledby=shortcutSectionTitle><h3 id="shortcutSectionTitle">내 바로가기</h3><div id="favoriteShortcuts" class=more-grid></div>
+<details class="shortcut-settings"><summary>바로가기 편집</summary><label>홈 바로가기<select id="homeShortcutSelect" aria-label="홈 바로가기"></select></label><fieldset><legend>더보기 상단 메뉴 · 최대 3개</legend><div id="shortcutChoices" class=shortcut-choices></div></fieldset><p class=shortcut-save-note>이 기기의 내 계정에 자동으로 저장돼.</p></details>
 </section>
-<section class="more-section" aria-labelledby="moreGroup0"><h3 id="moreGroup0">검진 · 출산 준비</h3><div id="moreCareGrid" class="more-grid">
-<button id="openCheckupNotes" class="more-item" type="button"><span>🏥</span>검진노트</button>
-<button id="openChecklist" class="more-item" type="button"><span>🍼</span>출산 준비</button>
-<button id="openKickMore" class="more-item" type="button"><span>👣</span>태동 세기</button>
-<button id="openLaborMore" class="more-item" type="button"><span>⏱️</span>진통 간격</button>
-<button id="openBirthPlanMore" class="more-item" type="button"><span>📝</span>출산 계획서</button>
+<section class=more-section aria-labelledby=moreGroup0><h3 id="moreGroup0">검진 · 출산 준비</h3><div id="moreCareGrid" class=more-grid>
+<button id="openCheckupNotes" class=more-item type=button><span>🏥</span>검진노트</button>
+<button id="openChecklist" class=more-item type=button><span>🍼</span>출산 준비</button>
+<button id="openKickMore" class=more-item type=button><span>👣</span>태동 세기</button>
+<button id="openLaborMore" class=more-item type=button><span>⏱️</span>진통 간격</button>
+<button id="openBirthPlanMore" class=more-item type=button><span>📝</span>출산 계획서</button>
 </div></section>
-<section class="more-section" aria-labelledby="moreGroup1"><h3 id="moreGroup1">기록 모아보기</h3><div id="moreMemoryGrid" class="more-grid">
-<button id="openMemories" class="more-item" type="button"><span>🖼️</span>사진 추억함</button>
-<button id="monthMore" class="more-item" type="button"><span>🗓️</span>우리의 한 달</button>
-<button id="openCapsule" class="more-item" type="button"><span>💌</span>타임캡슐 편지</button>
-<button id="openTimelapse" class="more-item" type="button"><span>🤰</span>배 타임랩스</button>
-<button id="openBook" class="more-item" type="button"><span>📖</span>기록을 책으로</button>
+<section class=more-section aria-labelledby=moreGroup1><h3 id="moreGroup1">기록 모아보기</h3><div id="moreMemoryGrid" class=more-grid>
+<button id="openMemories" class=more-item type=button><span>🖼️</span>사진 추억함</button>
+<button id="monthMore" class=more-item type=button><span>🗓️</span>우리의 한 달</button>
+<button id="openCapsule" class=more-item type=button><span>💌</span>타임캡슐 편지</button>
+<button id="openTimelapse" class=more-item type=button><span>🤰</span>배 타임랩스</button>
+<button id="openBook" class=more-item type=button><span>📖</span>기록을 책으로</button>
 </div></section>
-<section class="more-section" aria-labelledby="moreReview"><h3 id="moreReview">함께 돌아보기</h3><div class="more-grid">
-<button id="yearMoreMenu" class="more-item" type="button"><span aria-hidden="true">📔</span>우리의 한 해</button>
-<button id="expenseMore" class="more-item" type="button"><span aria-hidden="true">🧾</span>공동 지출</button>
+<section class=more-section aria-labelledby=moreReview><h3 id="moreReview">함께 돌아보기</h3><div class=more-grid>
+<button id="yearMoreMenu" class=more-item type=button><span aria-hidden=true>📔</span>우리의 한 해</button>
+<button id="expenseMore" class=more-item type=button><span aria-hidden=true>🧾</span>공동 지출</button>
 </div></section>
-<section id="rareSection" class="more-section"><details class="shortcut-settings"><summary>건강·돌봄 도구</summary><div id="rareGrid" class="more-grid">
-<button id="openHealthMore" class="more-item" type="button"><span>🩺</span>엄마 건강 기록</button>
-<button id="nurseryMore" class="more-item" type="button"><span>🌱</span>육아 기록</button>
-<button id="shiftMore" class="more-item" type="button"><span>🌙</span>돌봄 교대</button>
+<section id="rareSection" class=more-section><details class="shortcut-settings"><summary>건강·돌봄 도구</summary><div id="rareGrid" class=more-grid>
+<button id="openHealthMore" class=more-item type=button><span>🩺</span>엄마 건강 기록</button>
+<button id="nurseryMore" class=more-item type=button><span>🌱</span>육아 기록</button>
+<button id="shiftMore" class=more-item type=button><span>🌙</span>돌봄 교대</button>
 </div></details></section>
-<section id="pregArchive" class="more-section hidden"><details class="shortcut-settings"><summary>임신 때 기록</summary><div id="pregArchiveGrid" class="more-grid"></div></details></section>
-<section class="more-section" aria-labelledby="moreGroup2"><h3 id="moreGroup2">설정 · 기타</h3><div class="more-grid">
-<button id="openTrip" class="more-item" type="button"><span>✈️</span>여행 모드</button>
-<button id="openSettingsMore" class="more-item" type="button"><span>⚙️</span>설정</button>
+<section id="pregArchive" class="more-section hidden"><details class="shortcut-settings"><summary>임신 때 기록</summary><div id="pregArchiveGrid" class=more-grid></div></details></section>
+<section class=more-section aria-labelledby=moreGroup2><h3 id="moreGroup2">설정 · 기타</h3><div class=more-grid>
+<button id="openTrip" class=more-item type=button><span>✈️</span>여행 모드</button>
+<button id="openSettingsMore" class=more-item type=button><span>⚙️</span>설정</button>
 </div></section>
 </div>
 </div>
 </div>
-<div id="guidebook" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guidebookTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeGuidebook" class="icon" type="button" aria-label="가이드 닫기">✕</button><h2 id="guidebookTitle">임신 가이드 📚</h2><span></span></div>
-<div class="form">
-<button type="button" id="guideResume" class="hidden home-text-button">마지막으로 읽던 항목으로 이동 ›</button>
-<div id="guideWeekCard" class="edit-note" style="margin-bottom:12px"></div>
-<details id="guidePast" class="guide-past" open><summary id="guidePastTitle" class="hidden">임신 때 가이드</summary>
+<div id="guidebook" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=guidebookTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeGuidebook" class=icon type=button aria-label="가이드 닫기">✕</button><h2 id="guidebookTitle">임신 가이드 📚</h2><span></span></div>
+<div class=form>
+<button type=button id="guideResume" class="hidden home-text-button">마지막으로 읽던 항목으로 이동 ›</button>
+<div id="guideWeekCard" class=edit-note style="margin-bottom:12px"></div>
+<details id="guidePast" class="guide-past" open><summary id="guidePastTitle" class=hidden>임신 때 가이드</summary>
 <details class="advanced" open><summary>🧪 검사 로드맵</summary><div class="advanced-inner guide-inner" id="guideTests"></div></details>
 <details class="advanced"><summary>🥗 시기별 영양 · 영양제</summary><div class="advanced-inner guide-inner" id="guideNutrition"></div></details>
 <details class="advanced"><summary>🍣 음식 · 생활 안전</summary><div class="advanced-inner guide-inner" id="guideFood"></div></details>
 <details class="advanced"><summary>🚨 바로 병원 가야 하는 신호</summary><div class="advanced-inner guide-inner" id="guideDanger"></div></details>
 <details class="advanced"><summary>🌿 지수(아빠) 미션</summary><div class="advanced-inner guide-inner" id="guidePartner"></div></details>
-<p class="upload-note" style="margin-top:10px">ACOG·NHS·Mayo Clinic·표준 산전관리 지침을 정리한 일반 교육 정보야. 진단·처방이 아니니까 몸 상태 판단은 꼭 검진에서 의료진과 상의해 줘.</p>
+<p class=upload-note style="margin-top:10px">ACOG·NHS·Mayo Clinic·표준 산전관리 지침을 정리한 일반 교육 정보야. 진단·처방이 아니니까 몸 상태 판단은 꼭 검진에서 의료진과 상의해 줘.</p>
 </details>
 </div>
 </div>
 </div>
-<div id="checklist" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="checklistTitle">
+<div id="checklist" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=checklistTitle>
 <div class="sheet prep-sheet">
-<div class="sheet-head"><button id="closeChecklist" class="icon" type="button" aria-label="출산 준비 닫기">✕</button><h2 id="checklistTitle">일콩이 출산 준비 🌱</h2><span></span></div>
+<div class=sheet-head><button id="closeChecklist" class=icon type=button aria-label="출산 준비 닫기">✕</button><h2 id="checklistTitle">일콩이 출산 준비 🌱</h2><span></span></div>
 <div class="form prep-content">
-<div class="prep-tabs" role="group" aria-label="출산 준비 메뉴">
-<button type="button" data-prep-tab="items" aria-controls="prepPanel_items" aria-current="page" class="on">준비물</button>
-<button type="button" data-prep-tab="tasks" aria-controls="prepPanel_tasks" >일정·할 일</button>
-<button type="button" data-prep-tab="care" aria-controls="prepPanel_care" >산후도우미</button>
+<div class=prep-tabs role=group aria-label="출산 준비 메뉴">
+<button type=button data-prep-tab=items aria-controls=prepPanel_items aria-current=page class=on>준비물</button>
+<button type=button data-prep-tab=tasks aria-controls=prepPanel_tasks >일정·할 일</button>
+<button type=button data-prep-tab=care aria-controls=prepPanel_care >산후도우미</button>
 </div>
-<button id="prepRetry" class="secondary hidden" type="button">다시 불러오기</button>
-<section id="prepPanel_items" role="region" aria-label="준비물">
-<div id="prepSummary" class="prep-summary"></div>
-<div class="prep-add-row"><input id="checkItemInput" maxlength="200" aria-label="새 준비물 이름" placeholder="필요한 물품 이름"><button id="addCheckItem" class="save" type="button">추가</button></div>
-<div id="prepItemEditor" class="prep-editor"></div>
-<div id="checklistStatus" class="upload-note" role="status" aria-live="polite"></div>
+<button id="prepRetry" class="secondary hidden" type=button>다시 불러오기</button>
+<section id="prepPanel_items" role=region aria-label="준비물">
+<div id="prepSummary" class=prep-summary></div>
+<div class=prep-add-row><input id="checkItemInput" maxlength="200" aria-label="새 준비물 이름" placeholder="필요한 물품 이름"><button id="addCheckItem" class=save type=button>추가</button></div>
+<div id="prepItemEditor" class=prep-editor></div>
+<div id="checklistStatus" class=upload-note role=status aria-live=polite></div>
 <div id="checklistFilters" class="chk-filters prep-filters"></div>
-<div class="prep-find"><input id="prepSearch" type="search" placeholder="준비물 이름 검색" aria-label="준비물 이름 검색"><select id="prepWho" aria-label="준비물 담당자"><option value="">담당 전체</option></select><button type="button" class="secondary" id="prepNext">다음 미완료 ↓</button></div>
-<div id="checklistList" class="note-list"></div>
+<div class=prep-find><input id="prepSearch" type="search" placeholder="준비물 이름 검색" aria-label="준비물 이름 검색"><select id="prepWho" aria-label="준비물 담당자"><option value="">담당 전체</option></select><button type=button class=secondary id="prepNext">다음 미완료 ↓</button></div>
+<div id="checklistList" class=note-list></div>
 </section>
-<section id="prepPanel_tasks" class="hidden" role="region" aria-label="일정과 할 일">
-<p id="prepTaskSummary" class="upload-note"></p>
-<button id="prepAddTask" type="button" class="secondary">할 일 추가</button>
-<div class="duo-tools"><select id="taskScope" aria-label="할 일 보기"><option value="all">전체</option><option value="mine">내 담당</option><option value="shared">함께</option><option value="undated">날짜 미정</option></select><label><input type="checkbox" id="hideDone"> 완료 숨기기</label></div>
-<div id="prepTaskEditor" class="prep-editor"></div><div id="prepTasks"></div>
+<section id="prepPanel_tasks" class=hidden role=region aria-label="일정과 할 일">
+<p id="prepTaskSummary" class=upload-note></p>
+<button id="prepAddTask" type=button class=secondary>할 일 추가</button>
+<div class=duo-tools><select id="taskScope" aria-label="할 일 보기"><option value=all>전체</option><option value=mine>내 담당</option><option value=shared>함께</option><option value=undated>날짜 미정</option></select><label><input type="checkbox" id="hideDone"> 완료 숨기기</label></div>
+<div id="prepTaskEditor" class=prep-editor></div><div id="prepTasks"></div>
 </section>
-<section id="prepPanel_care" class="hidden" role="region" aria-label="산후도우미 계획">
-<p id="prepPlanStatus" class="upload-note" role="status" aria-live="polite"></p>
-<div id="prepCareForm"></div><div id="prepServiceCalendar" class="prep-summary"></div><div id="prepEvidence"></div>
+<section id="prepPanel_care" class=hidden role=region aria-label="산후도우미 계획">
+<p id="prepPlanStatus" class=upload-note role=status aria-live=polite></p>
+<div id="prepCareForm"></div><div id="prepServiceCalendar" class=prep-summary></div><div id="prepEvidence"></div>
 </section>
 </div>
 </div>
 </div>
-<div id="capsule" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="capsuleTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeCapsule" class="icon" type="button" aria-label="타임캡슐 닫기">✕</button><h2 id="capsuleTitle">타임캡슐 💌</h2><span></span></div>
-<div class="form">
-<div id="capsuleOpenNote" class="capsule-open-note">일콩이에게 쓴 편지야. 실제 출생일을 입력하면 두 사람이 함께 읽을 수 있어.</div>
-<div class="field"><label for="capsuleBody">일콩이에게</label><textarea id="capsuleBody" maxlength="2000" placeholder="태어날 아기에게 지금의 마음을 남겨봐."></textarea></div>
-<p id="letterDraftHint" class="upload-note" role="status"></p>
-<button type="button" id="letterRetry" class="secondary hidden">개봉일 다시 확인</button>
-<button id="sealCapsule" class="save" type="button" style="width:100%">편지 확인하기 💌</button>
-<div id="capsuleStatus" class="upload-note" style="margin-top:8px"></div>
-<div id="capsuleList" class="capsule-list"></div>
+<div id="capsule" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=capsuleTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeCapsule" class=icon type=button aria-label="타임캡슐 닫기">✕</button><h2 id="capsuleTitle">타임캡슐 💌</h2><span></span></div>
+<div class=form>
+<div id="capsuleOpenNote" class=capsule-open-note>일콩이에게 쓴 편지야. 실제 출생일을 입력하면 두 사람이 함께 읽을 수 있어.</div>
+<div class=field><label for=capsuleBody>일콩이에게</label><textarea id="capsuleBody" maxlength="2000" placeholder="태어날 아기에게 지금의 마음을 남겨봐."></textarea></div>
+<p id="letterDraftHint" class=upload-note role=status></p>
+<button type=button id="letterRetry" class="secondary hidden">개봉일 다시 확인</button>
+<button id="sealCapsule" class=save type=button style="width:100%">편지 확인하기 💌</button>
+<div id="capsuleStatus" class=upload-note style="margin-top:8px"></div>
+<div id="capsuleList" class=capsule-list></div>
 </div>
 </div>
 </div>
-<div id="checkupNotes" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="checkupNotesTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeCheckupNotes" class="icon" type="button" aria-label="검진 준비 닫기">✕</button><h2 id="checkupNotesTitle">검진 준비 🏥</h2><button id="saveCheckupNote" class="save" type="button">노트 저장</button></div>
+<div id="checkupNotes" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=checkupNotesTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeCheckupNotes" class=icon type=button aria-label="검진 준비 닫기">✕</button><h2 id="checkupNotesTitle">검진 준비 🏥</h2><button id="saveCheckupNote" class=save type=button>노트 저장</button></div>
 <div class="form checkup-form">
-<div class="photo-actions checkup-jumps"><button type="button" class="secondary" id="jumpSchedule">일정</button><button type="button" class="secondary" id="jumpNote">노트</button></div>
-<section class="note-schedule" aria-labelledby="noteScheduleTitle">
+<div class="photo-actions checkup-jumps"><button type=button class=secondary id="jumpSchedule">일정</button><button type=button class=secondary id="jumpNote">노트</button></div>
+<section id="fetalReport" aria-label="일콩이 검진 변화" hidden></section>
+<button type=button id="goFetalInputs" class=home-text-button>일콩이 검진 수치 적기 ›</button>
+<section class=note-schedule aria-labelledby=noteScheduleTitle>
 <h3 id="noteScheduleTitle">다음 검진 일정</h3>
-<p id="noteScheduleStatus" class="upload-note" role="status" aria-live="polite"></p>
-<div class="note-schedule-controls"><div class="field"><label for="noteScheduleDate">다음 검진 날짜</label><input id="noteScheduleDate" type="date"></div><button id="noteScheduleSave" class="secondary" type="button">일정 저장</button></div>
-<p class="upload-note">일정과 노트는 따로 저장해. 노트 날짜를 바꿔도 검진 일정은 그대로야.</p>
+<p id="noteScheduleStatus" class=upload-note role=status aria-live=polite></p>
+<div class=note-schedule-controls><div class=field><label for=noteScheduleDate>다음 검진 날짜</label><input id="noteScheduleDate" type="date"></div><button id="noteScheduleSave" class=secondary type=button>일정 저장</button></div>
+<p class=upload-note>일정과 노트는 따로 저장해. 노트 날짜를 바꿔도 검진 일정은 그대로야.</p>
 </section>
-<div class="note-section-heading"><h3>질문과 검진노트</h3><button id="newCheckupNote" class="secondary" type="button">새 날짜 기록</button></div>
-<div class="field"><label for="noteDate">이 노트의 검진 날짜</label><input id="noteDate" type="date"></div>
-<div class="field"><label for="noteQuestions">의사선생님께 물어볼 것 · 한 줄에 하나씩</label><textarea id="noteQuestions" maxlength="3000" placeholder="검진 때 잊지 않고 물어볼 질문을 적어둬."></textarea></div><div id="noteActions"></div>
-<details id="noteResultDetails" class="note-details"><summary>검진 후 · 결과와 측정값 적기</summary><div class="note-details-body">
-<div class="field"><label for="noteResult">검진 결과 메모</label><textarea id="noteResult" maxlength="3000" placeholder="질문에 들은 답과 다음에 확인할 내용을 남겨봐."></textarea></div>
-<div class="row"><div class="field"><label for="noteWeight">몸무게</label><input id="noteWeight" maxlength="20" placeholder="예) 52.3kg"></div><div class="field"><label for="noteBp">혈압</label><input id="noteBp" maxlength="20" placeholder="예) 110/70"></div></div>
-<div class="field"><label for="noteBabySize">아기 크기·심장소리 등</label><input id="noteBabySize" maxlength="80" placeholder="예) 1.2cm · 심박 156회"></div>
+<div class=note-section-heading><h3>질문과 검진노트</h3><button id="newCheckupNote" class=secondary type=button>새 날짜 기록</button></div>
+<div class=field><label for=noteDate>이 노트의 검진 날짜</label><input id="noteDate" type="date"></div>
+<div class=field><label for=noteQuestions>의사선생님께 물어볼 것 · 한 줄에 하나씩</label><textarea id="noteQuestions" maxlength="3000" placeholder="검진 때 잊지 않고 물어볼 질문을 적어둬."></textarea></div><div id="noteActions"></div>
+<details id="noteResultDetails" class="note-details"><summary>검진 후 · 일콩이 수치와 결과 적기</summary><div class=note-details-body>
+<div id="fetalForm">
+<fieldset id="fetalFields"><legend>일콩이 검진 수치</legend>
+<p>검진표에 있는 항목만 적어 줘. 주수는 검사 당시 병원에서 알려 준 주수야. 모르면 두 칸 모두 비워 둬.</p>
+<div class=ff-row><div class=field><label for=fetalWeek>임신 주수 (주)</label><input id="fetalWeek" inputmode="numeric" autocomplete="off" placeholder="주"></div><div class=field><label for=fetalDay>추가 일수 (일)</label><input id="fetalDay" inputmode="numeric" autocomplete="off" placeholder="0~6"></div></div>
+<div class=ff-row><div class=field><label for=fetalEfw>추정 체중 EFW (g)</label><input id="fetalEfw" inputmode="numeric" autocomplete="off" placeholder="g"></div><div class=field><label for=fetalEfwP><span class=ff-sr>추정 체중 </span>백분위</label><input id="fetalEfwP" inputmode="text" autocomplete="off" placeholder="선택"></div></div>
+<details id="fetalMore"><summary>길이 · 둘레 · 심박수 입력</summary>
+<p>길이는 mm로 적어 줘. 1 cm는 10 mm야.</p>
+<div class=ff-row><div class=field><label for=fetalCrl>머리엉덩길이 CRL (mm)</label><input id="fetalCrl" inputmode="decimal" autocomplete="off" placeholder="mm"></div><div class=field><label for=fetalCrlP><span class=ff-sr>머리엉덩길이 </span>백분위</label><input id="fetalCrlP" inputmode="text" autocomplete="off" placeholder="선택"></div></div>
+<div class=ff-row><div class=field><label for=fetalBpd>머리 가로폭 BPD (mm)</label><input id="fetalBpd" inputmode="decimal" autocomplete="off" placeholder="mm"></div><div class=field><label for=fetalBpdP><span class=ff-sr>머리 가로폭 </span>백분위</label><input id="fetalBpdP" inputmode="text" autocomplete="off" placeholder="선택"></div></div>
+<div class=ff-row><div class=field><label for=fetalHc>머리둘레 HC (mm)</label><input id="fetalHc" inputmode="decimal" autocomplete="off" placeholder="mm"></div><div class=field><label for=fetalHcP><span class=ff-sr>머리둘레 </span>백분위</label><input id="fetalHcP" inputmode="text" autocomplete="off" placeholder="선택"></div></div>
+<div class=ff-row><div class=field><label for=fetalAc>배둘레 AC (mm)</label><input id="fetalAc" inputmode="decimal" autocomplete="off" placeholder="mm"></div><div class=field><label for=fetalAcP><span class=ff-sr>배둘레 </span>백분위</label><input id="fetalAcP" inputmode="text" autocomplete="off" placeholder="선택"></div></div>
+<div class=ff-row><div class=field><label for=fetalFl>허벅지뼈 길이 FL (mm)</label><input id="fetalFl" inputmode="decimal" autocomplete="off" placeholder="mm"></div><div class=field><label for=fetalFlP><span class=ff-sr>허벅지뼈 길이 </span>백분위</label><input id="fetalFlP" inputmode="text" autocomplete="off" placeholder="선택"></div></div>
+<div class=ff-row><div class=field><label for=fetalFhr>심박수 FHR (회/분)</label><input id="fetalFhr" inputmode="numeric" autocomplete="off" placeholder="회/분"></div></div></details>
+<div class=field><label for=fetalRef>검진표의 백분위 기준 (선택)</label><select id="fetalRef"><option value="">모름 · 표기 없음</option><option>Hadlock</option><option>INTERGROWTH</option><option>WHO</option></select></div>
+<p>백분위는 병원에서 받은 값만 적어 줘. 예를 들어 10 미만은 &lt;10으로 입력해.</p>
+<label class=ff-confirm><input id="fetalConfirmed" type="checkbox"><span id="fetalDateLabel"></span></label>
+<p id="fetalFormMessage" role=alert></p>
+</fieldset></div>
+<div class=field><label for=noteResult>검진 결과 메모</label><textarea id="noteResult" maxlength="3000" placeholder="질문에 들은 답과 다음에 확인할 내용을 남겨봐."></textarea></div>
+<div class=row><div class=field><label for=noteWeight>산모 몸무게</label><input id="noteWeight" maxlength="20" placeholder="예) 52.3kg"></div><div class=field><label for=noteBp>혈압</label><input id="noteBp" maxlength="20" placeholder="예) 110/70"></div></div>
+<div class=field><label for=noteBabySize>아기 메모 · 기존 기록</label><input id="noteBabySize" maxlength="80" placeholder="예) 1.2cm · 심박 156회"></div>
 </div></details>
-<p id="noteStatus" class="upload-note note-status" role="status" aria-live="polite"></p>
-<button id="retryCheckupNotes" class="secondary hidden" type="button">노트 다시 불러오기</button>
-<div id="noteMerge" class="hidden" role="group" aria-label="겹친 내용 고르기"></div>
-<button id="compareCheckupNote" class="secondary hidden" type="button">최신 노트와 비교</button>
-<button id="mergeDuplicateNote" class="secondary hidden" type="button">같은 날짜 노트가 하나 더 있어 · 합치기</button>
-<div id="noteRescue" class="hidden"><button type="button" class="secondary" id="rescueNote">새 노트로 복사</button> <button type="button" class="secondary" id="copyNoteText">내용 복사</button></div>
-<button type="button" class="secondary hidden" id="discardNoteDraft">이 기기 초안 버리기</button>
-<button id="saveCheckupNoteBottom" class="save note-save-bottom" type="button">노트 저장</button>
+<p id="noteStatus" class="upload-note note-status" role=status aria-live=polite></p>
+<button id="retryCheckupNotes" class="secondary hidden" type=button>노트 다시 불러오기</button>
+<div id="noteMerge" class=hidden role=group aria-label="겹친 내용 고르기"></div>
+<button id="compareCheckupNote" class="secondary hidden" type=button>최신 노트와 비교</button>
+<button id="mergeDuplicateNote" class="secondary hidden" type=button>같은 날짜 노트가 하나 더 있어 · 합치기</button>
+<div id="noteRescue" class=hidden><button type=button class=secondary id="rescueNote">새 노트로 복사</button> <button type=button class=secondary id="copyNoteText">내용 복사</button></div>
+<button type=button class="secondary hidden" id="discardNoteDraft">이 기기 초안 버리기</button>
+<button id="saveCheckupNoteBottom" class="save note-save-bottom" type=button>노트 저장</button>
 <p class="upload-note note-draft-note">앱을 닫기 전에는 노트를 저장해 줘. 저장한 질문과 결과는 두 사람이 함께 볼 수 있어.</p>
-<details id="noteHistory" class="note-details"><summary id="noteHistoryCount">지난 노트</summary><div class="note-details-body">
-<div id="weightChartBox" class="hidden"><span class="upload-note">몸무게 변화 ⚖️</span><canvas id="weightChart" style="width:100%;height:150px;border:1px solid var(--line);border-radius:13px;background:var(--card);margin-top:6px"></canvas></div>
-<div id="noteList" class="note-list"></div>
+<details id="noteHistory" class="note-details"><summary id="noteHistoryCount">지난 노트</summary><div class=note-details-body>
+<div id="weightChartBox" class=hidden><span class=upload-note>산모 몸무게 변화 ⚖️</span><canvas id="weightChart" style="width:100%;height:150px;border:1px solid var(--line);border-radius:13px;background:var(--card);margin-top:6px"></canvas></div>
+<div id="noteList" class=note-list></div>
 </div></details>
 </div>
 </div>
 </div>
-<div id="bookMaker" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
-<div class="sheet">
-<div class="sheet-head"><button id="closeBook" class="icon" type="button" aria-label="책 만들기 닫기">✕</button><h2 id="bookTitle">기록을 책으로 📖</h2><span></span></div>
-<div class="form">
-<p class="upload-note" style="margin-bottom:12px">기록을 날짜순으로 엮어 인쇄하거나 PDF로 저장할 수 있어. 한 권에 기록 120개, 사진은 글마다 4장씩 최대 110장까지 담아.</p>
-<div class="row">
-<div class="field"><label for="bookFrom">시작일</label><input id="bookFrom" type="date"></div>
-<div class="field"><label for="bookTo">끝일</label><input id="bookTo" type="date"></div>
+<div id="bookMaker" class="overlay hidden" role=dialog aria-modal=true aria-labelledby=bookTitle>
+<div class=sheet>
+<div class=sheet-head><button id="closeBook" class=icon type=button aria-label="책 만들기 닫기">✕</button><h2 id="bookTitle">기록을 책으로 📖</h2><span></span></div>
+<div class=form>
+<p class=upload-note style="margin-bottom:12px">기록을 날짜순으로 엮어 인쇄하거나 PDF로 저장할 수 있어. 한 권에 기록 120개, 사진은 글마다 4장씩 최대 110장까지 담아.</p>
+<div class=row>
+<div class=field><label for=bookFrom>시작일</label><input id="bookFrom" type="date"></div>
+<div class=field><label for=bookTo>끝일</label><input id="bookTo" type="date"></div>
 </div>
-<p id="bookEstimate" class="family-status" role="status"></p>
-<button id="makeBook" class="save" type="button" style="width:100%">PDF 책 만들기 📖</button>
-<div id="bookStatus" class="upload-note" style="margin-top:10px"></div>
+<p id="bookEstimate" class=family-status role=status></p>
+<button id="makeBook" class=save type=button style="width:100%">PDF 책 만들기 📖</button>
+<div id="bookStatus" class=upload-note style="margin-top:10px"></div>
 <div id="bookResult"></div>
 </div>
 </div>
 </div>
-<div id="lapseViewer" class="viewer hidden" role="dialog" aria-modal="true" aria-label="배 타임랩스"><div class="viewer-head"><button id="closeLapse" type="button" aria-label="타임랩스 닫기">✕</button><strong>배 타임랩스 🤰</strong><button id="lapsePlay" type="button" aria-label="자동 재생">▶</button></div><div id="lapseStage" class="viewer-stage"><span class="viewer-loading">사진 불러오는 중…</span></div><div class="viewer-nav"><button id="lapsePrev" type="button" aria-label="이전">‹</button><div id="lapseCount" class="viewer-count">1 / 1</div><button id="lapseNext" type="button" aria-label="다음">›</button><button id="lapseShoot" type="button" aria-label="이번 주 배 사진 찍기">📷</button><button id="lapseExport" type="button" aria-label="영상으로 저장">🎬</button></div></div>
-<dialog id="pastDialog" aria-labelledby="pastTitle">
-<div class="past-head"><h2 id="pastTitle">지난 사진 채우기</h2><button type="button" class="icon" aria-label="지난 사진 채우기 닫기" id="pastClose">✕</button></div>
-<div class="past-scroll">
+<div id="lapseViewer" class="viewer hidden" role=dialog aria-modal=true aria-label="배 타임랩스"><div class=viewer-head><button id="closeLapse" type=button aria-label="타임랩스 닫기">✕</button><strong>배 타임랩스 🤰</strong><button id="lapsePlay" type=button aria-label="자동 재생">▶</button></div><div id="lapseStage" class=viewer-stage><span class=viewer-loading>사진 불러오는 중…</span></div><div class=viewer-nav><button id="lapsePrev" type=button aria-label="이전">‹</button><div id="lapseCount" class=viewer-count>1 / 1</div><button id="lapseNext" type=button aria-label="다음">›</button><button id="lapseShoot" type=button aria-label="이번 주 배 사진 찍기">📷</button><button id="lapseExport" type=button aria-label="영상으로 저장">🎬</button></div></div>
+<dialog id="pastDialog" aria-labelledby=pastTitle>
+<div class=past-head><h2 id="pastTitle">지난 사진 채우기</h2><button type=button class=icon aria-label="지난 사진 채우기 닫기" id="pastClose">✕</button></div>
+<div class=past-scroll>
 <p>같은 날의 사진을 한 기록으로 묶어. 날짜를 확인하고 바꿀 수 있어.</p>
-<button class="secondary" id="pastChoose" type="button">사진 고르기</button>
+<button class=secondary id="pastChoose" type=button>사진 고르기</button>
 <input type="file" id="pastPick" multiple accept="image/*,.heic,.heif,image/heic,image/heif" class="hidden">
-<p class="upload-note">촬영일은 이 기기에서 확인해. 사진은 위치 정보 없이 긴 변 1,600px 이하로 줄여 보관해. 인화용 원본은 사진 앱에도 보관해 줘.</p>
-<fieldset id="pastDates" class="hidden">
+<p class=upload-note>촬영일은 이 기기에서 확인해. 사진은 위치 정보 없이 긴 변 1,600px 이하로 줄여 보관해. 인화용 원본은 사진 앱에도 보관해 줘.</p>
+<fieldset id="pastDates" class=hidden>
 <legend>날짜가 없는 사진</legend>
 <input type="date" min="1900-01-01" id="pastCommonDay" aria-label="빈 날짜에 적용할 날짜">
-<button type="button" class="secondary" id="pastApply">빈 날짜 채우기</button>
+<button type=button class=secondary id="pastApply">빈 날짜 채우기</button>
 </fieldset>
 <div id="pastItems"></div>
 <div id="pastGroups" aria-label="날짜별 기록 미리보기"></div>
 </div>
-<div class="past-foot">
-<strong id="pastSummary" aria-live="polite"></strong>
-<div id="pastNotice" role="status"></div>
+<div class=past-foot>
+<strong id="pastSummary" aria-live=polite></strong>
+<div id="pastNotice" role=status></div>
 <p>기존 글은 그대로 두고 새 글로 공유해. 푸시 알림은 보내지 않아.</p>
-<button type="button" class="save" id="pastSave" disabled>기록 남기기</button>
+<button type=button class=save id="pastSave" disabled>기록 남기기</button>
 </div>
 </dialog>
-<div id="photoViewer" class="viewer hidden" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
-<div class="viewer-head"><button id="closeViewer" type="button" aria-label="사진 닫기">✕</button><strong id="viewerTitle">기록 사진</strong><button id="downloadPhoto" type="button" aria-label="보관된 사진 저장">저장 ↓</button></div>
-<div id="viewerStage" class="viewer-stage"><span class="viewer-loading">사진 불러오는 중…</span></div>
+<div id="photoViewer" class="viewer hidden" role=dialog aria-modal=true aria-labelledby=viewerTitle>
+<div class=viewer-head><button id="closeViewer" type=button aria-label="사진 닫기">✕</button><strong id="viewerTitle">기록 사진</strong><button id="downloadPhoto" type=button aria-label="보관된 사진 저장">저장 ↓</button></div>
+<div id="viewerStage" class=viewer-stage><span class=viewer-loading>사진 불러오는 중…</span></div>
 <div id="viewerRecordPanel" class="viewer-record hidden">
 <article>
-<p id="viewerRecordMeta" class="viewer-record-meta"></p>
-<h2 id="viewerRecordTitle" tabindex="-1">사진을 남긴 기록</h2>
-<div id="viewerRecordBody" class="viewer-record-body"></div>
-<button id="viewerReply" type="button" class="secondary">이 글에 답하기</button>
+<p id="viewerRecordMeta" class=viewer-record-meta></p>
+<h2 id="viewerRecordTitle" tabindex=-1>사진을 남긴 기록</h2>
+<div id="viewerRecordBody" class=viewer-record-body></div>
+<button id="viewerReply" type=button class=secondary>이 글에 답하기</button>
 <section id="viewerRecordDiscussion" class="viewer-record-comments hidden"><h3>댓글</h3><div id="viewerRecordComments"></div></section>
 </article>
 </div>
-<div class="viewer-footer">
+<div class=viewer-footer>
 <div id="photoActions" class="photo-actions hidden">
-<button type="button" data-mood="❤️" aria-label="사랑해">❤️</button>
-<button type="button" data-mood="🤗" aria-label="안아줄게">🤗</button>
-<button type="button" data-mood="💪" aria-label="힘내">💪</button>
-<button id="photoWrite" type="button" aria-controls="photoComment" aria-expanded="false">한마디</button>
+<button type=button data-mood="❤️" aria-label="사랑해">❤️</button>
+<button type=button data-mood="🤗" aria-label="안아줄게">🤗</button>
+<button type=button data-mood="💪" aria-label="힘내">💪</button>
+<button id="photoWrite" type=button aria-controls=photoComment aria-expanded=false>한마디</button>
 </div>
 <div id="photoComment" class="comments-panel hidden">
-<div class="comment-form"><textarea id="photoMessage" rows="1" maxlength="300" aria-label="사진을 보며 댓글 쓰기" placeholder="한마디 남기기"></textarea><button id="photoSend" class="comment-send" type="button">등록</button></div>
-<div class="reply-status" role="status"></div>
+<div class=comment-form><textarea id="photoMessage" rows="1" maxlength="300" aria-label="사진을 보며 댓글 쓰기" placeholder="한마디 남기기"></textarea><button id="photoSend" class=comment-send type=button>등록</button></div>
+<div class=reply-status role=status></div>
 </div>
-<div id="viewerNavigation" class="viewer-nav"><button id="viewerPrev" type="button" aria-label="이전 사진">‹</button><div id="viewerCount" class="viewer-count" aria-live="polite" aria-atomic="true">1 / 1</div><button id="viewerNext" type="button" aria-label="다음 사진">›</button></div>
-<button id="viewerRecordBtn" class="viewer-record-btn hidden" type="button" aria-controls="viewerRecordPanel"><span id="viewerAction">이 기록 보기</span><span id="viewerCaption" class="viewer-record-caption hidden"></span></button>
+<div id="viewerNavigation" class=viewer-nav><button id="viewerPrev" type=button aria-label="이전 사진">‹</button><div id="viewerCount" class=viewer-count aria-live=polite aria-atomic=true>1 / 1</div><button id="viewerNext" type=button aria-label="다음 사진">›</button></div>
+<button id="viewerRecordBtn" class="viewer-record-btn hidden" type=button aria-controls=viewerRecordPanel><span id="viewerAction">이 기록 보기</span><span id="viewerCaption" class="viewer-record-caption hidden"></span></button>
 </div>
 </div>
-<div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"><span id="toastText"></span><button id="toastAction" class="hidden" type="button"></button></div>
+<div id="toast" class="toast hidden" role=status aria-live=polite aria-atomic=true><span id="toastText"></span><button id="toastAction" class=hidden type=button></button></div>
 <script>
 (function () {
 'use strict';
-var VERSION = '6.19.0';
+var VERSION = '6.22.0';
 var RELEASE_INFO = {
 version: VERSION,
 date: '2026-12-26',
 timezone: 'Asia/Seoul',
 notes: [
-'우리의 한 달에서 직접 고른 장면만 확인하고 OpenAI로 일기·편지 문장 다듬기',
-'연결하지 않아도 기기에서 초안을 만들고 직접 수정해 공유하기'
+'검진노트에 검사 당시 주수와 일콩이의 측정값을 적고 지난 검진과 비교하기',
+'선택한 수치만 확인하고 AI로 설명과 다음 진료 질문 고르기',
+'우리의 한 달에는 두 사람이 직접 쓴 말을 그대로 남기기'
 ],
 history: [
+{version:'6.19.0',date:'2026-12-26',notes:[
+'우리의 한 달에서 직접 고른 장면만 확인하고 OpenAI로 일기·편지 문장 다듬기',
+'연결하지 않아도 기기에서 초안을 만들고 직접 수정해 공유하기'
+]},
 {version:'6.18.0',date:'2026-12-26',notes:[
 '공동 지출에서 준비물과 결제·환불·주고받은 돈을 기록하고 월별로 정산하기',
 '우리의 한 해에서 월별 돌봄과 키·몸무게 변화, 두 사람의 성장일기와 추억 검색하기'
@@ -1677,7 +1731,7 @@ checkinMood:'', checkinCondition:'', checkinAttempt:null, checkinBusy:false, hom
 };
 function el(id){ return document.getElementById(id); }
 function show(node){ if(node) node.classList.remove('hidden'); }
-function hide(node){ if(node) node.classList.add('hidden'); }
+function hide(node){ if(node&&node.id==='checkupNotes'&&typeof clearFetalAI==='function')clearFetalAI(); if(node) node.classList.add('hidden'); }
 function text(node,value){ if(node) node.textContent = value == null ? '' : String(value); }
 function releaseDateLabel(isoDate){ return String(isoDate||'').replace(/-/g,'.'); }
 function releaseVersionLine(){
@@ -2236,6 +2290,14 @@ if(!state.answerPrompt)return;
 el('postBody').value='Q. '+state.answerPrompt+'\nA. '+this.value;
 state.lastInteractionAt=Date.now();markComposerMutation();if(!e.isComposing)scheduleDraftSave();
 });
+mountFetalForm();
+el('goFetalInputs').onclick=function(){
+el('noteResultDetails').open=true;
+if(!el('noteDate').value||el('noteDate').value>today()){
+toast('실제 검사일을 먼저 선택해 줘.');el('noteDate').focus();return;
+}
+el('fetalWeek').focus();
+};
 el('noteDate').addEventListener('change',changeNoteDate);
 ['noteQuestions','noteResult','noteWeight','noteBp','noteBabySize'].forEach(function(id){el(id).addEventListener('input',function(){if(noteState.merge)clearNoteMerge();noteState.error='';storeNoteDraft();renderNoteFormState();});});
 el('noteHistory').addEventListener('toggle',function(){if(this.open)renderWeightChart(noteState.notes);});
@@ -2966,13 +3028,13 @@ var phase=String(pregnancy&&pregnancy.phase||'').toUpperCase();
 var entry=(pregnancy&&pregnancy.valid!==false&&phase!=='BORN')?weekGuideEntry(pregnancy.week):null;
 if(!entry){ hide(box); box.innerHTML=''; return; }
 var head='<span class="wg-emoji" aria-hidden="true">'+entry.e+'</span>'
-+'<span class="wg-title"><strong>이번 주 일콩이는 '+escapeHtml(entry.s)+'</strong>'
++'<span class="wg-title"><strong>이 주수의 일반 정보 · '+escapeHtml(entry.s)+'</strong>'
 +(entry.z?'<span class="wg-size">'+escapeHtml(entry.z)+'</span>':'')+'</span>'
 +'<span class="wg-chevron" aria-hidden="true">'+(state.weekGuideOpen?'▲':'▼')+'</span>';
 var body;
 if(state.weekGuideOpen){
 body='<div class="wg-detail">'
-+'<p><strong>👶 지금 일콩이는</strong> '+escapeHtml(entry.b)+'</p>'
++'<p><strong>👶 이 시기 아기는</strong> '+escapeHtml(entry.b)+'</p>'
 +(entry.x?'<p><strong>🔬 더 자세히</strong> '+escapeHtml(entry.x)+'</p>':'')
 +(entry.m?'<p><strong>🤰 엄마 몸은</strong> '+escapeHtml(entry.m)+'</p>':'')
 +(entry.t?'<p><strong>💡 이번 주 팁</strong> '+escapeHtml(entry.t)+'</p>':'')
@@ -2991,6 +3053,10 @@ body='<p class="wg-preview">'+escapeHtml(entry.b)+'</p>';
 box.innerHTML='<button id="weekGuideToggle" class="wg-toggle" type="button" aria-expanded="'+(state.weekGuideOpen?'true':'false')+'">'+head+'</button>'+body;
 var toggle=box.querySelector('#weekGuideToggle');
 if(toggle) toggle.addEventListener('click',function(){ state.weekGuideOpen=!state.weekGuideOpen; renderWeekGuide(pregnancy); });
+var growth=document.createElement('button');
+growth.type='button';growth.className='home-text-button guide-measure';
+growth.textContent='우리 아기 검진 기록과 성장 비교 ›';
+growth.onclick=function(){openCheckupNotes();};box.appendChild(growth);
 show(box);
 } catch(guideError){ hide(box); }
 }
@@ -8194,143 +8260,6 @@ el('composerExit').removeAttribute('aria-busy');
 state.careHome=null;state.settingsGroup='';state.sheetReturn={};capsuleBusy=false;bookBusy=false;
 if(state.bookUrl){URL.revokeObjectURL(state.bookUrl);state.bookUrl='';}
 }
-function monthAIEditor(panel,key,fields,body,job,active,insert){
-var token=state.session.token,letter=false,stamp='',allowed=false,left=0,checking=null,pending=null,draft='';
-var box=duoNode('details'),status=duoNode('p','','upload-note'),options=duoNode('div'),output=duoNode('div');
-box.id='monthAI';status.id='monthAIStatus';status.setAttribute('role','status');
-function current(){return active()&&!state.logoutBusy&&state.session.token===token;}
-function ready(){return current()&&!job.busy&&box.open&&panel.open;}
-function label(id,title){
-var row=duoNode('label'),input=duoNode('input'),name=duoNode('span',title);
-input.type='checkbox';input.id=id;input.autocomplete='off';input.checked=false;
-row.append(input,name);
-return {row:row,input:input,name:name};
-}
-var retry=duoButton('연결 상태 다시 확인',check,'home-text-button');
-retry.id='monthAIRefresh';
-box.append(duoNode('summary','AI로 문장 다듬기 · 선택'),status,retry,options,output);
-panel.appendChild(box);
-options.appendChild(duoNode('strong','보낼 장면 고르기'));
-var choices=fields.map(function(f,i){
-var item=label('monthAIChoose'+(i+1),'');
-item.input.onchange=function(){reset(false);render();};
-options.appendChild(item.row);return item;
-});
-var preview=duoNode('p'),consent=label('monthAIConfirm','보낼 내용을 확인했어. OpenAI에 전송할게.');
-var send=duoButton('선택한 장면 보내고 다듬기',generate,'save');
-var cancel=duoButton('결과 기다리기 취소',function(){
-if(!pending||!current())return;
-reset(false);render();
-},'home-text-button');
-preview.id='monthAIPreview';send.id='monthAISend';cancel.id='monthAICancel';
-consent.input.onchange=render;
-options.append(preview,duoNode('p','이름과 건강 정보, 상대의 사적인 이야기는 빼 줘. 위 내용만 OpenAI에 보내며, 악용 방지 기록에 통상 최대 30일간 남을 수 있어.','upload-note'),
-duoNode('p','한국 시간 기준 한 사람당 월 3회야. 전송 후 실패하거나 결과를 취소해도 횟수가 차감될 수 있어. API 크레딧을 다 쓰면 요금이 나올 수 있어.','upload-note'),
-consent.row,send,cancel);
-var result=duoNode('p'),note=duoNode('p','','upload-note');
-var apply=duoButton('한마디에 넣기',function(){
-if(!ready()||pending||!draft||stamp!==source())return;
-insert(draft,choices.map(function(c){return c.input.checked;}));
-},'save');
-apply.id='monthAIApply';result.id='monthAIResult';
-output.append(duoNode('strong','AI가 다듬은 초안'),result,note,apply);
-function source(){return JSON.stringify([letter,fields.map(function(f){return f.value;})]);}
-function reset(clear){
-if(pending){
-allowed=false;
-text(status,'결과를 더 기다리지 않을게. 남은 횟수는 다시 확인해 줘.');
-}
-pending=null;draft='';text(result,'');consent.input.checked=false;
-if(clear)choices.forEach(function(c){c.input.checked=false;});
-}
-function picked(){
-return fields.map(function(f,i){return choices[i].input.checked?f.value.trim():'';}).filter(Boolean);
-}
-function valid(lines){
-return lines.length>0&&lines.every(function(s){return s.length<=200;})&&lines.join('').length<=450;
-}
-function render(){
-choices.forEach(function(c,i){
-var value=fields[i].value.trim();
-c.row.hidden=!value;
-if(!value)c.input.checked=false;
-text(c.name,value);c.input.disabled=!!pending;
-});
-var lines=picked(),ok=valid(lines);
-text(preview,!lines.length?'위에 장면을 적고 보낼 문장을 골라 줘.':!ok?'장면마다 200자, 합쳐서 450자 이내로 줄여 줘.':
-key.slice(0,4)+'년 '+Number(key.slice(5))+'월 · '+(letter?'일콩이에게':'우리의 일기')+'\n'+lines.join('\n'));
-retry.hidden=!!checking||!!pending||!!draft||allowed&&left>0;
-options.hidden=!allowed||!left||!!draft;
-consent.input.disabled=!ok||!!pending;
-send.disabled=!ok||!consent.input.checked||!!pending;
-cancel.hidden=!pending;
-output.hidden=!draft;
-var size=body.value.length+(body.value?2:0)+draft.length;
-text(note,size>300?'기존 한마디와 합쳐 '+size+'자야. '+(size-300)+'자 줄이면 넣을 수 있어.':
-'사실과 맞는지 확인해 줘. 넣은 뒤 '+size+' / 300자 · 직접 공유해야 상대에게 보여.');
-text(apply,body.value?'AI 초안을 뒤에 덧붙이기':'AI 초안을 한마디에 넣기');
-apply.disabled=!draft||size>300;
-}
-function remaining(n){return Number.isInteger(n)&&n>=0&&n<=3;}
-function balance(){return left?'이번 달 '+left+'회 남았어.':'이번 달 3회를 모두 썼어. 기본 초안은 계속 만들 수 있어.';}
-function disabled(){return 'AI 연결을 기다리고 있어. 위에서 기본 초안을 만들 수 있어.';}
-function check(){
-if(!ready()||checking||pending||draft)return;
-var tag=checking={};
-reset(true);allowed=false;
-text(status,'연결 상태와 남은 횟수를 확인하고 있어.');render();
-callApi('apiMonthAIStatusV619',[token],9000).then(unwrap).then(function(r){
-if(!current()||checking!==tag)return;
-if(!r||typeof r.enabled!=='boolean'||!remaining(r.remaining))throw Error();
-checking=null;allowed=r.enabled;left=r.remaining;
-text(status,allowed?balance():disabled());render();
-}).catch(function(){
-if(!current()||checking!==tag)return;
-checking=null;text(status,'연결 상태를 확인하지 못했어. 기본 초안은 계속 만들 수 있어.');render();
-});
-}
-function generate(){
-if(!ready()||!allowed||!left||pending||checking||draft||!consent.input.checked||stamp!==source())return;
-var lines=picked();
-if(!valid(lines))return;
-var tag=pending={};
-consent.input.checked=false;
-text(status,'선택한 장면을 다듬고 있어.');render();
-callApi('apiPolishMonthV619',[token,{id:uuid(),month:key,letter:letter,lines:lines,confirmed:true}],27000).then(unwrap).then(function(r){
-if(!current()||pending!==tag)return;
-if(!r||!remaining(r.remaining))throw Error();
-if(r.unavailable===true){
-pending=null;left=r.remaining;allowed=['invalid','provider','timeout','limit'].includes(r.reason);
-text(status,r.reason==='disabled'?disabled():r.reason==='limit'?balance():
-r.reason==='setup'?'OpenAI 키와 모델 권한을 확인해 줘. '+balance():
-r.reason==='capacity'?'OpenAI 사용 한도나 결제 상태를 확인한 뒤 다시 시도해 줘. '+balance():
-r.reason==='busy'?'한 번 보낸 뒤에는 20초를 기다려 줘. '+balance():
-(allowed?'다듬지 못했어. ':'이미 보낸 요청이 있어. 잠시 후 다시 확인해 줘. ')+balance());
-}else{
-if(typeof r.draft!=='string'||!r.draft.trim()||r.draft.length>300||source()!==stamp)throw Error();
-draft=r.draft.trim();pending=null;left=r.remaining;
-text(result,draft);text(status,'초안이 준비됐어. '+balance());
-}
-render();
-}).catch(function(){
-if(!current()||pending!==tag)return;
-pending=null;allowed=false;
-text(status,'결과를 확인하지 못했어. 입력은 그대로 있어. 남은 횟수를 다시 확인해 줘.');render();
-});
-}
-box.ontoggle=function(){
-if(!current())return;
-if(box.open)check();
-else {checking=null;reset(true);allowed=false;render();}
-};
-panel.ontoggle=function(){if(!panel.open)box.open=false;};
-return function(tone){
-letter=tone;
-if(stamp!==source()){stamp=source();reset(true);}
-if(!panel.open)box.open=false;
-render();
-};
-}
 function duoNode(tag,label,cls){
 var node=document.createElement(tag);node.className=cls||'';node.textContent=label||'';return node;
 }
@@ -8634,28 +8563,13 @@ var lines=[0,1,2].map(function(i){return typeof value.lines[i]==='string'?value.
 return lines.some(function(s){return s.trim();})?{lines:lines,letter:value.letter===true}:null;
 }
 function monthWords(key,notes){
-if(!notes)return '';
-var when=key.slice(0,4)+'년 '+Number(key.slice(5))+'월';
-var lines=notes.lines.map(function(s){return s.trim();}).filter(Boolean);
-if(!lines.length)return '';
-var scenes=lines.map(function(s){return /[.!?…~。！？’”)]$/.test(s)?s:s+'.';}).join(' ');
-return notes.letter?'일콩아,\n'+scenes+'\n\n'+when+', 너에게 남기는 편지.':when+'의 우리\n'+scenes;
+return notes?notes.lines.filter(function(s){return s.trim();}).join('\n'):'';
 }
 function monthPen(key,saved,body,job,active){
 var panel=duoNode('details','','month-pen'),letter=!!(saved&&saved.letter),last=null;
 panel.id='monthPen';panel.open=!!saved;
-var tones=duoNode('div','','pen-tones');
-tones.setAttribute('role','group');tones.setAttribute('aria-label','한마디 형식');
-function tone(value){
-var button=duoButton(value?'일콩이에게':'우리의 일기',function(){
-if(!active()||job.busy||letter===value)return;
-letter=value;refresh();if(notes())job.persist();
-});
-button.id=value?'monthLetter':'monthDiary';tones.appendChild(button);return button;
-}
-var diary=tone(false),baby=tone(true);
-panel.append(duoNode('summary','일기·편지 초안 만들기'),tones,
-duoNode('p','기억할 장면을 한 문장씩 적어 줘. 기본 초안은 이 기기에서 만들고, 원하면 아래에서 AI로 다듬을 수 있어.','upload-note'));
+panel.append(duoNode('summary','이 기기의 장면 메모'),
+duoNode('p','내가 쓴 문장 그대로 한마디에 덧붙일 수 있어. 넣지 않은 메모는 이 기기에만 남아.','upload-note'));
 var fields=[1,2,3].map(function(n){
 var field=duoNode('input');field.id='monthScene'+n;field.type='text';field.autocomplete='off';
 field.placeholder=n===1?'예) 첫눈 오는 날 같이 걸었어':'장면 '+n+' (선택)';
@@ -8670,13 +8584,13 @@ return {words:words,next:body.value+(body.value&&words?'\n\n':'')+words};
 }
 var preview=duoNode('p'),count=duoNode('p','','upload-note');
 preview.id='monthPenPreview';count.id='monthPenCount';count.setAttribute('role','status');
-function insert(words,chosen){
+function insert(words){
 if(!active()||job.busy)return;
 var next=body.value+(body.value?'\n\n':'')+words;
 if(!words||next.length>300||!notes())return;
 last={before:body.value,after:next,notes:notes()};
 body.value=next;
-fields.forEach(function(f,i){if(!chosen||chosen[i])f.value='';});
+fields.forEach(function(f){f.value='';});
 panel.open=false;refresh();job.persist();undo.focus();
 }
 var apply=duoButton('',function(){insert(compose().words);},'save');
@@ -8689,9 +8603,7 @@ fields.forEach(function(f,i){f.value=last.notes.lines[i];});
 last=null;panel.open=true;refresh();job.persist();apply.focus();
 },'home-text-button');
 undo.id='monthPenUndo';
-var ai=typeof monthAIEditor==='function'&&monthAIEditor(panel,key,fields,body,job,active,insert);
 function refresh(){
-diary.setAttribute('aria-pressed',String(!letter));baby.setAttribute('aria-pressed',String(letter));
 var draft=compose(),size=draft.next.length;
 text(preview,draft.words);preview.hidden=!draft.words;
 text(count,!draft.words?'한마디에 넣은 내용만 공유할 수 있어.':size>300?
@@ -8699,7 +8611,6 @@ text(count,!draft.words?'한마디에 넣은 내용만 공유할 수 있어.':si
 text(apply,body.value?'전체 장면을 한마디 뒤에 덧붙이기':'전체 장면을 한마디에 넣기');
 apply.disabled=!draft.words||size>300;
 undo.classList.toggle('hidden',!last);
-if(ai)ai(letter);
 }
 function changed(){if(active()&&!job.busy){last=null;refresh();job.persist();}}
 body.oninput=changed;refresh();
@@ -11990,16 +11901,338 @@ if(!state.session||state.session.token!==token)return;
 capsuleBusy=false;el('capsuleBody').disabled=false;el('sealCapsule').disabled=!state.letterInfo;
 });
 }
+var fetalFormFields=[
+['efw','추정 체중','g'],['crl','머리엉덩길이','mm'],['bpd','머리 가로폭','mm'],
+['hc','머리둘레','mm'],['ac','배둘레','mm'],['fl','허벅지뼈 길이','mm'],['fhr','심박수','회/분']
+];
+var fetalFormKeys=['week','day','ref'];
+fetalFormFields.forEach(function(field){
+fetalFormKeys.push(field[0]);if(field[0]!=='fhr')fetalFormKeys.push(field[0]+'P');
+});
+function fetalFormParse(raw){
+if(!raw)return {};
+try{
+var value=JSON.parse(raw);
+if(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(function(k){
+return fetalFormKeys.indexOf(k)!==-1&&typeof value[k]==='string';
+}))return value;
+}catch(e){}
+return null;
+}
+function fetalFormText(raw){
+var v=fetalFormParse(raw),parts=[];
+if(!v)return '수치 형식을 확인해 줘.';
+if(v.week||v.day)parts.push((v.week||'?')+'주 '+(v.day||'?')+'일');
+fetalFormFields.forEach(function(field){
+var k=field[0],p=v[k+'P'];
+if(v[k]||p)parts.push(field[1]+' '+(v[k]||'?')+' '+field[2]+(p?' ('+p+'백분위)':''));
+});
+if(v.ref)parts.push(v.ref);
+return parts.join(' · ');
+}
+function fetalFormId(k){return 'fetal'+k.charAt(0).toUpperCase()+k.slice(1);}
+function mountFetalForm(){
+var root=el('fetalForm');
+if(!root||root.dataset.bound)return;
+root.dataset.bound='yes';
+root.addEventListener('input',function(event){
+if(noteState.busy||noteState.loading||!state.session||state.session.token!==noteState.owner)return;
+text(el('fetalFormMessage'),'');
+if(event.target!==el('fetalConfirmed')){
+if(noteState.merge)clearNoteMerge();
+noteState.error='';storeNoteDraft();renderNoteFormState();
+}
+});
+}
+function readFetalForm(){
+if(noteState.unreadableFetal)return noteState.unreadableFetal;
+var data={};
+fetalFormKeys.forEach(function(k){
+var raw=el(fetalFormId(k)).value.trim();
+if(raw)data[k]=raw;
+});
+return Object.keys(data).length?JSON.stringify(data):'';
+}
+function fillFetalForm(raw,saved){
+mountFetalForm();
+var v=fetalFormParse(raw);
+noteState.unreadableFetal=!v||v.ref&&['Hadlock','INTERGROWTH','WHO'].indexOf(v.ref)===-1?raw:'';
+fetalFormKeys.forEach(function(k){el(fetalFormId(k)).value=v&&v[k]||'';});
+el('fetalMore').open=!!v&&fetalFormFields.slice(1).some(function(f){return !!(v[f[0]]||v[f[0]+'P']);});
+el('fetalConfirmed').checked=!!(raw&&saved);
+text(el('fetalFormMessage'),noteState.unreadableFetal?'이 기기에서 읽을 수 없는 측정값이 있어. 업데이트 후 다시 열어 줘.':'');
+var date=el('noteDate').value;
+text(el('fetalDateLabel'),!date?'위에서 실제 검사일을 먼저 골라 줘.':date>today()?'예정일에는 수치를 저장할 수 없어. 위에서 검사일을 골라 줘.':date+'에 실제로 검사한 수치야.');
+}
+function checkFetalFields(v){
+if(!v)return ['efw','측정값 형식을 확인해 줘.'];
+if(!!v.week!==!!v.day)return [v.week?'day':'week','주와 일을 함께 적어 줘. 추가 일수가 없으면 0일이야.'];
+if(v.week&&(!/^\d{1,2}$/.test(v.week)||Number(v.week)>45))return ['week','주수는 0~45 사이 정수로 적어 줘.'];
+if(v.day&&!/^[0-6]$/.test(v.day))return ['day','추가 일수는 0~6 사이로 적어 줘.'];
+var count=0;
+for(var i=0;i<fetalFormFields.length;i++){
+var f=fetalFormFields[i],k=f[0],n=v[k],p=v[k+'P'],max=k==='efw'?9999:k==='fhr'?399:999;
+if(n){
+var pattern=f[2]==='mm'?/^\d{1,3}(\.\d{1,2})?$/:/^\d{1,4}$/;
+if(!pattern.test(n)||Number(n)<=0||Number(n)>max)return [k,f[1]+'은 '+f[2]+' 단위로 0보다 크고 '+max+' 이하인 '+(f[2]==='mm'?'숫자(소수 둘째 자리까지)':'정수')+'를 적어 줘.'];
+count++;
+}
+if(p){
+if(!n)return [k,f[1]+'의 백분위와 함께 측정값도 적어 줘.'];
+var rank=Number(p.replace(/^[<>]/,''));
+if(!/^[<>]?\d{1,3}(\.\d{1,2})?$/.test(p)||rank>100||p[0]==='<'&&rank===0||p[0]==='>'&&rank===100){
+return [k+'P',f[1]+' 백분위를 다시 확인해 줘. 0~100 사이로 적고, 미만 또는 초과일 때만 앞에 < 또는 >를 붙여 줘.'];
+}
+}
+}
+if(!count)return ['efw','측정값을 하나 이상 적거나 검진 수치 칸을 비워 줘.'];
+return null;
+}
+function checkFetalForm(data){
+var saved=JSON.parse(noteState.baseline||'{}').fetal||'';
+if(noteState.unreadableFetal){toast('측정값을 읽지 못했어. 업데이트 후 다시 열어 줘.');return false;}
+if(!data.fetal){
+if(!saved)return true;
+if(!confirm('이 검진의 일콩이 측정값을 모두 지울까?'))return false;
+data.fetal='';return true;
+}
+var error=data.checkupDate>today()?['confirmed','미래 날짜에는 수치를 넣을 수 없어. 실제 검사일을 선택해 줘.']:checkFetalFields(fetalFormParse(data.fetal));
+if(!error&&!el('fetalConfirmed').checked)error=['confirmed','위의 검진 날짜가 실제 검사일인지 확인해 줘.'];
+if(!error)return true;
+var input=el(fetalFormId(error[0]));
+el('noteResultDetails').open=true;
+if(el('fetalMore').contains(input))el('fetalMore').open=true;
+text(el('fetalFormMessage'),error[1]);toast(error[1]);input.focus();
+return false;
+}
+var fetalReportJob=null,fetalReportRequest=null;
+function clearFetalAI(){
+if(fetalReportJob)fetalReportJob.close();
+}
+function syncFetalQuestionDate(){
+if(fetalReportJob)fetalReportJob.sync();
+}
+function fetalSeries(notes,metric){
+var rows=[],duplicates={},seen={};
+notes.forEach(function(note){
+var date=note.checkupDate;
+if(!isFinite(calendarDay(date))||date>today())return;
+if(seen[date])duplicates[date]=true;
+seen[date]=true;
+var v=fetalFormParse(note.fetal);
+if(!v||!v[metric]||checkFetalFields(v))return;
+var age=/^\d{1,2}$/.test(v.week)&&Number(v.week)<=45&&/^[0-6]$/.test(v.day)?Number(v.week)*7+Number(v.day):null;
+rows.push({id:note.id,version:note.version,date:date,value:v[metric],age:age,ref:v.ref||'',rank:v[metric+'P']||''});
+});
+rows.sort(function(a,b){return b.date.localeCompare(a.date);});
+var last=rows[0],prior=rows[1],gap=prior?calendarDay(last.date)-calendarDay(prior.date):0;
+var conflict=rows.slice(0,2).some(function(row){return duplicates[row.date];});
+var ranks=!!(prior&&['Hadlock','INTERGROWTH','WHO'].indexOf(last.ref)!==-1&&prior.ref===last.ref&&last.rank&&prior.rank);
+var reason='';
+if(conflict)reason='같은 날의 노트가 여러 개야. 원본을 확인하기 전에는 비교하지 않아.';
+else if(metric==='fhr')reason='심박수는 별도 관찰값이야. 성장 비교에서는 제외해.';
+else if(!prior)reason='이 항목의 첫 기록이야. 다른 날의 같은 측정값이 있어야 비교할 수 있어.';
+else if(prior.age===null||last.age===null)reason='검진 당시 주수가 빠져 있어. 두 검진표의 주수와 일수를 확인해 줘.';
+else if(last.age-prior.age!==gap)reason='주수 차이와 검사 간격이 달라. 날짜와 당시 주수를 확인해 줘.';
+else if(gap<21)reason='검사 간격이 3주 미만이라 이 앱에서는 AI 해설을 보류해.';
+else if(!prior.id||!last.id||prior.id===last.id||!prior.version||!last.version)reason='원본을 확인할 수 없어. 검진노트를 다시 열어 줘.';
+var delta=prior&&!conflict&&metric!=='fhr'?(Math.round(Number(last.value)*100)-Math.round(Number(prior.value)*100))/100:null;
+return {rows:rows,reason:reason,delta:delta,ranks:ranks,gap:gap};
+}
+function fetalAgeText(row){
+return row.age===null?'주수 미기록':Math.floor(row.age/7)+'주 '+row.age%7+'일';
+}
+function fetalOriginal(id){
+var items=el('noteList').children;
+for(var i=0;i<items.length;i++){
+if(items[i].dataset.noteId!==id)continue;
+el('noteHistory').open=true;
+items[i].scrollIntoView({block:'center'});
+var button=items[i].querySelector('button');
+if(button)button.focus({preventScroll:true});
+return;
+}
+toast('검진노트를 다시 열어 원본을 확인해 줘.');
+}
+function renderFetalReport(notes){
+var root=el('fetalReport');
+if(!root)return;
+var previous=fetalReportJob;
+if(previous)previous.close(true);
+fetalReportJob=null;root.innerHTML='';root.hidden=true;
+if(!notes||!state.session||state.session.token!==noteState.owner)return;
+var token=state.session.token,seq=noteState.seq,metric=previous&&previous.token===token?previous.metric:'';
+var fields=fetalFormFields.map(function(f){return {key:f[0],title:f[1],unit:f[2],series:fetalSeries(notes,f[0])};})
+.filter(function(f){return f.series.rows.length;});
+if(!fields.length)return;
+var picker=duoNode('select'),body=duoNode('div'),head=duoNode('div','','fr-head');
+picker.id='fetalMetric';picker.setAttribute('aria-label','비교할 검진 항목');
+var newest=fields.map(function(f){return f.series.rows[0].date;}).sort().pop();
+fields.forEach(function(f){
+var opt=duoNode('option',f.title);opt.value=f.key;picker.appendChild(opt);
+});
+var chosen=fields.find(function(f){return f.key===metric;})||fields.find(function(f){return f.series.rows[0].date===newest;});
+picker.value=chosen.key;
+var job=fetalReportJob={token:token,metric:chosen.key,close:function(){},sync:function(){}};
+head.append(duoNode('h3','일콩이 검진 변화'),picker);
+root.append(head,body);root.hidden=false;
+function draw(){
+job.close(true);job.close=function(){};job.sync=function(){};
+body.innerHTML='';job.metric=picker.value;
+var f=fields.find(function(field){return field.key===job.metric;});
+if(!f)return;
+var s=f.series,rows=s.rows,row=rows[0],d=s.delta;
+function line(item){
+var link=duoButton('',function(){fetalOriginal(item.id);},'fr-original');
+var left=duoNode('span',item.date+' ›'),right=duoNode('span',item.value+' '+f.unit);
+left.appendChild(duoNode('small',fetalAgeText(item)));
+if(f.key!=='fhr')right.appendChild(duoNode('small',item.rank?'병원 '+item.rank+'백분위'+(item.ref?' · '+item.ref:''):'백분위 미기록'));
+link.append(left,right);return link;
+}
+var main=duoNode('div','','fr-main');
+main.append(duoNode('strong',row.value+' '+f.unit),duoNode('span',d===null?'저장된 값':s.gap+'일 전보다 '+(d>0?'+':'')+d+' '+f.unit));
+body.appendChild(main);
+rows.slice(0,2).forEach(function(r){body.appendChild(line(r));});
+if(rows.length>2){
+var past=duoNode('details');past.appendChild(duoNode('summary','이전 기록 '+(rows.length-2)+'건'));
+rows.slice(2).forEach(function(r){past.appendChild(line(r));});body.appendChild(past);
+}
+if(f.key!=='fhr'){
+var desc=f.key==='efw'?'초음파 추정치에는 오차가 있어. ':'';
+if(rows.length>1&&!s.ranks&&(row.rank||rows[1].rank))desc+='백분위가 빠졌거나 같은 기준인지 확인되지 않아 백분위 비교는 제외했어. ';
+body.appendChild(duoNode('p',desc+'저장한 수치만으로 성장 상태를 판단할 수 없어. 진료 때 함께 확인해 줘.','upload-note'));
+}
+if(s.reason)body.appendChild(duoNode('p',s.reason,'fr-reason'));
+else fetalExplainPanel(body,job,f,token,seq);
+}
+picker.onchange=draw;draw();
+}
+function fetalExplainPanel(body,job,f,token,seq){
+var s=f.series,pair=s.rows.slice(0,2).reverse(),left=0,enabled=false,checking=null,pending=null,alive=true;
+var box=duoNode('details'),status=duoNode('p','','upload-note'),preview=duoNode('p'),out=duoNode('div');
+var retry=duoButton('연결 상태 확인',check,'home-text-button'),confirm=duoNode('input'),label=duoNode('label');
+var send=duoButton('이 수치만 보내고 설명 보기',generate,'save'),cancel=duoButton('기다리기 취소',stop,'home-text-button');
+var target=duoNode('p','','upload-note'),actions=[],answer=false;
+var editingHint='수정 중인 수치를 저장하거나 노트 상태를 확인해 줘.';
+box.id='fetalAI';status.id='fetalStatus';preview.id='fetalPreview';out.id='fetalOutput';retry.id='fetalRetry';
+status.setAttribute('role','status');out.setAttribute('aria-live','polite');
+confirm.type='checkbox';confirm.id='fetalConfirm';confirm.autocomplete='off';confirm.checked=false;
+send.id='fetalSend';cancel.id='fetalCancel';
+text(preview,f.title+' · '+s.gap+'일 간격\n'+pair.map(function(r){return fetalAgeText(r)+' · '+r.value+' '+f.unit+(s.ranks?' · '+r.rank+'백분위':'');}).join('\n'));
+label.append(confirm,duoNode('span','위 건강 정보를 OpenAI에 보내는 데 동의해.'));
+box.append(duoNode('summary','AI로 수치 이해하기 · 진료 질문'),
+duoNode('p','미리 준비한 내용 중에서 AI가 이 수치에 맞는 설명과 진료 질문 두 개를 골라 줘.','upload-note'),preview,
+duoNode('p','날짜·이름·메모·사진은 보내지 않아. 보낸 정보와 답변이 안전 점검 기록에 통상 최대 30일 남을 수 있어.','upload-note'),
+duoNode('p','1인당 매월 3회야. 전송 후 실패·취소해도 횟수가 차감될 수 있어. 크레딧 소진 후에는 요금이 발생할 수 있어.','upload-note'),
+status,retry,label,send,cancel,out);
+body.appendChild(box);
+function current(){
+return alive&&job===fetalReportJob&&job.metric===f.key&&box.open&&state.session&&state.session.token===token&&!state.logoutBusy&&
+noteState.owner===token&&noteState.seq===seq&&!el('checkupNotes').classList.contains('hidden');
+}
+function locked(){return !noteState.loaded||noteState.busy||noteState.loading||noteState.conflict||state.checkupBusy;}
+function changed(){
+if(!pair.some(function(item){return item.id===noteState.editingId;}))return false;
+try{return (noteFormData().fetal||'')!==(JSON.parse(noteState.baseline).fetal||'');}catch(e){return true;}
+}
+function balance(){return '이번 달 '+left+'회 남았어.';}
+function remaining(n){return Number.isInteger(n)&&n>=0&&n<=3;}
+function sync(){
+var other=fetalReportRequest&&fetalReportRequest.token===token&&fetalReportRequest!==pending;
+var blocked=locked()||changed(),ok=enabled&&left&&!answer&&!checking&&!other;
+retry.hidden=!!pending||!!checking||answer||!!ok;
+label.hidden=send.hidden=!ok;cancel.hidden=!pending;out.hidden=!answer;
+if(blocked||!ok)confirm.checked=false;
+confirm.disabled=!!pending||blocked;
+send.disabled=!ok||!!pending||blocked||!confirm.checked;
+if(blocked&&!pending&&!answer)text(status,editingHint);
+else if(status.textContent===editingHint)text(status,enabled?balance():'연결 상태를 다시 확인해 줘.');
+if(answer){
+var date=el('noteDate').value,input=el('noteQuestions');
+text(target,date?date+' 노트에 한 줄씩 추가할 수 있어. 직접 저장해야 반영돼.':'질문을 넣을 노트 날짜를 골라 줘.');
+actions.forEach(function(a){
+var added=input.value.split('\n').some(function(line){return line.trim()===a.question;});
+a.button.disabled=blocked||!date||input.disabled||added;
+text(a.button,added?'추가됨':'질문 추가');
+});
+}
+}
+function reset(){
+confirm.checked=false;answer=false;out.innerHTML='';actions=[];left=0;enabled=false;pending=null;checking=null;
+text(status,'');sync();
+}
+function stop(){
+if(!pending)return;
+reset();text(status,'기다리기를 취소했어. 잠시 뒤 남은 횟수를 확인해 줘.');
+}
+function check(){
+if(!current()||checking||pending||answer)return;
+reset();
+if(fetalReportRequest&&fetalReportRequest.token===token){text(status,'이전 요청이 끝나면 다시 확인해 줘.');return;}
+var tag=checking={};sync();text(status,'남은 횟수를 확인하고 있어.');
+callApi('apiFetalAIStatusV622',[token],9000).then(unwrap).then(function(r){
+if(!current()||checking!==tag)return;
+if(!r||typeof r.enabled!=='boolean'||!remaining(r.remaining))throw Error();
+checking=null;enabled=r.enabled;left=r.remaining;
+text(status,enabled?balance():'지금은 AI에 연결할 수 없어. 수치는 계속 볼 수 있어.');sync();
+}).catch(function(){if(current()&&checking===tag){reset();text(status,'연결 상태를 확인하지 못했어.');}});
+}
+function appendQuestion(q){
+var input=el('noteQuestions');
+if(!current()||!answer||locked()||changed()||!el('noteDate').value||input.disabled)return;
+if(input.value.split('\n').some(function(line){return line.trim()===q;}))return;
+var next=input.value+(input.value&&!/\n$/.test(input.value)?'\n':'')+q;
+if(next.length>3000){toast('질문을 더하면 3,000자를 넘어. 원문은 그대로 뒀어.');return;}
+input.value=next;input.dispatchEvent(new Event('input',{bubbles:true}));sync();
+toast(el('noteDate').value+' 노트에 질문을 넣었어. 확인 후 저장해 줘.');
+}
+function generate(){
+if(!current()||locked()||changed()||!enabled||!left||checking||pending||answer||!confirm.checked||fetalReportRequest&&fetalReportRequest.token===token)return;
+var tag=pending=fetalReportRequest={token:token};
+confirm.checked=false;sync();text(status,'선택한 항목의 설명을 준비하고 있어.');
+var payload={id:uuid(),metric:f.key,pair:pair.map(function(r){return {id:r.id,version:r.version};}),confirmed:true};
+callApi('apiFetalExplainV622',[token,payload],27000).then(unwrap).then(function(r){
+if(!current()||pending!==tag)return;
+if(!r||!remaining(r.remaining))throw Error();
+if(r.unavailable||changed()||locked()){
+var reason=r.unavailable?r.reason:'stale';
+reset();left=r.remaining;
+var messages={stale:'검진 기록을 다시 확인해 줘. 노트를 닫았다 열면 최신 내용을 볼 수 있어.',limit:'이번 달 횟수를 모두 썼어.',busy:'잠시 뒤 다시 확인해 줘.',duplicate:'이미 보낸 요청이야.',capacity:'API 사용 한도를 확인해 줘.',timeout:'응답을 기다리다 시간이 지났어.'};
+var suffix=reason==='stale'||reason==='disabled'?'':' '+balance();
+text(status,(messages[reason]||'설명을 받을 수 없어. 검진 수치는 그대로야.')+suffix);return;
+}
+if(typeof r.explanation!=='string'||!r.explanation.trim()||r.explanation.length>240||!Array.isArray(r.questions)||
+r.questions.length!==2||r.questions[0]===r.questions[1]||r.questions.some(function(q){return typeof q!=='string'||!q.trim()||q.length>120||/[\r\n]/.test(q);}))throw Error();
+pending=null;left=r.remaining;answer=true;text(status,balance());
+out.append(duoNode('strong','AI가 골라 준 설명과 질문'),duoNode('p',r.explanation),target);
+r.questions.forEach(function(q){
+var button=duoButton('질문 추가',function(){appendQuestion(q);},'secondary fetal-question'),line=duoNode('div','','fr-question');
+actions.push({button:button,question:q});line.append(duoNode('span',q),button);out.appendChild(line);
+});
+sync();
+}).catch(function(){if(current()&&pending===tag){reset();text(status,'결과를 확인하지 못했어. 자동으로 다시 보내지 않아.');}})
+.finally(function(){if(fetalReportRequest===tag)fetalReportRequest=null;if(fetalReportJob)fetalReportJob.sync();});
+}
+job.sync=sync;
+job.close=function(dispose){if(dispose)alive=false;box.open=false;reset();};
+confirm.onchange=sync;
+box.ontoggle=function(){if(!alive)return;if(box.open)check();else reset();};
+sync();
+}
 var noteState={owner:'',busy:false,loading:false,loaded:false,seq:0,editingId:'',attempt:null,notes:[],baseline:'',date:'',error:'',version:undefined,conflict:false};
 function noteFormData(){
-return {checkupDate:el('noteDate').value,questions:el('noteQuestions').value,result:el('noteResult').value,weight:el('noteWeight').value,bloodPressure:el('noteBp').value,babySize:el('noteBabySize').value};
+var data={checkupDate:el('noteDate').value,questions:el('noteQuestions').value,result:el('noteResult').value,weight:el('noteWeight').value,bloodPressure:el('noteBp').value,babySize:el('noteBabySize').value};
+if(typeof readFetalForm==='function'&&el('fetalFields')){
+var raw=readFetalForm();if(raw)data.fetal=raw;
+}
+return data;
 }
 function noteDraftKey(date){
 return 'ilkong_checkup_draft_'+currentUserId()+'_'+date;
 }
 function storeNoteDraft(){
 var data=noteFormData();
-if(!state.session||!isFinite(calendarDay(data.checkupDate))) return;
+if(!state.session||noteState.owner!==state.session.token||!isFinite(calendarDay(data.checkupDate))) return;
 var key=noteDraftKey(data.checkupDate);
 if(!noteFormDirty()){ storageRemove(key); return; }
 if(!storageSet(key,JSON.stringify({data:data,baseline:noteState.baseline,id:noteState.editingId,version:noteState.version,attempt:noteState.attempt}))){
@@ -12017,22 +12250,27 @@ fillNoteForm(draft.data,date);
 noteState.editingId=draft.id||'';
 noteState.version=draft.version;
 noteState.baseline=draft.baseline;
+if(typeof fillFetalForm==='function')fillFetalForm(draft.data.fetal,!!latest&&latest.fetal===draft.data.fetal);
 noteState.attempt=draft.attempt||null;
 noteState.conflict=(latest&&latest.id||'')!==noteState.editingId||!!(latest&&latest.version!==noteState.version);
 renderNoteFormState('이 기기에 보관한 미저장 노트를 불러왔어.');
 }
-var NOTE_FIELDS={questions:'물어볼 것',result:'검진 결과',weight:'몸무게',bloodPressure:'혈압',babySize:'아기 크기'};
+var NOTE_FIELDS={questions:'물어볼 것',result:'검진 결과',weight:'산모 몸무게',bloodPressure:'혈압',babySize:'아기 메모',fetal:'일콩이 측정값'};
+function noteFieldLabel(k,v){
+return k==='fetal'&&v&&typeof fetalFormText==='function'?fetalFormText(v):v;
+}
 function mergeNoteFields(base,latest,mine){
 var result={values:{},lines:{},choices:[]};
 Object.keys(NOTE_FIELDS).forEach(function(key){
 var was=String(base[key]||'').trim(),now=String(latest[key]||'').trim(),my=String(mine[key]||'').trim();
+if(key==='fetal'&&!was&&!now&&!my)return;
 if(key==='questions'||key==='result'){
 var parts=now===my||my===was?[now]:now===was?[my]:mergeLines(was,now,my);
 result.lines[key]=parts;
 parts.forEach(function(part,index){if(typeof part!=='string')result.choices.push({key:key,index:index,latest:part.latest,mine:part.mine,pick:'both'});});
 }else{
 result.values[key]=now===my||my===was?now:my;
-if(now!==my&&my!==was&&now!==was)result.choices.push({key:key,latest:now,mine:my,pick:'mine'});
+if(now!==my&&my!==was&&now!==was)result.choices.push({key:key,latest:now,mine:my,pick:key==='fetal'?'':'mine'});
 }
 });
 return result;
@@ -12051,9 +12289,11 @@ return ['questions','result'].filter(function(key){return values[key].length>300
 }
 function clearNoteMerge(){noteState.merge=null;el('noteMerge').innerHTML='';hide(el('noteMerge'));}
 function applyMergedNote(latest,values){
+var confirmed=el('fetalConfirmed')&&el('fetalConfirmed').checked&&noteState.date===latest.checkupDate;
 fillNoteForm(latest);
 var baseline=noteState.baseline;
 fillNoteForm(Object.assign({},latest,values));
+if(values.fetal&&values.fetal!==latest.fetal&&el('fetalConfirmed'))el('fetalConfirmed').checked=!!confirmed;
 noteState.baseline=baseline;noteState.error='';
 storeNoteDraft();
 }
@@ -12065,7 +12305,7 @@ line('h3','둘이 같은 곳을 다르게 고쳤어');
 line('p','겹치지 않은 내용은 이미 모두 합쳤어. 아래 '+merged.choices.length+'곳만 골라 줘.');
 merged.choices.forEach(function(choice){
 line('strong',NOTE_FIELDS[choice.key]);
-line('p','저장된 내용 · '+(choice.latest===null?'지움':choice.latest||'비어 있음')+'\n내 입력 · '+(choice.mine===null?'지움':choice.mine||'비어 있음'));
+line('p','저장된 내용 · '+(choice.latest===null?'지움':noteFieldLabel(choice.key,choice.latest)||'비어 있음')+'\n내 입력 · '+(choice.mine===null?'지움':noteFieldLabel(choice.key,choice.mine)||'비어 있음'));
 var row=document.createElement('div'),buttons=[];row.className='duo-tools note-merge-choice';
 var options=[['latest','저장된 내용'],['mine','내 입력']];
 if(typeof choice.index==='number')options.unshift(['both',choice.latest===null||choice.mine===null?'지우지 않기':'둘 다 남기기']);
@@ -12080,6 +12320,7 @@ paint();card.appendChild(row);
 var save=document.createElement('button');save.type='button';save.className='save';text(save,'고른 대로 합쳐서 저장');
 save.addEventListener('click',function(){
 if(noteState.merge!==merged||noteState.busy||noteState.loading)return;
+if(merged.choices.some(function(c){return !c.pick;})){toast('남길 측정값을 먼저 골라 줘.');return;}
 var values=mergedNoteValues(merged),long=noteTooLong(values);
 if(long){renderNoteFormState(NOTE_FIELDS[long]+'을 합치면 3,000자를 넘어. 한쪽만 고르거나 내 입력을 줄여 줘.');return;}
 clearNoteMerge();applyMergedNote(latest,values);saveCheckupNoteAction();
@@ -12096,6 +12337,7 @@ if(!ok||!noteState.conflict) return false;
 var data=noteFormData(),base=JSON.parse(noteState.baseline);
 var latest=id?noteState.notes.find(function(item){return item.id===id;}):noteForDate(data.checkupDate);
 if(!latest){noteState.orphan=true;renderNoteFormState('다른 기기에서 지운 노트야. '+(storeNoteDraft()?'입력은 이 기기에 보관했어.':'화면을 닫기 전에 내용을 복사해 줘.'));return false;}
+if(latest.checkupDate!==data.checkupDate){renderNoteFormState('검진 날짜가 달라서 합치지 않았어. 원래 날짜를 확인해 줘.');return false;}
 var merged=mergeNoteFields(base,latest,data);
 if(merged.choices.length){renderNoteMerge(latest,merged);return false;}
 var values=mergedNoteValues(merged),long=noteTooLong(values);
@@ -12121,7 +12363,7 @@ if(noteFormDirty()){toast('쓰던 내용을 먼저 저장해 줘.');return Promi
 var mine=noteFormData(),values={},clash=[];
 Object.keys(NOTE_FIELDS).forEach(function(key){
 if(key==='questions'||key==='result')values[key]=mergedText(mergeLines('',mine[key].trim(),String(other[key]||'').trim()));
-else {values[key]=mine[key]||other[key]||'';if(mine[key]&&other[key]&&mine[key]!==other[key])clash.push(NOTE_FIELDS[key]+' '+mine[key]+' / '+other[key]);}
+else {values[key]=mine[key]||other[key]||'';if(mine[key]&&other[key]&&mine[key]!==other[key])clash.push(NOTE_FIELDS[key]+' '+noteFieldLabel(key,mine[key])+' / '+noteFieldLabel(key,other[key]));}
 });
 if(noteTooLong(values)){renderNoteFormState('두 노트를 합치면 3,000자를 넘어. 한쪽 내용을 먼저 줄여 줘.');return Promise.resolve(false);}
 if(clash.length){renderNoteFormState('측정값이 서로 달라: '+clash.join(', ')+'. 한쪽을 고쳐서 같게 저장한 뒤 합쳐 줘.');return Promise.resolve(false);}
@@ -12149,7 +12391,7 @@ storageRemove(noteDraftKey(date));fillNoteForm(noteForDate(date),date);noteState
 }
 function copyNoteText(){
 var data=noteFormData();
-var value=Object.keys(data).map(function(k){return data[k];}).filter(Boolean).join('\n');
+var value=Object.keys(data).map(function(k){return noteFieldLabel(k,data[k]);}).filter(Boolean).join('\n');
 if(navigator.clipboard)navigator.clipboard.writeText(value).then(function(){toast('노트 내용을 복사했어.');}).catch(function(){prompt('내용을 선택해서 복사해 줘.',value);});
 else prompt('내용을 선택해서 복사해 줘.',value);
 }
@@ -12162,8 +12404,9 @@ noteState.editingId=note.id||''; noteState.version=note.version; noteState.confl
 el('noteDate').value=note.checkupDate||date||'';
 el('noteQuestions').value=note.questions||''; el('noteResult').value=note.result||'';
 el('noteWeight').value=note.weight||''; el('noteBp').value=note.bloodPressure||''; el('noteBabySize').value=note.babySize||'';
+if(typeof fillFetalForm==='function')fillFetalForm(note.fetal,!!note.id);
 noteState.date=el('noteDate').value; noteState.baseline=JSON.stringify(noteFormData());
-el('noteResultDetails').open=!!(note.result||note.weight||note.bloodPressure||note.babySize);
+el('noteResultDetails').open=!!(note.result||note.weight||note.bloodPressure||note.babySize||note.fetal);
 }
 function resetNoteContext(){
 var token=state.session&&state.session.token||'';
@@ -12201,6 +12444,7 @@ if(el('discardNoteDraft'))el('discardNoteDraft').classList.toggle('hidden',!note
 el('compareCheckupNote').classList.toggle('hidden',!noteState.conflict||!!noteState.merge);
 el('mergeDuplicateNote').classList.toggle('hidden',noteState.conflict||!duplicateNote());
 var locked=noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy;
+if(el('fetalFields'))el('fetalFields').disabled=!!(locked||noteState.unreadableFetal||!noteState.date);
 ['noteDate','noteQuestions','noteResult','noteWeight','noteBp','noteBabySize','newCheckupNote','saveCheckupNote','saveCheckupNoteBottom','mergeDuplicateNote'].forEach(function(id){el(id).disabled=locked;});
 var status=message||(noteState.orphan?'다른 기기에서 원본을 지웠어. 새 노트로 복사하거나 초안을 정리해 줘.':'')||noteState.error||(noteState.busy?'저장하는 중…':noteState.loading?'기존 노트를 확인하는 중…':noteFormDirty()?'아직 저장하지 않은 내용이 있어.':noteState.editingId?'저장된 노트를 이어 쓰는 중이야.':'질문을 먼저 저장하고 검진 후 결과를 덧붙여봐.');
 text(el('noteStatus'),status);
@@ -12214,6 +12458,7 @@ text(el('noteHistoryCount'),noteState.loaded?'지난 노트 '+noteState.notes.le
 el('noteScheduleSave').disabled=!!(state.checkupBusy||noteState.busy||noteState.loading);
 el('noteScheduleDate').disabled=!!(state.checkupBusy||noteState.busy||noteState.loading);
 Array.prototype.forEach.call(el('noteList').querySelectorAll('button'),function(button){button.disabled=locked;});
+if(typeof syncFetalQuestionDate==='function')syncFetalQuestionDate();
 }
 function changeNoteDate(){
 if(noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy) return;
@@ -12231,6 +12476,7 @@ function loadCheckupNotes(){
 if(!state.session||noteState.busy||state.checkupBusy) return Promise.resolve(false);
 var token=state.session.token,seq=++noteState.seq,hadLoaded=noteState.loaded,scheduleInput=el('noteScheduleDate').value;
 noteState.loading=true;noteState.error='';renderNoteFormState();
+if(typeof renderFetalReport==='function')renderFetalReport(null);
 return callApi('apiGetCheckupNotesV310',[token],20000).then(unwrap).then(function(data){
 if(!state.session||state.session.token!==token||noteState.owner!==token||seq!==noteState.seq) return false;
 noteState.notes=data&&data.notes||[];noteState.loaded=true;noteState.loading=false;
@@ -12272,12 +12518,15 @@ renderNoteFormState();
 }
 function renderNoteList(notes){
 var list=el('noteList');list.innerHTML='';
+if(typeof renderFetalReport==='function')renderFetalReport(notes);
 if(notes===null){list.innerHTML='<div class="comment-empty">지난 검진노트를 불러오는 중…</div>';return;}
 if(!notes.length){list.innerHTML='<div class="comment-empty">저장한 노트가 여기에 모여. 질문만 먼저 남겨도 좋아 🏥</div>';return;}
 notes.forEach(function(note){
 var item=document.createElement('div');item.className='note-item';
+if(item.dataset)item.dataset.noteId=note.id;
 var parts=[];
 if(note.weight)parts.push('⚖️ '+note.weight);if(note.bloodPressure)parts.push('🩺 '+note.bloodPressure);if(note.babySize)parts.push('👶 '+note.babySize);
+if(note.fetal)parts.push(noteFieldLabel('fetal',note.fetal));
 var html='<h4>🏥 '+escapeHtml(note.checkupDate)+'</h4>';
 if(parts.length)html+='<div>'+escapeHtml(parts.join(' · '))+'</div>';
 if(note.questions)html+='<div style="margin-top:5px"><strong>물어볼 것</strong><div class="comment-text">'+escapeHtml(note.questions)+'</div></div>';
@@ -12313,11 +12562,13 @@ if(error&&error.code==='CONFLICT')return loadCheckupNotes();
 }
 function saveCheckupNoteAction(combined){
 combined=combined===true;
-if(noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy||!state.session||noteState.conflict) return Promise.resolve(false);
+if(noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy||!state.session||noteState.owner!==state.session.token||noteState.conflict) return Promise.resolve(false);
 var payload=noteFormData();Object.keys(payload).forEach(function(key){payload[key]=String(payload[key]||'').trim();});
 payload.noteId=noteState.editingId;
 if(payload.noteId) payload.version=noteState.version;
 if(!payload.checkupDate){toast('검진 날짜를 먼저 골라 줘.');return Promise.resolve(false);}
+if(payload.checkupDate!==noteState.date){toast('검진 날짜를 다시 선택해 줘.');return Promise.resolve(false);}
+if(typeof checkFetalForm==='function'&&!checkFetalForm(payload))return Promise.resolve(false);
 var signature=JSON.stringify(payload);
 if(!noteState.attempt||noteState.attempt.signature!==signature)noteState.attempt={signature:signature,id:uuid()};
 if(typeof storageSet==='function') storeNoteDraft();
@@ -14929,7 +15180,7 @@ throw new Error('Supabase read mapping missing: '+name);
 }
 var SUPABASE_DIRECT_FUNCTIONS={
 apiYearV618:true,apiExpenseMonthV618:true,apiExpenseChangeV618:true,
-apiMonthAIStatusV619:true,apiPolishMonthV619:true,
+apiFetalAIStatusV622:true,apiFetalExplainV622:true,
 apiMonthV670:true,apiSaveMonthV670:true,apiCommentPinV660:true,apiSeePostsV680:true,apiNoteFaultV681:true,apiVisibleMarksV681:true,apiFamilyActivityV630:true,apiConversationV630:true,apiConfirmHandoverV630:true,
 apiSaveChecklistItemV500:true,apiGetPreparationPlanV500:true,apiSavePreparationPlanV500:true,
 apiCheckUpdatesV240:true,apiGetCapsulesV310:true,apiGetCheckupNotesV310:true,apiGetChecklistV320:true,
@@ -14950,7 +15201,7 @@ var requestBody={op:'direct_call',token:token,fn:name,args:(args||[]).slice(1),r
 function send(){ return supabaseRequest(requestBody,timeout); }
 if(name==='apiChangePinV320') return send();
 if(name==='apiNoteFaultV681') return send();
-if(name==='apiPolishMonthV619') return send();
+if(name==='apiFetalExplainV622') return send();
 return send().catch(function(error){
 var code=String(error&&error.code||'');
 var message=String(error&&error.message||'');
@@ -14980,9 +15231,9 @@ return callSupabaseLegacyApi(name,args,timeout);
 throw error;
 });
 }
-if(name==='apiPolishMonthV619'||name==='apiMonthAIStatusV619'){
+if(name==='apiFetalExplainV622'||name==='apiFetalAIStatusV622'){
 if(!SUPABASE_PRIMARY_WRITE_CUTOVER||!SUPABASE_DIRECT_ROLLOUT||!SUPABASE_DIRECT_FUNCTIONS[name]){
-return Promise.reject(new Error('현재 문장 다듬기를 사용할 수 없어.'));
+return Promise.reject(new Error('지금은 검진 해설을 사용할 수 없어.'));
 }
 return callSupabaseDirect(name,args,timeout);
 }

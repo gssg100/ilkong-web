@@ -4,16 +4,21 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.19.0';
+      var VERSION = '6.22.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-26',
         timezone: 'Asia/Seoul',
         notes: [
-          '우리의 한 달에서 직접 고른 장면만 확인하고 OpenAI로 일기·편지 문장 다듬기',
-          '연결하지 않아도 기기에서 초안을 만들고 직접 수정해 공유하기'
+          '검진노트에 검사 당시 주수와 일콩이의 측정값을 적고 지난 검진과 비교하기',
+          '선택한 수치만 확인하고 AI로 설명과 다음 진료 질문 고르기',
+          '우리의 한 달에는 두 사람이 직접 쓴 말을 그대로 남기기'
         ],
         history: [
+          {version:'6.19.0',date:'2026-12-26',notes:[
+          '우리의 한 달에서 직접 고른 장면만 확인하고 OpenAI로 일기·편지 문장 다듬기',
+          '연결하지 않아도 기기에서 초안을 만들고 직접 수정해 공유하기'
+          ]},
           {version:'6.18.0',date:'2026-12-26',notes:[
           '공동 지출에서 준비물과 결제·환불·주고받은 돈을 기록하고 월별로 정산하기',
           '우리의 한 해에서 월별 돌봄과 키·몸무게 변화, 두 사람의 성장일기와 추억 검색하기'
@@ -94,7 +99,7 @@
 
       function el(id){ return document.getElementById(id); }
       function show(node){ if(node) node.classList.remove('hidden'); }
-      function hide(node){ if(node) node.classList.add('hidden'); }
+      function hide(node){ if(node&&node.id==='checkupNotes'&&typeof clearFetalAI==='function')clearFetalAI(); if(node) node.classList.add('hidden'); }
       function text(node,value){ if(node) node.textContent = value == null ? '' : String(value); }
       function releaseDateLabel(isoDate){ return String(isoDate||'').replace(/-/g,'.'); }
       function releaseVersionLine(){
@@ -683,6 +688,14 @@
           el('postBody').value='Q. '+state.answerPrompt+'\nA. '+this.value;
           state.lastInteractionAt=Date.now();markComposerMutation();if(!e.isComposing)scheduleDraftSave();
         });
+        mountFetalForm();
+        el('goFetalInputs').onclick=function(){
+          el('noteResultDetails').open=true;
+          if(!el('noteDate').value||el('noteDate').value>today()){
+            toast('실제 검사일을 먼저 선택해 줘.');el('noteDate').focus();return;
+          }
+          el('fetalWeek').focus();
+        };
         el('noteDate').addEventListener('change',changeNoteDate);
         ['noteQuestions','noteResult','noteWeight','noteBp','noteBabySize'].forEach(function(id){el(id).addEventListener('input',function(){if(noteState.merge)clearNoteMerge();noteState.error='';storeNoteDraft();renderNoteFormState();});});
         el('noteHistory').addEventListener('toggle',function(){if(this.open)renderWeightChart(noteState.notes);});
@@ -1494,13 +1507,13 @@
           var entry=(pregnancy&&pregnancy.valid!==false&&phase!=='BORN')?weekGuideEntry(pregnancy.week):null;
           if(!entry){ hide(box); box.innerHTML=''; return; }
           var head='<span class="wg-emoji" aria-hidden="true">'+entry.e+'</span>'
-            +'<span class="wg-title"><strong>이번 주 일콩이는 '+escapeHtml(entry.s)+'</strong>'
+            +'<span class="wg-title"><strong>이 주수의 일반 정보 · '+escapeHtml(entry.s)+'</strong>'
             +(entry.z?'<span class="wg-size">'+escapeHtml(entry.z)+'</span>':'')+'</span>'
             +'<span class="wg-chevron" aria-hidden="true">'+(state.weekGuideOpen?'▲':'▼')+'</span>';
           var body;
           if(state.weekGuideOpen){
             body='<div class="wg-detail">'
-              +'<p><strong>👶 지금 일콩이는</strong> '+escapeHtml(entry.b)+'</p>'
+              +'<p><strong>👶 이 시기 아기는</strong> '+escapeHtml(entry.b)+'</p>'
               +(entry.x?'<p><strong>🔬 더 자세히</strong> '+escapeHtml(entry.x)+'</p>':'')
               +(entry.m?'<p><strong>🤰 엄마 몸은</strong> '+escapeHtml(entry.m)+'</p>':'')
               +(entry.t?'<p><strong>💡 이번 주 팁</strong> '+escapeHtml(entry.t)+'</p>':'')
@@ -1519,6 +1532,10 @@
           box.innerHTML='<button id="weekGuideToggle" class="wg-toggle" type="button" aria-expanded="'+(state.weekGuideOpen?'true':'false')+'">'+head+'</button>'+body;
           var toggle=box.querySelector('#weekGuideToggle');
           if(toggle) toggle.addEventListener('click',function(){ state.weekGuideOpen=!state.weekGuideOpen; renderWeekGuide(pregnancy); });
+          var growth=document.createElement('button');
+          growth.type='button';growth.className='home-text-button guide-measure';
+          growth.textContent='우리 아기 검진 기록과 성장 비교 ›';
+          growth.onclick=function(){openCheckupNotes();};box.appendChild(growth);
           show(box);
         } catch(guideError){ hide(box); }
       }
@@ -3219,7 +3236,6 @@
       // 집에서 주 1회 재는 흐름을 만들고, 임신 전 BMI 기준 권장 증가 범위를 함께 그린다.
       // @include modules/health.js
       // @include modules/family.js
-      // @include modules/monthai.js
       // @include modules/duo.js
       // @include modules/year.js
       // @include modules/expenses.js
@@ -4037,6 +4053,8 @@
         });
       }
 
+      // @include modules/fetalform.js
+      // @include modules/fetalreport.js
       // @include modules/checkup.js
       // @include modules/merge.js
 
