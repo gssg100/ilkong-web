@@ -5,6 +5,26 @@
       }
       function careCurrent(c){return !!(state.session&&state.session.token===c.owner&&state.nursery===c);}
       function careNow(){return toKst(new Date()).toISOString().slice(11,16);}
+      function refreshCareClock(field){
+        var c=state.nursery;
+        if(!c||!careCurrent(c)||state.logoutBusy||document.hidden||el('nursery').classList.contains('hidden'))return;
+        var date=el('careDate'),time=el('careTime'),now=today(),limit=el('careSummaryDay').max;
+        date.max=now;
+        // 자동 입력 상태일 때만 현재 시각을 따른다. 날짜와 시각을 직접 고르는 중이면 그 값을 유지한다.
+        if(!c.dirty&&(field||document.activeElement!==date&&document.activeElement!==time)){
+          var clock=careNow();
+          if(field!==date&&(date.value!==now||time.value!==clock)){
+            date.value=now;
+            if(field!==time)time.value=clock;
+            if(!field)syncCareControls(c);
+          }
+        }
+        if(c.day&&limit&&limit!==now)reloadCareDay(c);
+      }
+      function reloadCareDay(c){
+        if(!c||!c.day)return;
+        return loadCareDay(c,c.day===el('careSummaryDay').max?today():c.day);
+      }
       function renderFamilyActions(p){
         var born=!!(p&&p.phase==='BORN');
         el('pregActions').classList.toggle('hidden',!p||born);
@@ -262,7 +282,7 @@
             state.careHome=null;state.recordsStale=true;
             toast('대기 중이던 '+sent+'건을 공유했어.');
             if(state.nursery&&careCurrent(state.nursery)&&!el('nursery').classList.contains('hidden')){
-              if(state.nursery.day)loadCareDay(state.nursery,state.nursery.day);
+              reloadCareDay(state.nursery);
               loadCare(state.nursery,false);
             }
             loadHome({source:'care',force:true}).catch(function(){toast('공유는 완료됐어. 홈을 다시 불러와 줘.');});
@@ -584,7 +604,7 @@
         el('careRefresh').onclick=function(){
           var c=state.nursery;
           if(!c||!careCurrent(c))return;
-          loadCareDay(c,c.day);loadCare(c,false);
+          reloadCareDay(c);loadCare(c,false);
         };
         el('careShowDay').onclick=function(){
           el('careDailyTitle').focus({preventScroll:true});
@@ -595,14 +615,11 @@
         el('careSummaryDay').onchange=function(){loadCareDay(state.nursery,this.value);};
         el('careToday').onclick=function(){loadCareDay(state.nursery,today());};
         function reloadDay(){
-          var c=state.nursery;
-          if(c&&c.day)loadCareDay(c,c.day);
+          reloadCareDay(state.nursery);
         }
         el('careDayRetry').onclick=reloadDay;
         window.addEventListener('online',reloadDay);
-        document.addEventListener('visibilitychange',function(){
-          if(!document.hidden&&el('careSummaryDay').max!==today())reloadDay();
-        });
+        document.addEventListener('visibilitychange',function(){refreshCareClock();});
         el('careMore').onclick=function(){loadCare(state.nursery,true);};
         el('careSchedule').onclick=function(){careAppointment('');};
         el('careVaccine').onclick=function(){careAppointment('예방접종');};
@@ -613,10 +630,15 @@
           if(!confirm(c.type+' 입력만 지울까? 이미 공유된 글은 기록 탭에 남아.'))return;
           clearCareType(c);renderFamilyActions(state.home&&state.home.app.pregnancy);
         };
-        el('careFields').oninput=rememberCare;
+        el('careFields').oninput=function(event){
+          refreshCareClock(event.target);
+          return rememberCare();
+        };
         el('careChoice').onchange=function(){
           var c=state.nursery,d=c&&c.drafts[c.type];
-          if(c&&(!d||d.choice!==el('careChoice').value))rememberCare();
+          if(c&&(!d||d.choice!==el('careChoice').value)){
+            refreshCareClock(el('careChoice'));rememberCare();
+          }
         };
         document.querySelectorAll('[data-care]').forEach(function(b){
           b.onclick=function(){

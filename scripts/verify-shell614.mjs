@@ -16,7 +16,7 @@ function deferred(){
   const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});
   return {promise,resolve,reject};
 }
-function device({empty=false,readFails=false,writeFails=false}={}){
+function device({empty=false,readFails=false,writeFails=false,readGate}={}){
   const timers=new Map(),events={},messages=[],writes=[],requests=[];
   let now=0,id=0,activated=false;
   let saved=empty?undefined:new Response(html(version),{headers:{'X-Ilkong-Release':version}});
@@ -25,6 +25,7 @@ function device({empty=false,readFails=false,writeFails=false}={}){
     match:async key=>{
       assert.equal(key,scope+'index.html');
       if(readFails)throw Error('No local storage');
+      if(readGate)await readGate.promise;
       return saved;
     },
     put:async(key,response)=>{
@@ -153,4 +154,50 @@ test('an older late response cannot replace a newer copy or post a stale update'
   first.network.resolve(page('99.9.0'));await first.finish();
   assert.deepEqual(d.writes,['99.10.0']);assert.equal(d.messages.length,2);
   assert.equal(await d.saved().text(),html('99.10.0'));
+});
+test('a fast but stale index never replaces the installed screen after an update',async()=>{
+  for(const path of ['', '?updated='+version,'index.html?from=app']){
+    const d=device(),saved=d.saved(),view=d.open(path);
+    await d.tick(150);view.network.resolve(page('6.13.0'));await view.finish();
+    assert.equal(view.answer,saved);assert.equal(d.timers.size,0);
+    assert.deepEqual(d.writes,[]);assert.deepEqual(d.messages,[]);
+  }
+});
+test('selection compares numeric major, minor and patch, and keeps an equal network result',async()=>{
+  const d=device();
+  for(const [from,to] of [['99.10.11','99.10.9'],['99.10.11','99.9.22'],['100.0.0','99.10.11']]){
+    const newer=d.open();newer.network.resolve(page(from));await newer.finish();
+    assert.equal(newer.answer.version,from);
+    const saved=d.saved(),stale=d.open('index.html');
+    stale.network.resolve(page(to));await stale.finish();
+    assert.equal(stale.answer,saved);assert.equal(d.saved(),saved);
+  }
+  assert.deepEqual(d.writes,['99.10.11','100.0.0']);
+  assert.deepEqual(d.messages,[]);
+});
+test('missing or unreadable storage never delays even a valid earlier screen',async()=>{
+  for(const opts of [{empty:true},{readFails:true}]){
+    const d=device(opts),view=d.open();
+    view.network.resolve(page('6.13.0'));await d.tick(0);
+    assert.equal(view.answer.version,'6.13.0');assert.equal(d.timers.size,0);await view.finish();
+  }
+});
+test('a blocked storage read does not delay a current or newer network screen',async()=>{
+  for(const v of [version,next]){
+    const gate=deferred(),d=device({readGate:gate}),view=d.open();
+    view.network.resolve(page(v));await d.tick(0);
+    assert.equal(view.answer.version,v);assert.equal(d.timers.size,0);
+    gate.resolve();await view.finish();
+  }
+});
+test('a known older screen waits only for the remainder of the 550ms grace period',async()=>{
+  for(const recovered of [true,false]){
+    const gate=deferred(),d=device({readGate:gate}),view=d.open('?updated='+version);
+    await d.tick(150);view.network.resolve(page('6.13.0'));
+    await d.tick(399);assert.equal(view.answer,undefined);
+    if(recovered){gate.resolve();await d.tick(0);assert.equal(view.answer,d.saved());}
+    else{await d.tick(1);assert.equal(view.answer.version,'6.13.0');gate.resolve();}
+    await view.finish();assert.deepEqual(d.writes,[]);assert.deepEqual(d.messages,[]);
+    assert.equal(d.timers.size,0);
+  }
 });

@@ -4,17 +4,21 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.14.0';
+      var VERSION = '6.14.1';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-26',
         timezone: 'Asia/Seoul',
         notes: [
+          '자정이 지나면 빈 돌봄 양식과 오늘 요약을 새 날짜에 맞추고 작성 중인 기록은 그대로 유지하기',
+          '업데이트 중 이전 화면이 도착해도 기기에 저장된 최신 화면으로 열기'
+        ],
+        history: [
+          {version:'6.14.0',date:'2026-12-26',notes:[
           '육아 기록에서 하루 수유량과 이유식, 기저귀와 수면을 날짜별로 확인하기',
           '양을 비워 둔 기록과 0을 구분하고, 자정을 넘긴 수면은 각 날짜에 나누어 보기',
           '연결이 느릴 때 기기에 저장해 둔 첫 화면을 더 빨리 열기'
-        ],
-        history: [
+          ]},
           {version:'6.13.0',date:'2026-12-26',notes:[
           '날짜가 바뀐 뒤 쓰던 글을 이어 쓸 때 작성일과 오늘 중에서 기록 날짜 고르기',
           '돌봄을 남긴 뒤 같은 종류로 계속 입력하고 목록이 바뀌면 이전 기록을 다시 확인하기',
@@ -1791,6 +1795,7 @@
       }
 
       function refreshDateContext(){
+        if(typeof refreshCareClock==='function')refreshCareClock();
         syncComposerDate();
         if(state.checkinDay&&!el('checkin').classList.contains('hidden'))renderCheckinDay();
         if((state.recordDateManual||state.composerOriginDay)&&!el('composer').classList.contains('hidden')&&typeof renderComposerDateHint==='function')renderComposerDateHint();

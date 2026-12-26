@@ -1,9 +1,9 @@
 /*
- * 일콩 기록 서비스워커 v6.14.0 (업데이트 기준일 2026-12-26 KST)
+ * 일콩 기록 서비스워커 v6.14.1 (업데이트 기준일 2026-12-26 KST)
  * 화면(껍데기)을 기기에 저장해 인터넷이 없어도 앱이 열리게 한다.
  * 백그라운드 Web Push 알림 수신 및 탭 이동 지원.
  */
-var CACHE = 'ilkong-shell-v6.14.0';
+var CACHE = 'ilkong-shell-v6.14.1';
 var CACHE_PREFIX = 'ilkong-shell-';
 var SHELL = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -57,21 +57,24 @@ function storeScreen(cache, screen) {
   var headers = { 'Content-Type': 'text/html; charset=utf-8', 'X-Ilkong-Release': screen.version };
   return cache.put(shellUrl(), new Response(screen.html, { status: 200, headers: headers }));
 }
+function compareRelease(left, right) {
+  if (!/^\d+\.\d+\.\d+$/.test(left)) return -1;
+  var a = left.split('.').map(Number), b = right.split('.').map(Number);
+  for (var i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1;
+  }
+  return 0;
+}
+function savedVersion(response) {
+  return response && response.headers && response.headers.get('X-Ilkong-Release');
+}
 // 두 창의 응답 순서가 뒤집혀도 이전 버전이 최신 저장본을 덮지 않는다.
 var savingScreen = Promise.resolve();
 function keepScreen(screen) {
   savingScreen = savingScreen.then(function () {
     return caches.open(CACHE).then(function (cache) {
       return cache.match(shellUrl()).then(function (saved) {
-        var previous = saved && saved.headers.get('X-Ilkong-Release');
-        if (previous) {
-          var a = previous.split('.').map(Number), b = screen.version.split('.').map(Number);
-          for (var i = 0; i < 3; i++) {
-            if (a[i] > b[i]) return false;
-            if (a[i] < b[i]) break;
-          }
-          if (previous === screen.version) return false;
-        }
+        if (compareRelease(savedVersion(saved), screen.version) >= 0) return false;
         return storeScreen(cache, screen).then(function () { return true; });
       });
     });
@@ -81,7 +84,8 @@ function keepScreen(screen) {
 function openScreen(event, request, url) {
   var home = new URL('./', self.registration.scope).pathname;
   var isHome = url.pathname === home || url.pathname === home + 'index.html';
-  var saved = savedScreen();
+  var cached;
+  var saved = savedScreen().then(function (response) { cached = response; return response; });
   var network = fetch(request).then(function (response) {
     if (!response || response.status >= 500) return null;
     if (!isHome) return { response: response };
@@ -91,14 +95,25 @@ function openScreen(event, request, url) {
   }).catch(function () { return null; });
   // 저장본을 읽는 시간도 한도에 포함한다. 저장본이 없는 첫 실행은 기존 20초를 보장한다.
   var fallbackTimer, retryTimer;
+  var grace = new Promise(function (resolve) {
+    fallbackTimer = setTimeout(resolve, isHome ? 550 : 8000);
+  });
   var fallback = new Promise(function (resolve) {
-    fallbackTimer = setTimeout(function () {
+    grace.then(function () {
       saved.then(function (screen) { if (screen) resolve({ response: screen }); });
-    }, isHome ? 550 : 8000);
+    });
     retryTimer = setTimeout(function () { resolve({ response: retryScreen() }); }, 20000);
   });
   var choice = Promise.race([fallback, network.then(function (page) {
-    return page || saved.then(function (screen) { return { response: screen || retryScreen() }; });
+    if (!page) return saved.then(function (screen) { return { response: screen || retryScreen() }; });
+    if (!page.screen) return page;
+    // 배포 직후 일부 경로에서 이전 HTML이 더 빨리 올 수 있다. 저장과 표시 모두 버전을 비교한다.
+    function choose(response) {
+      return compareRelease(savedVersion(response), page.screen.version) > 0 ? { response: response } : page;
+    }
+    // 정상 응답을 느린 저장소 때문에 늦추지 않는다. 워커보다 오래된 응답만 남은 시간 안에 대조한다.
+    if (cached || compareRelease(CACHE.slice(CACHE_PREFIX.length + 1), page.screen.version) <= 0) return choose(cached);
+    return Promise.race([saved, grace]).then(choose);
   })]);
   // 늦게 도착한 새 화면은 다음 실행을 위해 저장만 한다. 작성 중인 창은 이동시키지 않는다.
   event.waitUntil(Promise.all([network, choice]).then(function (pages) {

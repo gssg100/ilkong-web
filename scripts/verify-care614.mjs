@@ -44,6 +44,57 @@ function world(){
   const rows=()=>el('careDailyBody').children.map(row=>row.children.map(n=>n.textContent));
   return {c,el,care,state,events,jobs,requests,rows};
 }
+test('the first measurement on a clean form follows the current KST minute and the new day',()=>{
+  const {c,care,el,jobs}=world();
+  c.fillCare(care,null,'수유');
+  c.loadCareDay(care,day);
+  c.today=()=> '2026-12-27';c.careNow=()=> '00:01';
+  el('careValue').value='40';
+  el('careFields').oninput({target:el('careValue')});
+  const record=c.carePayload(c.careSnapshot());
+  assert.equal(record.recordDate,'2026-12-27');
+  assert.equal(record.care.time,'00:01');
+  assert.equal(record.care.amount,40);
+  assert.equal(el('careDate').max,'2026-12-27');
+  assert.equal(jobs.at(-1).params.day,'2026-12-27');
+  c.refreshCareClock();assert.equal(jobs.length,2);
+});
+test('a resumed draft keeps the original date and time while the current day moves forward',()=>{
+  const {c,care,el,events,jobs}=world();c.loadCareDay(care,day);
+  c.today=()=> '2026-12-27';c.careNow=()=> '00:05';events.visibilitychange();
+  assert.equal(el('careDate').value,day);
+  assert.equal(el('careTime').value,draft.time);
+  assert.equal(el('careDate').max,'2026-12-27');
+  assert.equal(jobs.at(-1).params.day,'2026-12-27');
+  assert.equal(el('careMemo').value,draft.memo);
+});
+test('future limits advance without moving historical summaries on reconnect or resume',()=>{
+  const {c,care,el,events,jobs}=world();
+  c.loadCareDay(care,'2026-12-21');
+  c.today=()=> '2026-12-27';events.online();events.visibilitychange();
+  assert.equal(jobs.length,2);assert.equal(jobs.at(-1).params.day,'2026-12-21');
+  assert.equal(el('careSummaryDay').max,'2026-12-27');
+  c.loadCareDay(care,'2026-12-27');c.today=()=> '2026-12-28';
+  events.online();assert.equal(jobs.at(-1).params.day,'2026-12-28');
+});
+test('manually entered dates and times are kept, including the first edit after midnight',()=>{
+  for(const id of ['careDate','careTime']){
+    const {c,care,el}=world();
+    c.fillCare(care,null,'수유');
+    c.today=()=> '2026-12-27';c.careNow=()=> '00:05';
+    const manual=id==='careDate'?'2026-12-20':'00:02';
+    el(id).value=manual;el('careFields').oninput({target:el(id)});
+    c.refreshCareClock();
+    assert.equal(el(id).value,manual);
+    if(id==='careTime')assert.equal(el('careDate').value,'2026-12-27');
+  }
+});
+test('a hidden sheet cannot switch dates or request a day summary',()=>{
+  const {c,care,el,events,jobs}=world();
+  c.loadCareDay(care,day);c.hide(el('nursery'));
+  c.today=()=> '2026-12-27';events.visibilitychange();c.refreshCareClock();
+  assert.equal(jobs.length,1);assert.equal(el('careSummaryDay').value,day);
+});
 test('feeding records retain the difference between zero and a missing amount, with units and a readable header',()=>{
   const {c}=world();
   for(const [choice,unit] of [['모유','mL'],['혼합','mL'],['분유','mL'],['이유식','g']]){
