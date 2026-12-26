@@ -239,6 +239,7 @@
       var SUPABASE_DIRECT_FUNCTIONS={
         apiYearV618:true,apiExpenseMonthV618:true,apiExpenseChangeV618:true,
         apiFetalAIStatusV622:true,apiFetalExplainV622:true,
+        apiCareAIStatusV624:true,apiCareExplainV624:true,
         apiMonthV670:true,apiSaveMonthV670:true,apiCommentPinV660:true,apiSeePostsV680:true,apiNoteFaultV681:true,apiVisibleMarksV681:true,apiFamilyActivityV630:true,apiConversationV630:true,apiConfirmHandoverV630:true,
         apiSaveChecklistItemV500:true,apiGetPreparationPlanV500:true,apiSavePreparationPlanV500:true,
         apiCheckUpdatesV240:true,apiGetCapsulesV310:true,apiGetCheckupNotesV310:true,apiGetChecklistV320:true,
@@ -265,6 +266,7 @@
           if(name==='apiChangePinV320') return send();
           if(name==='apiNoteFaultV681') return send();
           if(name==='apiFetalExplainV622') return send();
+          if(name==='apiCareExplainV624') return send();
           // 직접 저장은 요청번호/인자 해시로 멱등 처리된다. 그래서 게이트웨이·일시 네트워크
           // 오류만 한 번 재시도해도 같은 기록이 두 번 생기지 않는다.
           return send().catch(function(error){
@@ -299,9 +301,9 @@
             throw error;
           });
         }
-        if(name==='apiFetalExplainV622'||name==='apiFetalAIStatusV622'){
+        if(name==='apiFetalExplainV622'||name==='apiFetalAIStatusV622'||name==='apiCareAIStatusV624'||name==='apiCareExplainV624'){
           if(!SUPABASE_PRIMARY_WRITE_CUTOVER||!SUPABASE_DIRECT_ROLLOUT||!SUPABASE_DIRECT_FUNCTIONS[name]){
-            return Promise.reject(new Error('지금은 검진 해설을 사용할 수 없어.'));
+            return Promise.reject(new Error('지금은 AI 해설을 사용할 수 없어.'));
           }
           return callSupabaseDirect(name,args,timeout);
         }

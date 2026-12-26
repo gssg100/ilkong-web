@@ -1,0 +1,125 @@
+      // 신청한 항목의 두 시점만 보여 주고, 화면에 표시한 숫자로만 동의를 받는다.
+      var careRequest624=null;
+      function careExplain624(body,index,data){
+        var c=state.nursery,job=c&&c.comparison;
+        if(!job||!careCurrent(c))return;
+        var token=c.owner,growth=job.mode==='growth',revision=job.revision,asOf=job.end,node=duoNode;
+        var metrics=growth?['weight','length','height','unknown','head']:['milk','food','sleep','diaper'];
+        var names=growth?['몸무게','누운 키','선 키','','머리둘레']:['수유','이유식','수면','기저귀'];
+        var metric,values,choices={},picker=node('select'),preview=node('p'),out=node('div'),status=node('p','','upload-note');
+        var box=node('details'),label=node('label'),agree=node('input'),send=duoButton('이 수치만 보내고 해설 보기',generate,'save');
+        var retry=duoButton('연결 상태 확인',check,'home-text-button'),cancel=duoButton('기다리기 취소',stop,'home-text-button');
+        var checking=null,pending=null,left=0,enabled=false,answered=false;
+        function note(s){return node('p',s,'upload-note');}
+        function skip(s){var reason=note(s);reason.id='careReason624';body.append(reason);}
+        if(!revision)return skip('새로고침으로 기록을 다시 확인하면 AI 해설을 볼 수 있어.');
+        if(growth){
+          metric=metrics[index];
+          if(metric==='unknown')return skip('키는 누워서 쟀는지 서서 쟀는지 확인해야 AI 해설을 볼 수 있어.');
+          if(data.length<2)return skip('다른 날에 같은 항목을 한 번 더 기록하면 AI 해설을 볼 수 있어.');
+          if(data[0].duplicate||data[1].duplicate)return skip('최근 두 시점에 겹친 측정이 있어 AI 해설을 보류했어.');
+          if(data[0].day===data[1].day)return skip('최근 두 측정이 같은 날이라 AI 해설을 보류했어.');
+          values=data.slice(0,2).reverse().map(function(r){return [r.age,r.value,r.place];});
+        }else{
+          metrics.forEach(function(key,i){
+            var pair=data.map(function(group){
+              var t=lifeTotal623(group,key);
+              return [t.size,t.days,t.count,t.amount,t.measured,t.missing];
+            });
+            var opt=node('option',names[i]);opt.value=key;opt.disabled=!pair[0][1]||!pair[1][1];
+            if(!opt.disabled){choices[key]=pair;if(!metric)metric=key;}
+            picker.append(opt);
+          });
+          if(!metric)return skip('두 기간에 모두 기록한 항목이 있어야 AI 해설을 볼 수 있어.');
+          picker.value=metric;picker.id='careMetric624';picker.setAttribute('aria-label','AI 해설을 볼 생활 항목');
+          picker.onchange=function(){
+            if(pending||!Object.hasOwn(choices,picker.value)){picker.value=metric;return;}
+            metric=picker.value;showValues();agree.checked=false;
+            if(answered){reset();check();}else sync();
+          };
+        }
+        function showValues(){
+          var i=metrics.indexOf(metric);
+          if(!growth)values=choices[metric];
+          var lines=[names[i]+' · '+(growth?'최근 두 측정':index<0?'주간 비교':'같은 요일 비교')];
+          values.forEach(function(v,n){
+            if(growth){lines.push('생후 '+v[0]+'일 · '+v[1]+(i?' cm':' kg')+' · '+v[2]);return;}
+            var prefix=index<0?(n?'최근':'이전'):(n?'선택일':'일주일 전');
+            lines.push(prefix+' · '+v[0]+'일 중 '+v[1]+'일 기록 · '+v[2]+(metric==='sleep'?'분':'회'));
+            if(i<2)lines.push((v[4]?v[3]+(i?' g':' mL'):'양 미입력')+' · 양 기록 '+v[4]+'일 · 양 누락 '+v[5]+'회');
+          });
+          preview.textContent=lines.join('\n');
+        }
+        box.id='careAI624';status.id='careStatus624';preview.id='carePreview624';out.id='careOutput624';
+        agree.type='checkbox';agree.id='careConfirm624';agree.autocomplete='off';agree.checked=false;
+        send.id='careSend624';cancel.id='careCancel624';retry.id='careRetry624';
+        status.setAttribute('role','status');out.setAttribute('aria-live','polite');
+        label.append(agree,node('span','위 건강 정보를 OpenAI에 보내는 데 동의해.'));
+        box.append(node('summary','AI로 변화 이해하기'),note('AI가 이 기록에 맞는 설명과 진료 질문 두 가지를 골라 줘. 건강 상태는 진료 때 확인해 줘.'));
+        if(!growth)box.append(picker);
+        box.append(preview,note('날짜·이름·메모·사진은 보내지 않아. 보낸 정보와 답변은 안전 점검 기록에 통상 최대 30일 남을 수 있어.'),
+          note('검진 AI와 합쳐 1인당 월 3회야. 전송 후 취소·실패해도 차감될 수 있고, 크레딧 소진 후에는 요금이 발생할 수 있어.'),
+          status,retry,label,send,cancel,out);
+        body.append(box);
+        function current(){
+          return box.isConnected&&box.open&&careCurrent(c)&&c.owner===token&&!state.logoutBusy&&c.comparison===job&&
+            job.end===asOf&&today()===asOf&&job.revision===revision&&careBirth623()===job.birth&&!el('nursery').classList.contains('hidden');
+        }
+        function waiting(){return careRequest624&&careRequest624.token===token;}
+        function valid(n){return Number.isInteger(n)&&n>=0&&n<=3;}
+        function balance(){return left?'이번 달 '+left+'회 남았어.':'이번 달 횟수를 모두 썼어.';}
+        function sync(){
+          var ready=enabled&&left&&!pending&&!answered&&!checking;
+          if(!ready)agree.checked=false;
+          agree.disabled=!ready;picker.disabled=!!pending;
+          label.hidden=send.hidden=!ready;send.disabled=!ready||!agree.checked;
+          retry.hidden=!!(pending||checking||answered||ready);cancel.hidden=!pending;out.hidden=!answered;
+        }
+        function reset(message){
+          pending=checking=null;enabled=answered=false;left=0;
+          out.replaceChildren();status.textContent=message||'';sync();
+        }
+        function check(){
+          if(!current()||checking||pending||answered)return;
+          if(waiting())return reset('이전 요청이 끝난 뒤 다시 확인해 줘.');
+          reset('남은 횟수를 확인하고 있어.');
+          var tag=checking={};sync();
+          callApi('apiCareAIStatusV624',[token],9000).then(unwrap).then(function(r){
+            if(!current()||tag!==checking)return;
+            if(!r||!valid(r.remaining)||typeof r.enabled!=='boolean')throw Error();
+            checking=null;enabled=r.enabled;left=r.remaining;
+            status.textContent=enabled?balance():'지금은 AI에 연결할 수 없어. 기록은 계속 볼 수 있어.';sync();
+          }).catch(function(){if(current()&&checking===tag)reset('연결 상태를 확인하지 못했어.');});
+        }
+        function stop(){
+          if(pending)reset('기다리기를 취소했어. 잠시 뒤 남은 횟수를 확인해 줘.');
+        }
+        function generate(){
+          if(!current()||!enabled||!left||checking||pending||answered||!agree.checked||waiting()||!growth&&metric!==picker.value)return;
+          var tag=pending=careRequest624={token:token};
+          var payload={id:uuid(),confirmed:true,revision:revision,asOf:asOf,metric:metric,period:growth?-1:index,values:values};
+          status.textContent='해설을 준비하고 있어.';sync();
+          callApi('apiCareExplainV624',[token,payload],30000).then(unwrap).then(function(r){
+            if(!current()||pending!==tag)return;
+            if(!r||!valid(r.remaining))throw Error();
+            left=r.remaining;
+            if(r.unavailable){
+              var messages={stale:'기록이 달라졌어. 새로고침 후 다시 확인해 줘.',limit:'이번 달 횟수를 모두 썼어.',busy:'잠시 뒤 다시 확인해 줘.',duplicate:'이미 보낸 요청이야.',capacity:'API 사용 한도를 확인해 줘.',timeout:'응답 시간이 초과됐어.'};
+              return reset((messages[r.reason]||'해설을 받을 수 없어. 기록은 그대로야.')+(['stale','disabled','limit'].includes(r.reason)?'':' '+balance()));
+            }
+            if(typeof r.explanation!=='string'||!r.explanation.trim()||r.explanation.length>360||!Array.isArray(r.questions)||
+              r.questions.length!==2||r.questions.some(function(q){return typeof q!=='string'||!q.trim()||q.length>160||/[\r\n]/.test(q);})||
+              r.questions[0].trim()===r.questions[1].trim())throw Error();
+            pending=null;answered=true;status.textContent=balance();
+            var list=node('ul');
+            r.questions.forEach(function(q){list.append(node('li',q));});
+            out.append(node('strong',names[metrics.indexOf(metric)]+' 해설'),node('p',r.explanation),node('strong','진료 때 물어볼 질문'),list);
+            sync();
+          }).catch(function(){
+            if(current()&&pending===tag)reset('해설을 확인하지 못했어. 자동으로 다시 보내지 않아.');
+          }).finally(function(){if(careRequest624===tag)careRequest624=null;});
+        }
+        agree.onchange=sync;
+        box.ontoggle=function(){if(box.open)check();else reset();};
+        showValues();sync();
+      }

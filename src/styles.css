@@ -962,3 +962,20 @@
 .gr-list th{background:var(--accent2)}
 .gr-list small{display:block;color:var(--muted);font-size:12px}
 .gr-list tr>:last-child{text-align:right}
+#careAI624{margin-top:14px;border-top:1px solid var(--line);font-size:14px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+#careAI624 [hidden]{display:none!important}
+#careAI624 summary{font-weight:750;color:var(--accent);cursor:pointer;min-height:44px;padding:12px 0 8px}
+#careAI624[open] summary{padding-bottom:0}
+#careAI624 label{display:flex;align-items:center;gap:10px;min-height:44px;margin:9px 0;color:var(--ink)}
+#careConfirm624{width:21px;height:21px;flex:none;accent-color:var(--accent);margin:0}
+#carePreview624{border-radius:12px;background:var(--accent2);color:var(--ink);font-size:13px;white-space:pre-line;padding:10px;margin:10px 0;font-variant-numeric:tabular-nums}
+#careAI624 #careMetric624{margin:10px 0}
+#careAI624 #careSend624{width:100%;margin:0}
+#careAI624 #careStatus624{font-weight:700;color:var(--accent)}
+#careAI624 #careCancel624,#careAI624 #careRetry624{font-size:14px;text-decoration:underline}
+#careOutput624{margin-top:10px;border-top:1px solid var(--line);padding-top:12px}
+#careOutput624 p,#careOutput624 ul{margin:6px 0 12px}
+#careOutput624 p{white-space:pre-line}
+#careOutput624 ul{padding-left:18px}
+#careAI624 #careSend624:disabled{opacity:.56;cursor:default}
+#careOutput624 li+li{margin-top:7px}

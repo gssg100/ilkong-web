@@ -15,7 +15,7 @@
         if(reset||!birth||job&&(job.birth!==birth||job.end!==today()))careHide623();
         el('careTools623').classList.toggle('hidden',!birth);
       }
-      function carePages623(filters,current){
+      function carePages623(filters,current,job){
         var changes=0;
         function read(){
           var rows=[],ids=new Set(),revision,total;
@@ -44,7 +44,10 @@
               }
               var next=offset+page.posts.length;
               if(next>total||!!page.hasMore!==(next<total))return restart();
-              if(!page.hasMore)return rows;
+              if(!page.hasMore){
+                if(job)job.revision=revision;
+                return rows;
+              }
               if(!revision||!page.posts.length||Number(page.nextOffset)!==next)return restart();
               return part(next);
             });
@@ -79,7 +82,7 @@
         var message=duoNode('p',growth?'측정 기록 확인 중…':'두 주의 생활 기록 확인 중…','upload-note');
         message.setAttribute('role','status');root.replaceChildren(message);root.setAttribute('aria-busy','true');
         if(navigator.onLine===false){failed();return;}
-        return carePages623(filters,active).then(function(rows){
+        return carePages623(filters,active,job).then(function(rows){
           if(!active()||!rows)return;
           root.replaceChildren();
           if(growth)renderGrowth623(root,rows,birth);

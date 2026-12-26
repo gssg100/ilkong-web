@@ -108,6 +108,7 @@
             reveal();box.append(more);
           }
           box.append(table);body.append(box,note('잰 날짜와 시각을 기준으로 표시해. 키는 재는 방법별로 나눠 봐. 성별·교정 연령과 기준표를 확인할 수 없어 백분위는 계산하지 않아.'));
+          if(typeof careExplain624==='function')careExplain624(body,i,rows);
         }
         select.onchange=draw;draw();
       }

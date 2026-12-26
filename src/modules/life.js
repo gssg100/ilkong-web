@@ -123,6 +123,7 @@
               }
             });
           });
+          if(typeof careExplain624==='function')careExplain624(body,index,groups);
         }
         select.onchange=draw;draw();
         if(!days[0].eligible)note('출생일부터 어제까지 기록할 수 있었던 날만 셌어.');

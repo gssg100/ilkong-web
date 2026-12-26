@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.23.0';
+      var VERSION = '6.24.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-26',
         timezone: 'Asia/Seoul',
         notes: [
+          '성장곡선에서 같은 방법으로 잰 최근 두 수치의 변화와 진료 질문 보기',
+          '생활 기록 비교에서 수유·이유식·수면·기저귀 중 한 항목의 AI 해설 보기',
+          '보낼 수치를 먼저 확인하고 동의한 경우에만 전송하기'
+        ],
+        history: [
+          {version:'6.23.0',date:'2026-12-26',notes:[
           '출생 후 함께 돌보기에서 몸무게·키·머리둘레를 잰 날짜별로 보기',
           '병원과 집, 누운 키와 선 키를 구분해 성장 기록 남기기',
           '어제까지 두 주의 수유·이유식·수면·기저귀 기록을 주별·날짜별로 비교하기'
-        ],
-        history: [
+          ]},
           {version:'6.22.0',date:'2026-12-26',notes:[
           '검진노트에 검사 당시 주수와 일콩이의 측정값을 적고 지난 검진과 비교하기',
           '선택한 수치만 확인하고 AI로 설명과 다음 진료 질문 고르기',
@@ -3422,6 +3427,7 @@
       // @include modules/carepanel.js
       // @include modules/growth.js
       // @include modules/life.js
+      // @include modules/careai.js
 
       // --- 타임랩스 영상 내보내기 ---
       var lapseExporting=false;
