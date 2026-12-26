@@ -25,6 +25,33 @@ export function compactAttributes(html) {
   });
 }
 
+// Store only repeated substrings of static CSS. Leave login and hidden states available without JS.
+// Each reference is an absolute offset into already restored CSS, never code or a user value.
+export function packStyles(css) {
+  const split=css.indexOf('\n.topbar{position:sticky');
+  if(split<=0)throw new Error('Missing login style boundary');
+  const prefix=css.slice(0,split), body=css.slice(split), seen=new Map();
+  const digits='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  if(body.length>=262144)throw new Error('Style dictionary is full');
+  let encoded='';
+  for(let i=0;i<body.length;){
+    let at=seen.get(body.slice(i,i+6)),n=0;
+    if(at!==undefined){
+      while(n<69&&i+n<body.length&&at+n<i&&body[at+n]===body[i+n])n++;
+    }
+    if(n>=6){
+      encoded+='~'+digits[at>>12]+digits[at>>6&63]+digits[at&63]+digits[n-6];
+    }else{
+      encoded+=body[i]==='~'?'~~':body[i]; n=1;
+    }
+    for(let k=0;k<n;k++)seen.set(body.slice(i+k,i+k+6),i+k);
+    i+=n;
+  }
+  const data=JSON.stringify(encoded).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  const restore='(function(s,d,style){var t="",i=0;function take(){var v=d.indexOf(s.charAt(i++));if(v<0||i>s.length)throw Error("CSS");return v;}while(i<s.length){var c=s[i++];if(c!=="~")t+=c;else if(s[i]==="~"){t+=c;i++;}else{var a=take()*4096+take()*64+take(),n=take()+6;if(a+n>t.length)throw Error("CSS");t+=t.slice(a,a+n);}}if(t.length!=='+body.length+')throw Error("CSS");style.textContent+=t;})('+data+',"'+digits+'",document.currentScript.previousElementSibling);';
+  return '<style>'+prefix+'</style><script data-css>'+restore+'</script>';
+}
+
 // Four bytes per five digits. Omit quotes, backslash and HTML/script delimiters.
 export function pack85(bytes) {
   const alphabet = Array.from({length:94},(_,i)=>i+33)
@@ -49,7 +76,7 @@ export function buildPage({ compact = true } = {}) {
     app = compactScript(app); styles = compactLines(styles); page = compactAttributes(compactLines(page));
   }
   return page
-    .replace(/<style>[\s\S]*?<\/style>/, () => '<style>' + styles + '</style>')
+    .replace(/<style>[\s\S]*?<\/style>/, () => compact ? packStyles(styles) : '<style>' + styles + '</style>')
     .replace(/<script>[\s\S]*?<\/script>/, () => '<script>' + (compact ? '\n' : '') + app.trimEnd().replace('__LIBHEIF_GZIP__', heif) + '\n</script>');
 }
 

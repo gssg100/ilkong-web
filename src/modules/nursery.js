@@ -20,6 +20,7 @@
           }
         }
         if(c.day&&limit&&limit!==now)reloadCareDay(c);
+        if(c.comparison&&c.comparison.end!==now&&typeof careSync623==='function')careSync623(true);
       }
       function reloadCareDay(c){
         if(!c||!c.day)return;
@@ -29,6 +30,7 @@
         var born=!!(p&&p.phase==='BORN');
         el('pregActions').classList.toggle('hidden',!p||born);
         updateCareHome(born,false);
+        if(typeof careSync623==='function'&&state.nursery)careSync623(false);
         var button=el('openNursery');
         var queued=state.session?readCareQueue():[],failed=queued.some(function(row){return row.error;});
         button.classList.toggle('hidden',!born&&!readNursery()&&!queued.length);
@@ -60,11 +62,13 @@
         text(el('moreGroup0'),born?'돌봄 · 건강':'검진 · 출산 준비');
       }
       function resetNursery(){
+        if(typeof careHide623==='function')careHide623();
         el('moreSheet').querySelectorAll('details[open]').forEach(function(panel){panel.open=false;});
         renderPhaseMenus({phase:'PREGNANCY'});
         clearTimeout(state.careFlushTimer);state.careFlush=null;state.careFlushFailures=0;el('careQueue').replaceChildren();hide(el('careQueue'));
         state.nursery=null;hide(el('nursery'));hide(el('resumeLabor'));hide(el('openNursery'));
-        ['careValue','careLength','careMemo','careTime','careDate','careSummaryDay'].forEach(function(id){el(id).value='';});
+        ['careValue','careLength','careHead','carePlace','carePose','careMemo','careTime','careDate','careSummaryDay'].forEach(function(id){el(id).value='';});
+        hide(el('careGrowthFields'));
         ['careList','careSummary','careStatus','careChoice','carePreview','careDailyBody','careDailyNote'].forEach(function(id){el(id).replaceChildren();});
         hide(el('careDayRetry'));
         el('careFilter').selectedIndex=0;
@@ -84,6 +88,7 @@
         text(el('careValueLabel'),label||'값');
         el('careValueBox').classList.toggle('hidden',!label);
         el('careLengthBox').classList.toggle('hidden',type!=='성장');
+        el('careGrowthFields').classList.toggle('hidden',type!=='성장');
         el('careValue').value='';el('careLength').value='';
       }
       function careUnit(type,choice){
@@ -102,8 +107,13 @@
       function careSnapshot(){
         var c=state.nursery;
         syncFeedUnit(c);
-        return {type:c.type,date:el('careDate').value,time:el('careTime').value,choice:el('careChoice').value,
+        var data={type:c.type,date:el('careDate').value,time:el('careTime').value,choice:el('careChoice').value,
           amount:el('careValue').value,otherFeed:c.otherFeed,length:el('careLength').value,memo:el('careMemo').value,pending:null};
+        if(c.type==='성장'){
+          data.head=el('careHead').value;data.place=el('carePlace').value;
+          data.pose=data.length.trim()?el('carePose').value:'';
+        }
+        return data;
       }
       function rememberCare(){
         var c=state.nursery;
@@ -122,6 +132,11 @@
         });
         var d=careSnapshot(),amount=d.amount.trim(),length=d.length.trim();
         var summary=[d.date+' '+d.time+(d.type==='수면'?' 기상':''),d.type,d.choice,amount?amount+' '+careUnit(d.type,d.choice):d.type==='수유'?'양 미입력':'',length?length+' cm':''];
+        if(d.type==='성장'){
+          el('carePoseBox').classList.toggle('hidden',!length);
+          if(!length)el('carePose').value='';
+          summary.push(d.pose,d.head.trim()?'머리둘레 '+d.head.trim()+' cm':'',d.place);
+        }
         text(el('carePreview'),summary.filter(Boolean).join(' · '));
         text(el('careSave'),c.type+' 공유');
       }
@@ -133,6 +148,9 @@
         if(d.choice)el('careChoice').value=d.choice;
         if(c.type==='수유')c.otherFeed=d.otherFeed||'';
         el('careValue').value=d.amount||'';el('careLength').value=d.length||'';el('careMemo').value=d.memo||'';
+        el('careHead').value=c.type==='성장'&&d.head||'';
+        el('carePlace').value=c.type==='성장'&&d.place||'';
+        el('carePose').value=c.type==='성장'&&d.pose||'';
         text(el('careStatus'),c.dirty?'이 기기에 있는 초안을 열었어.':'공유하면 두 사람의 기록에 글로 남아.');
         syncCareControls(c);
       }
@@ -156,6 +174,7 @@
           el('careFilter').value=filter;
           if(el('careFilter').value===filter&&c.type!==filter)switchCare(c,filter);
         }
+        if(typeof careSync623==='function')careSync623(true);
         loadCare(c,false);
         loadCareDay(c,today());
         renderCareQueue();flushCareQueue();
@@ -167,16 +186,29 @@
       }
       function carePayload(d){
         var amount=d.amount.trim(),length=d.length.trim(),memo=d.memo.trim();
+        var growth=d.type==='성장',head=growth&&d.head?d.head.trim():'',onlyHead=growth&&!length&&!amount;
         if(!isFinite(calendarDay(d.date))||d.date<'2000-01-01'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.time)||d.date+'T'+d.time>today()+'T'+careNow())throw new Error('기록 날짜와 시각을 현재까지로 선택해 줘.');
-        if([amount,length].some(function(v){return v&&(v.length>8||!/^\d+(?:\.\d{1,3})?$/.test(v));}))throw new Error('숫자와 소수점만 8자 이내로 입력해 줘. 소수는 셋째 자리까지 가능해.');
-        if((amount&&Number(amount)===0&&d.type!=='수유')||(length&&Number(length)===0))throw new Error('시간·몸무게·키는 0보다 큰 숫자로 입력해 줘.');
+        if([amount,length,head].some(function(v){return v&&(v.length>8||!/^\d+(?:\.\d{1,3})?$/.test(v));}))throw new Error('숫자와 소수점만 8자 이내로 입력해 줘. 소수는 셋째 자리까지 가능해.');
+        if((amount&&Number(amount)===0&&d.type!=='수유')||(length&&Number(length)===0)||(head&&Number(head)===0))throw new Error('시간·몸무게·키·머리둘레는 0보다 큰 숫자로 입력해 줘.');
         if(d.type==='인수인계'&&!memo)throw new Error('전달할 내용을 메모에 적어 줘.');
-        if(d.type==='성장'&&!amount&&!length)throw new Error('키나 몸무게 중 하나를 입력해 줘.');
+        if(onlyHead&&!head)throw new Error('몸무게·키·머리둘레 중 하나를 입력해 줘.');
         if(d.type==='수면'&&(!amount||!Number.isInteger(Number(amount))||Number(amount)>1440))throw new Error('잠잔 시간을 1~1440분 사이의 정수로 입력해 줘.');
         var unit=careUnit(d.type,d.choice);
         var info=[d.choice,amount?String(Number(amount))+unit:'',length?String(Number(length))+'cm':''].filter(Boolean).join(' · ');
+        if(growth){
+          var p=state.home&&state.home.app&&state.home.app.pregnancy;
+          if(p&&p.phase==='BORN'&&isFinite(calendarDay(p.birthDate))&&d.date<p.birthDate)throw new Error('출생일 이후의 측정일을 골라 줘. 태아 수치는 검진노트에 적을 수 있어.');
+          var place=d.place||'장소 미상',pose=length&&d.pose||'방식 미상';
+          if(!['장소 미상','병원','집'].includes(place)||!['방식 미상','누운 키','선 키'].includes(pose))throw new Error('측정 장소와 키를 잰 방식을 확인해 줘.');
+          var size='머리둘레 '+Number(head)+'cm';
+          // 머리둘레만 있을 때는 키나 몸무게를 채워 넣지 않고 기존 가족 글로 공유한다.
+          if(onlyHead)info=size;
+          if(head||d.place||length&&d.pose||memo.startsWith('[측정]')){
+            info+='\n[측정] '+place+' · '+pose+(head&&!onlyHead?' · '+size:'');
+          }
+        }
         var payload={recordDate:d.date,title:'[육아] '+d.type,body:d.time+(info?' · '+info:'')+(memo?'\n'+memo:''),category:'일상',imageCount:0,mood:'',requestId:uuid()};
-        if(d.type!=='인수인계')payload.care={type:d.type,time:d.time,choice:d.choice||'',amount:amount?Number(amount):null,unit:unit,length:length?Number(length):null};
+        if(d.type!=='인수인계'&&!onlyHead)payload.care={type:d.type,time:d.time,choice:d.choice||'',amount:amount?Number(amount):null,unit:unit,length:length?Number(length):null};
         return payload;
       }
       // 전송 대기열. 계정마다 따로 두고, 요청 번호와 받은 글 번호를 남겨 어느 단계에서 끊겨도 같은 기록으로 이어 보낸다.
@@ -284,6 +316,7 @@
             if(state.nursery&&careCurrent(state.nursery)&&!el('nursery').classList.contains('hidden')){
               reloadCareDay(state.nursery);
               loadCare(state.nursery,false);
+              if(typeof careRefresh623==='function')careRefresh623(state.nursery);
             }
             loadHome({source:'care',force:true}).catch(function(){toast('공유는 완료됐어. 홈을 다시 불러와 줘.');});
           }
@@ -600,6 +633,7 @@
         });
       }
       function bindNursery(){
+        if(typeof bindCarePanel623==='function')bindCarePanel623();
         el('homeLabor').onclick=el('resumeLabor').onclick=openLaborTimer;
         el('homeNotes').onclick=function(){openCheckupNotes();};
         el('retryItems').onclick=function(){refreshHomeSummaryChecklist(true);};
@@ -610,6 +644,7 @@
           var c=state.nursery;
           if(!c||!careCurrent(c))return;
           reloadCareDay(c);loadCare(c,false);
+          if(typeof careRefresh623==='function')careRefresh623(c);
         };
         el('careShowDay').onclick=function(){
           el('careDailyTitle').focus({preventScroll:true});

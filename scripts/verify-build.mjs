@@ -3,26 +3,43 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import vm from 'node:vm';
-import {buildPage,compactScript,compactAttributes} from './build-web.mjs';
+import {buildPage,compactScript,compactAttributes,packStyles} from './build-web.mjs';
 
 const readable=buildPage({compact:false}),shipped=readFileSync(new URL('../index.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const part=(html,tag)=>html.split('<'+tag+'>')[1].split('</'+tag+'>')[0];
 
-test('the shipped script and style only drop indentation and whole-line comments',()=>{
+function restoreStyles(page){
+  const scripts=[...page.matchAll(/<script data-css>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length,1);
+  const style={textContent:part(page,'style')};
+  assert.ok(style.textContent.includes('.hidden{')&&style.textContent.includes('.login-status{'));
+  vm.runInNewContext(scripts[0][1],{document:{currentScript:{previousElementSibling:style}}},{timeout:2000});
+  return style.textContent;
+}
+test('restored styles and shipped script match the readable build line by line',()=>{
   assert.equal(shipped,buildPage(),'index.html must be built from src');
   for(const tag of ['script','style']){
     // 문자열과 정규식 안의 공백까지 비교하려고 줄 앞 공백만 지우고 견준다.
     const lines=part(readable,tag).split('\n').map(line=>line.trimStart()).filter(line=>line&&!(tag==='script'&&line.startsWith('//')));
-    assert.deepEqual(part(shipped,tag).trim().split('\n'),lines);
+    assert.deepEqual((tag==='style'?restoreStyles(shipped):part(shipped,tag)).trim().split('\n'),lines);
   }
   new vm.Script(part(shipped,'script'));new vm.Script(part(readable,'script'));
   assert.ok(Buffer.byteLength(shipped)<1_900_000,'keep room for the next features');
 });
 
+test('CSS references round-trip repeated Unicode, escaped delimiters, literal tildes and closing tags',()=>{
+  const head='.hidden{display:none}.login-status{color:black}\n.topbar{position:sticky}';
+  for(const body of ['~~~','a~b </script> 🌱 가나'.repeat(12),'a'.repeat(99000),'영문"123\\\n'.repeat(1520)]){
+    assert.equal(restoreStyles(packStyles(head+body)),head+body);
+  }
+  assert.throws(()=>packStyles('body{}'),/login/);
+  assert.throws(()=>packStyles(head+'a'.repeat(262144)),/full/);
+});
+
 test('attribute compaction preserves every template attribute, quoted text and accessibility label',()=>{
   const tags=page=>page.replace(/<(style|script)>[\s\S]*?<\/\1>/g,'')
     .split('\n').map(l=>l.trimStart()).filter(Boolean).join('\n');
-  const before=tags(readable),after=tags(shipped);
+  const before=tags(readable),after=tags(shipped.replace(/<script data-css>[\s\S]*?<\/script>/,''));
   const requote=html=>html.replace(/(\s[\w:-]+=)([a-zA-Z0-9_-]+)(?=\s|>)/g,'$1"$2"');
   assert.equal(requote(after),requote(before));
   const original='<button id="k" class="a" aria-label="두 단어" data-count="3" data-key="a=b" title="a > b">';
