@@ -8,12 +8,12 @@
   <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fbf8f3;color:#312c27;font-family:system-ui,-apple-system,sans-serif}.card{padding:32px;text-align:center}.leaf{font-size:36px}h1{word-break:keep-all;font-size:22px}p{word-break:keep-all;color:#746b60;line-height:1.6}button{display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:24px;background:#55684e;color:#fff;font:inherit}.plain{background:#e6ece1;color:#312c27}</style>
 </head>
 <body>
-  <main class="card"><div class="leaf">🌱</div><h1 id="title" role="status">최신 화면을 확인하는 중</h1><p id="note">v6.16.0 · 2026.12.26 (한국시간) 업데이트</p>
+  <main class="card"><div class="leaf">🌱</div><h1 id="title" role="status">최신 화면을 확인하는 중</h1><p id="note">v6.18.0 · 2026.12.26 (한국시간) 업데이트</p>
   <div id="choices" hidden><button type="button" id="again">다시 확인하기</button><button type="button" id="saved" class="plain">앱 열기</button></div></main>
   <script>
   (function(){
     var home=new URL('./',location.href).href, finished=false;
-    function open(verified){ if(finished) return; finished=true; location.replace(home+(verified?'?updated=6.16.0':'')); }
+    function open(verified){ if(finished) return; finished=true; location.replace(home+(verified?'?updated=6.18.0':'')); }
     // 확인하지 못한 화면을 최신이라고 하지 않는다. 사용자가 고르게 한다.
     function unsure(){
       if(finished) return; finished=true;
@@ -26,8 +26,8 @@
     if(!('serviceWorker' in navigator)){ open(false); return; }
     // 등록이나 갱신 요청 자체가 멈출 수 있어 요청을 보내기 전에 시간을 잰다.
     var timer=setTimeout(unsure,10000);
-    function active(worker){ return !!worker&&worker.state==='activated'&&worker.scriptURL.indexOf('v=6.16.0')>=0; }
-    navigator.serviceWorker.register('./sw.js?v=6.16.0',{scope:'./',updateViaCache:'none'})
+    function active(worker){ return !!worker&&worker.state==='activated'&&worker.scriptURL.indexOf('v=6.18.0')>=0; }
+    navigator.serviceWorker.register('./sw.js?v=6.18.0',{scope:'./',updateViaCache:'none'})
       .then(function(reg){ return reg.update().then(function(){ return reg; }); })
       .then(function(reg){
         function check(){ if(active(reg.active)){ clearTimeout(timer); setTimeout(function(){ open(true); },180); return true; } return false; }

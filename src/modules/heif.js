@@ -72,10 +72,26 @@
       // 여러 장을 연달아 고를 때 앱에 들어 있는 변환기 코드만 잠시 재사용한다.
       // 사진과 디코더 작업 공간은 각 파일의 Worker가 끝나면 함께 해제한다.
       var heifSourceJob=null,heifSourceTimer=null;
+      // The first digit counts the final padding bytes. Only the bundled decoder uses this alphabet.
+      function unpack85(s){
+        var size=s.length-1,pad=s.charCodeAt(0)-48;
+        if(size%5||!(pad>=0&&pad<=3)||!size&&pad)throw Error('Invalid bundle length');
+        var digits=new Int16Array(128).fill(-1),d=0,out=new Uint8Array(size/5*4);
+        for(var n=33;n<=126;n++)if([34,36,38,39,47,60,62,92,96].indexOf(n)<0)digits[n]=d++;
+        for(var i=1,k=0;i<s.length;i+=5,k+=4){
+          var value=0;
+          for(var j=0;j<5;j++){
+            var v=digits[s.charCodeAt(i+j)];
+            if(!(v>=0))throw Error('Invalid bundle digit');
+            value=value*85+v;
+          }
+          if(value>4294967295)throw Error('Invalid bundle block');
+          out[k]=value>>>24;out[k+1]=value>>>16;out[k+2]=value>>>8;out[k+3]=value;
+        }
+        return out.subarray(0,out.length-pad);
+      }
       async function unpackHeifSource(){
-        var binary=atob('__LIBHEIF_GZIP__');
-        var compressed=new Uint8Array(binary.length);
-        for(var i=0;i<binary.length;i++)compressed[i]=binary.charCodeAt(i);
+        var compressed=unpack85('__LIBHEIF_GZIP__');
         var stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
         return new Response(stream).text();
       }

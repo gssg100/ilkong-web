@@ -3,7 +3,7 @@
         try{
           for(var i=0;i<window.localStorage.length;i++){
             var key=window.localStorage.key(i);
-            if(key&&(key.indexOf('ilkong_checkup_draft_'+user+'_')===0||key.indexOf('ilkong_month_draft_'+user+'_')===0))keys.push(key);
+            if(key&&(key.indexOf('ilkong_expense_draft_'+user+'_')===0||key.indexOf('ilkong_checkup_draft_'+user+'_')===0||key.indexOf('ilkong_month_draft_'+user+'_')===0))keys.push(key);
           }
         }catch(error){}
         return keys.filter(hasLocalDraft);
@@ -40,6 +40,9 @@
           }
           else if(key===kickStorageKey()){
             var kick=loadKickSession();if(kick)add(kick.posted?'태동 시간 다시 저장':'태동 이어 세기',openKickCounter);
+          }else if(key.indexOf('ilkong_expense_draft_')===0){
+            var period=key.slice(-7);
+            if(/^20\d\d-(0[1-9]|1[0-2])$/.test(period))add('공동 지출 · '+period,function(){openExpenses(period);});
           }else if(key.indexOf('ilkong_month_draft_')===0){
             var month=key.slice(-7);
             if(/^20\d\d-(0[1-9]|1[0-2])$/.test(month)&&readMonthDraft(month))add('우리의 한 달 · '+month,function(){openMonth(month);});

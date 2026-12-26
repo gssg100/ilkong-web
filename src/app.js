@@ -4,16 +4,20 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.16.0';
+      var VERSION = '6.18.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-26',
         timezone: 'Asia/Seoul',
         notes: [
-          '홈에서 지난달로 바로 가고, 우리의 한 달에서 기록한 날과 글·사진 수, 돌봄 합계 보기',
-          '직접 적은 장면으로 이 기기에서 일기나 일콩이에게 보내는 편지 초안 만들기'
+          '공동 지출에서 준비물과 결제·환불·주고받은 돈을 기록하고 월별로 정산하기',
+          '우리의 한 해에서 월별 돌봄과 키·몸무게 변화, 두 사람의 성장일기와 추억 검색하기'
         ],
         history: [
+          {version:'6.16.0',date:'2026-12-26',notes:[
+          '홈에서 지난달로 바로 가고, 우리의 한 달에서 기록한 날과 글·사진 수, 돌봄 합계 보기',
+          '직접 적은 장면으로 이 기기에서 일기나 일콩이에게 보내는 편지 초안 만들기'
+          ]},
           {version:'6.14.1',date:'2026-12-26',notes:[
           '자정이 지나면 빈 돌봄 양식과 오늘 요약을 새 날짜에 맞추고 작성 중인 기록은 그대로 유지하기',
           '업데이트 중 이전 화면이 도착해도 기기에 저장된 최신 화면으로 열기'
@@ -2186,7 +2190,7 @@
       }
 
       function overlayOpen(){
-        return !!state.discussion||!el('shiftSheet').classList.contains('hidden')||!el('monthSheet').classList.contains('hidden')||!el('pairSheet').classList.contains('hidden')||!el('newsSheet').classList.contains('hidden')||el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
+        return !!state.discussion||!el('shiftSheet').classList.contains('hidden')||!el('monthSheet').classList.contains('hidden')||!el('yearSheet').classList.contains('hidden')||!el('expenseSheet').classList.contains('hidden')||!el('pairSheet').classList.contains('hidden')||!el('newsSheet').classList.contains('hidden')||el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
       }
 
       function shouldPauseAutoRefresh(){
@@ -3212,6 +3216,8 @@
       // @include modules/health.js
       // @include modules/family.js
       // @include modules/duo.js
+      // @include modules/year.js
+      // @include modules/expenses.js
       // @include modules/experience.js
 
       var THEME_KEY='ilkong_theme_v320';
@@ -3723,7 +3729,7 @@
       function exportSummary(data){
         var c=data.counts||{},line='기록 '+(c.posts||0)+'개 · 댓글 '+(c.comments||0)+'개 · 사진 정보 '+(c.photos||0)+'개';
         if(data.complete!==true)return line+'\n전체가 담겼는지 확인하지 못했어. 백업으로 쓰기 전에 다시 내보내 줘.';
-        return line+' · 공감 '+(c.reactions||0)+'개 · 건강 기록 '+(c.healthLogs||0)+'일 · 검진노트 '+(c.checkupNotes||0)+'개 · 우리의 한 달 '+(c.monthlyMoments||0)+'개\n서버의 개수와 맞춰 봤어. 봉인 중인 편지는 개수만, 내가 보관한 댓글은 내 것만 들어 있어. 사진은 정보만 있고 사진 파일은 들어 있지 않아.';
+        return line+' · 공감 '+(c.reactions||0)+'개 · 건강 기록 '+(c.healthLogs||0)+'일 · 검진노트 '+(c.checkupNotes||0)+'개 · 우리의 한 달 '+(c.monthlyMoments||0)+'개 · 지출 내역 '+(c.expenses||0)+'건\n서버의 개수와 맞춰 봤어. 봉인 중인 편지는 개수만, 내가 보관한 댓글은 내 것만 들어 있어. 사진은 정보만 있고 사진 파일은 들어 있지 않아.';
       }
       function exportDataAction(){
         if(exportBusy||!state.session) return;
@@ -3791,6 +3797,8 @@
         if(state.discussion){closeDiscussion();return true;}
         if(!el('shiftSheet').classList.contains('hidden')){closeOverlaySheet('shiftSheet');return true;}
         if(!el('monthSheet').classList.contains('hidden')){closeMonth();return true;}
+        if(!el('expenseSheet').classList.contains('hidden')){closeExpenses();return true;}
+        if(!el('yearSheet').classList.contains('hidden')){closeYear();return true;}
         if(!el('pairSheet').classList.contains('hidden')){closeOverlaySheet('pairSheet');return true;}
         if(!el('newsSheet').classList.contains('hidden')){closeOverlaySheet('newsSheet');return true;}
         if(!el('tripSheet').classList.contains('hidden')){closeTripEditor();return true;}
@@ -3818,7 +3826,7 @@
         return false;
       }
       function topOpenDialog(){
-        var ids=['discussion','shiftSheet','monthSheet','pairSheet','newsSheet','nursery','photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
+        var ids=['discussion','shiftSheet','monthSheet','yearSheet','expenseSheet','pairSheet','newsSheet','nursery','photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<ids.length;i++){
           var node=el(ids[i]);
           if(node&&!node.classList.contains('hidden')) return node;

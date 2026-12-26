@@ -20,3 +20,9 @@ The v6.9.0 bundle uses Python zopfli 0.4.0 with
 `zopfli.gzip.compress(bytes, numiterations=12)` to fit the same decoder
 in less space. Check the decompressed bytes against the SHA-256 above.
 Run `npm run build` and `npm run verify:release` from the web root.
+
+Since v6.18.0 the build embeds the same gzip bytes as five printable ASCII
+digits per four bytes. The leading digit indicates the number of padding
+bytes. scripts/build-web.mjs and src/modules/heif.js exclude the same HTML
+and JavaScript delimiters. verify-heif.mjs compares every restored byte to
+the vendor file before exercising photo decoding.

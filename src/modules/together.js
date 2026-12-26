@@ -175,6 +175,7 @@
         if(d){
           closeDiscussion();
           if(state.discussion)return;
+          if(d.back==='yearSheet')resetYear();
           if(d.back==='monthSheet'){if(!monthCanLeave())return;state.monthJob=null;hide(el(d.back));}
           if(['pairSheet','nursery','shiftSheet'].includes(d.back)){hide(el(d.back));delete state.sheetReturn[d.back];}
           if(!el('newsSheet').classList.contains('hidden'))closeOverlaySheet('newsSheet');

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import {buildPage} from './build-web.mjs';
+import {buildPage,pack85} from './build-web.mjs';
 
 const html=buildPage({compact:false});
 const functions=html.slice(html.indexOf('      async function isHeifPhoto('),html.indexOf('      function renderPreviews('));
@@ -29,6 +29,20 @@ function screen(){
   return context;
 }
 
+test('packed vendor bytes match exactly, including padding and every byte value',()=>{
+  const c=screen();
+  const gz=readFileSync(new URL('../src/vendor/libheif-1.23.7.js.gz',import.meta.url));
+  const encoded=html.match(/var compressed=unpack85\('([^']+)'\)/)[1];
+  assert.equal(encoded,pack85(gz));
+  assert.deepEqual(Buffer.from(c.unpack85(encoded)),gz);
+  assert.ok(encoded.length < gz.toString('base64').length-60000);
+  for(const len of [0,1,2,3,4,257,1024]){
+    const sample=Buffer.from(Array.from({length:len},(_,i)=>255-(i%256)));
+    assert.deepEqual(Buffer.from(c.unpack85(pack85(sample))),sample);
+  }
+  for(const broken of ['','1','0!','0!!!!!/','0abc<d','0~~~~~'])assert.throws(()=>c.unpack85(broken));
+});
+
 test('HEIF picker and fallback detect extension, type and container brands without treating ordinary files as HEIF',async()=>{
   assert.match(html, /id="photoInput"[^>]*accept="image\/\*,\.heic,\.heif,image\/heic,image\/heif"[^>]*multiple/);
   const c=screen();
@@ -42,7 +56,8 @@ test('HEIF picker and fallback detect extension, type and container brands witho
 test('a batch unpacks the bundled decoder once and releases it after inactivity',async()=>{
   const c=screen();
   let expires,attempts=0;
-  c.atob=s=>{attempts++;return atob(s);};
+  const decode=c.unpack85;
+  c.unpack85=s=>{attempts++;return decode(s);};
   c.setTimeout=(f,ms)=>{assert.equal(ms,30000);expires=f;return 1;};
   c.clearTimeout=()=>{};
   const first=c.heifSource();
@@ -60,7 +75,8 @@ test('a batch unpacks the bundled decoder once and releases it after inactivity'
 
 test('a failed decoder unpack can be retried immediately',async()=>{
   const c=screen();let calls=0;
-  c.atob=s=>{if(!calls++)throw new Error('test');return atob(s);};
+  const decode=c.unpack85;
+  c.unpack85=s=>{if(!calls++)throw new Error('test');return decode(s);};
   await assert.rejects(c.heifSource(),/test/);
   const img=await c.loadHeifPhoto(photo('rotated.heic'));
   assert.deepEqual([img.width,img.height],[64,96]);assert.equal(calls,2);

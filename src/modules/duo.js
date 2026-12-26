@@ -4,6 +4,7 @@
       }
       function duoButton(label,fn,cls){return reactionButton(cls||'secondary',label,fn);}
       function resetDuo(){
+        resetYear();resetExpenses();
         el('sharedChanges').open=false;state.changeReturn=null;el('monthBody').inert=false;state.shiftJob=state.monthJob=state.changeJob=state.photoSearch=null;
         ['shiftBody','monthBody','noteActions','changeList','partnerLine'].forEach(function(id){el(id).replaceChildren();});
         ['shiftSheet','monthSheet','partnerLine','sharedChanges','restorePhotoSearch'].forEach(function(id){hide(el(id));});
@@ -11,6 +12,10 @@
         document.querySelectorAll('[data-changes]').forEach(function(box){box.checked=false;});
       }
       function bindDuo(){
+        el('yearMoreMenu').onclick=function(){hide(el('moreSheet'));openYear('','moreSheet');};
+        el('expenseMore').onclick=function(){hide(el('moreSheet'));openExpenses('','moreSheet');};
+        el('yearClose').onclick=closeYear;el('yearRefresh').onclick=refreshYear;
+        el('expenseClose').onclick=closeExpenses;el('expenseRefresh').onclick=refreshExpenses;
         el('libraryCompose').onclick=openComposer;
         el('offlineOpen').onclick=function(){viewQueuedPost(firstQueuedPost());};
         el('restorePhotoSearch').onclick=restorePhotoSearch;
@@ -388,7 +393,10 @@
       }
       function closeMonth(){
         var job=state.monthJob;
-        function done(){state.monthJob=null;el('monthBody').replaceChildren();closeOverlaySheet('monthSheet');}
+        function done(){
+          state.monthJob=null;el('monthBody').replaceChildren();closeOverlaySheet('monthSheet');
+          if(state.yearJob&&state.yearJob.changed&&!el('yearSheet').classList.contains('hidden'))refreshYear();
+        }
         if(job&&job.dirty&&!job.busy){
           askDraftExit('monthSheet','우리의 한 달',job.persist,function(){return removeDeviceDraft(monthDraftKey(job.key));},done);
         }else if(monthCanLeave())done();
@@ -621,6 +629,7 @@
             callApi('apiSaveMonthV670',[token,key,{photoId:remove?'':selected,caption:body.value.trim(),version:mine&&mine.version||'',remove:remove}],18000).then(unwrap).then(function(result){
               if(!active())return;
               if(!result.saved)throw Error();
+              if(back==='yearSheet'&&state.yearJob)state.yearJob.changed=true;
               if(pending)storageSet(monthDraftKey(key),JSON.stringify({caption:'',photoId:'',penOnly:true,pen:pending}));
               else removeDeviceDraft(monthDraftKey(key));
               job.dirty=job.busy=false;root.inert=false;openMonth(key,back);toast(remove?'내 선택을 지웠어.':'우리의 한 달에 남겼어.');

@@ -237,6 +237,7 @@
       }
 
       var SUPABASE_DIRECT_FUNCTIONS={
+        apiYearV618:true,apiExpenseMonthV618:true,apiExpenseChangeV618:true,
         apiMonthV670:true,apiSaveMonthV670:true,apiCommentPinV660:true,apiSeePostsV680:true,apiNoteFaultV681:true,apiVisibleMarksV681:true,apiFamilyActivityV630:true,apiConversationV630:true,apiConfirmHandoverV630:true,
         apiSaveChecklistItemV500:true,apiGetPreparationPlanV500:true,apiSavePreparationPlanV500:true,
         apiCheckUpdatesV240:true,apiGetCapsulesV310:true,apiGetCheckupNotesV310:true,apiGetChecklistV320:true,

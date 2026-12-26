@@ -831,3 +831,60 @@
     #newsList>.upload-note{margin:0 0 12px}
     #newsList .news-empty{margin:0;padding:18px 0;color:var(--muted);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
     .release-archive{display:block;min-height:44px;font-size:14px;color:var(--accent);padding:12px 0;text-align:center}
+    #expenseSheet .sheet,#yearSheet .sheet{min-width:0}
+    #yearBody{word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
+    #yearBody select,#yearQuery{font-size:16px;padding:8px;border:1px solid var(--line);color:var(--ink);background:var(--card);min-height:46px;width:100%;min-width:0;border-radius:12px}
+    #yearSelect{text-align:center;font-weight:750}
+    #yearBody button{min-height:44px;min-width:0}
+    #yearBody button:disabled{opacity:.52}
+    .year-note{font-size:13px;color:var(--muted);line-height:1.65;white-space:pre-line;margin:10px 2px}
+    .year-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:16px 0 12px}
+    .year-views button{font-size:14px;padding:6px 2px;border-radius:14px;font-weight:700}
+    .year-views button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+    #yearTrend,#yearResults{border-radius:16px;overflow:hidden;background:var(--card)}
+    #yearTrend button,.year-result{width:100%;text-align:left;font-size:14px;background:transparent;border:none;color:var(--ink);padding:10px 12px}
+    #yearTrend button+button,.year-result+.year-result{border-top:1px solid var(--line)}
+    #yearTrend button:focus-visible,.year-result:focus-visible{outline-offset:-3px}
+    .year-bar{display:grid;grid-template-columns:2.4em minmax(0,1fr) min(6.7em,38%) 8px;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+    #yearTrend[data-wide=true] .year-bar{grid-template-columns:2.4em minmax(0,1fr) min(9em,48%) 8px}
+    .year-bar strong{text-align:right}
+    .year-bar>span:last-child{font-weight:700;color:var(--muted)}
+    .year-track,.year-track span{display:block;height:9px;border-radius:8px;background:var(--accent2)}
+    .year-track span{background:var(--accent)}
+    #yearBody .year-story>.home-text-button{padding:0;color:var(--accent);font-weight:750}
+    #yearBody .year-story h3{margin:13px 0 5px;padding-top:13px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+    #yearBody .year-story p{font-size:15px;line-height:1.75}
+    .year-growth{background:var(--accent2);padding:10px 12px;border-radius:12px}
+    .year-search{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+    #yearQuery,#yearSubmit{grid-column:1/-1;margin:0}
+    .year-search label{display:flex;align-items:center;font-size:14px;gap:6px;min-height:44px;padding-inline:4px}
+    #yearPhotos{margin:0;width:19px;height:19px;accent-color:var(--accent)}
+    .year-result small{display:block;color:var(--muted);font-size:13px;line-height:1.6}
+    .year-result span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.65;margin-top:4px}
+    #yearMore{width:100%;margin-top:10px}
+    #expenseBody{font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+    #expenseBody .upload-note{font-size:13px;line-height:1.6;margin:10px 0}
+    #expenseBody :is(input,select,button){min-width:0;max-width:100%;min-height:44px;scroll-margin-top:85px}
+    #expenseBody :disabled{opacity:.68}
+    #expense-monthJumpToggle{text-align:center;font-size:16px;background:var(--accent2);border-radius:14px;color:var(--ink);font-weight:750}
+    #expenseSummary{padding:17px 15px 4px;border-radius:19px;background:var(--accent2);line-height:1.5;font-weight:750}
+    #expenseSummary small,#expenseSummary>span{display:block;margin-top:3px;font-size:13px;font-weight:500}
+    #expenseSummary>span{margin-top:15px}
+    #expenseBalance{display:block;color:var(--accent);font-size:clamp(17px,5vw,22px);letter-spacing:-.025em}
+    #expenseSummary details{font-size:13px;font-weight:500}
+    #expenseSummary summary{min-height:44px;padding:12px 0;cursor:pointer}
+    #expenseSummary .upload-note{color:var(--ink)}
+    .expense-cols{display:grid;grid-template-columns:5em 1fr 1fr;gap:5px;padding:5px 0}
+    .expense-cols span+span{text-align:right}
+    #expenseAdd{width:100%;margin-top:12px}
+    #expenseEditor input,#expenseEditor select{font-size:16px;padding:10px}
+    #expenseEditor .expense-split{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
+    .expense-split label{grid-column:1/-1}
+    .expense-split button{padding-inline:14px}
+    #expenseCancel{width:100%;text-align:center;color:var(--muted)}
+    .expense-preview{color:var(--accent);font-weight:750}
+    #expenseList h3{font-size:16px;margin:23px 0 9px}
+    #expenseList .expense-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:8px;background:var(--card);border-radius:16px;margin:7px 0;padding:14px;font-size:15px;line-height:1.45}
+    .expense-line small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+    .expense-line div+div{text-align:right;max-width:10em}
+    .expense-void{display:block;margin:0 0 -8px auto;color:var(--muted);font-size:13px}

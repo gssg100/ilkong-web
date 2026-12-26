@@ -44,6 +44,10 @@
               if(input)rememberCommentDraft(input);
               resume.screen='discussion';resume.id=id;resume.target=d&&d.target;
               resume.draft=draftFor(id,(state.replyTargets[id]||{}).id);
+            }else if(state.expenseJob&&visible('expenseSheet')){
+              var expense=state.expenseJob;
+              resume.screen='expenses';resume.key=expense.key;
+              if(expense.dirty&&!expense.persist())resume.draft=expense.snapshot();
             }else if(state.monthJob&&visible('monthSheet')){
               var month=state.monthJob;
               resume.screen='month';resume.key=month.key;
@@ -64,6 +68,7 @@
         var r=state.resumeWriting;
         state.resumeWriting=null;
         if(!r||r.user!==userId||currentUserId()!==userId)return;
+        if(r.screen==='expenses')openExpenses(r.key,'',r.draft);
         if(r.screen==='month')openMonth(r.key,'',r.draft);
         if(r.screen==='discussion')openDiscussion(r.id,r.target||'',{draft:r.draft,write:!!r.draft});
         if(r.screen==='checkin')openCheckin();

@@ -15,9 +15,22 @@ export function compactScript(source) {
 }
 const compactLines = source => source.split('\n').map(line => line.trimStart()).filter(Boolean).join('\n');
 
+// Four bytes per five digits. Omit quotes, backslash and HTML/script delimiters.
+export function pack85(bytes) {
+  const alphabet = Array.from({length:94},(_,i)=>i+33)
+    .filter(n=>![34,36,38,39,47,60,62,92,96].includes(n));
+  const packed = Buffer.alloc(Math.ceil(bytes.length / 4) * 5 + 1);
+  packed[0] = 48 + (4 - bytes.length % 4) % 4;
+  for(let i=0,k=1;i<bytes.length;i+=4,k+=5){
+    let n=bytes[i]*16777216+(bytes[i+1]||0)*65536+(bytes[i+2]||0)*256+(bytes[i+3]||0);
+    for(let j=4;j>=0;j--){packed[k+j]=alphabet[n%85];n=Math.floor(n/85);}
+  }
+  return packed.toString('ascii');
+}
+
 // compact:false는 검사에서 기능 단위로 코드를 꺼낼 때 쓴다. 두 결과가 같은 코드인지는 verify-build.mjs가 확인한다.
 export function buildPage({ compact = true } = {}) {
-  const heif = readFileSync(resolve(root, 'src/vendor/libheif-1.23.7.js.gz')).toString('base64');
+  const heif = pack85(readFileSync(resolve(root, 'src/vendor/libheif-1.23.7.js.gz')));
   let app = read('src/app.js').replace(/^      \/\/ @include (modules\/[a-z]+\.js)\n/gm, (_, file) => read('src/' + file));
   if (app.includes('// @include ')) throw new Error('Unresolved source module');
   let styles = read('src/styles.css'), page = read('src/index.template.html');
