@@ -331,7 +331,7 @@
         }
         var diary=tone(false),baby=tone(true);
         panel.append(duoNode('summary','일기·편지 초안 만들기'),tones,
-          duoNode('p','기억할 장면을 한 문장씩 적어 줘. 이 기기에서만 문장을 이어 줄게.','upload-note'));
+          duoNode('p','기억할 장면을 한 문장씩 적어 줘. 기본 초안은 이 기기에서 만들고, 원하면 아래에서 AI로 다듬을 수 있어.','upload-note'));
         var fields=[1,2,3].map(function(n){
           var field=duoNode('input');field.id='monthScene'+n;field.type='text';field.autocomplete='off';
           field.placeholder=n===1?'예) 첫눈 오는 날 같이 걸었어':'장면 '+n+' (선택)';
@@ -346,32 +346,36 @@
         }
         var preview=duoNode('p'),count=duoNode('p','','upload-note');
         preview.id='monthPenPreview';count.id='monthPenCount';count.setAttribute('role','status');
-        var apply=duoButton('',function(){
+        function insert(words,chosen){
           if(!active()||job.busy)return;
-          var draft=compose();
-          if(!draft.words||draft.next.length>300)return;
-          last={before:body.value,after:draft.next,notes:notes()};
-          body.value=draft.next;fields.forEach(function(f){f.value='';});
+          var next=body.value+(body.value?'\n\n':'')+words;
+          if(!words||next.length>300||!notes())return;
+          last={before:body.value,after:next,notes:notes()};
+          body.value=next;
+          fields.forEach(function(f,i){if(!chosen||chosen[i])f.value='';});
           panel.open=false;refresh();job.persist();undo.focus();
-        },'save');
+        }
+        var apply=duoButton('',function(){insert(compose().words);},'save');
         apply.id='monthPenApply';apply.setAttribute('aria-describedby',count.id);
         panel.append(preview,count,apply);
         var undo=duoButton('한마디에 넣기 취소',function(){
-          if(!active()||job.busy||!last||last.after!==body.value||notes())return;
+          if(!active()||job.busy||!last||last.after!==body.value)return;
           body.value=last.before;letter=last.notes.letter;
           fields.forEach(function(f,i){f.value=last.notes.lines[i];});
           last=null;panel.open=true;refresh();job.persist();apply.focus();
         },'home-text-button');
         undo.id='monthPenUndo';
+        var ai=typeof monthAIEditor==='function'&&monthAIEditor(panel,key,fields,body,job,active,insert);
         function refresh(){
           diary.setAttribute('aria-pressed',String(!letter));baby.setAttribute('aria-pressed',String(letter));
           var draft=compose(),size=draft.next.length;
           text(preview,draft.words);preview.hidden=!draft.words;
           text(count,!draft.words?'한마디에 넣은 내용만 공유할 수 있어.':size>300?
             '한마디와 합쳐서 '+size+'자야. '+(size-300)+'자 이상 줄여 줘.':'넣은 뒤 '+size+' / 300자 · 공유 전 수정할 수 있어.');
-          text(apply,body.value?'한마디 뒤에 덧붙이기':'한마디에 넣기');
+          text(apply,body.value?'전체 장면을 한마디 뒤에 덧붙이기':'전체 장면을 한마디에 넣기');
           apply.disabled=!draft.words||size>300;
           undo.classList.toggle('hidden',!last);
+          if(ai)ai(letter);
         }
         function changed(){if(active()&&!job.busy){last=null;refresh();job.persist();}}
         body.oninput=changed;refresh();

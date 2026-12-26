@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v6.18.0 — 일콩이와 함께하는 주간 질문 -->
+<!-- 일콩 기록 v6.19.0 — 일콩이와 함께하는 주간 질문 -->
 <html lang="ko">
 <head>
 <base target="_top">
 <meta charset="UTF-8">
 <title>일콩 기록</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ilkong-release-version" content="6.18.0">
+<meta name="ilkong-release-version" content="6.19.0">
 <meta name="ilkong-release-date" content="2026-12-26">
 <meta name="theme-color" content="#f5efe6">
 <meta name="mobile-web-app-capable" content="yes">
@@ -885,7 +885,16 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 #expenseList .expense-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:8px;background:var(--card);border-radius:16px;margin:7px 0;padding:14px;font-size:15px;line-height:1.45}
 .expense-line small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 .expense-line div+div{text-align:right;max-width:10em}
-.expense-void{display:block;margin:0 0 -8px auto;color:var(--muted);font-size:13px}</style>
+.expense-void{display:block;margin:0 0 -8px auto;color:var(--muted);font-size:13px}
+#monthAI{min-width:0}
+#monthAI{border-top:1px solid var(--line);padding-bottom:5px;overflow-wrap:anywhere}
+#monthAI [hidden]{display:none!important}
+#monthAI label{display:flex;align-items:center;gap:10px;min-height:46px;padding-block:6px;line-height:1.55;color:var(--ink)}
+#monthAI label span{min-width:0;overflow-wrap:anywhere}
+#monthAI input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;padding:0;margin:0;accent-color:var(--accent)}
+#monthAIPreview,#monthAIResult{border-radius:12px;padding:12px;background:var(--card);white-space:pre-wrap;line-height:1.7}
+#monthAI .home-text-button{color:var(--accent);width:100%;text-align:center}
+#monthAI .save{color:var(--on-accent);white-space:normal;line-height:1.5}</style>
 </head>
 <body>
 <noscript>자바스크립트가 꺼져 있어서 앱을 열 수 없어. 브라우저 설정에서 자바스크립트를 켜 줘.</noscript>
@@ -896,7 +905,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="logo">🌱</div>
 <h1>우리 둘과 일콩의 기록</h1>
 <p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-<div id="loginVersion" class="login-version">일콩 기록 v6.18.0 · 2026.12.26 업데이트 (KST)</div>
+<div id="loginVersion" class="login-version">일콩 기록 v6.19.0 · 2026.12.26 업데이트 (KST)</div>
 <div class="users">
 <button type="button" class="user-btn" data-user="JISU" aria-pressed="false">지수</button>
 <button type="button" class="user-btn" data-user="HAKONG" aria-pressed="false">하콩</button>
@@ -907,7 +916,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
 <details class="release-details" id="releaseHistory">
 <summary>버전별 업데이트 내역 보기</summary>
-<div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.18.0 · 2026.12.26</div>
+<div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.19.0 · 2026.12.26</div>
 <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
 <div id="loginReleaseHistory" class="release-history" aria-label="버전별 변경내역"></div>
 </details>
@@ -918,7 +927,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <section id="appPage" class="page hidden">
 <div class="wrap">
 <header class="topbar">
-<div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.18.0 · 2026.12.26 업데이트 (KST)</span></div></div>
+<div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.19.0 · 2026.12.26 업데이트 (KST)</span></div></div>
 <button id="settingsButton" title="계정 및 설정 열기" aria-haspopup="dialog" class="user-chip" type="button">지수</button>
 </header>
 <div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div></div></div>
@@ -1243,7 +1252,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 </nav>
 <div data-page="" id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
 <h3>앱 업데이트</h3>
-<div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.18.0 · 2026.12.26</div>
+<div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.19.0 · 2026.12.26</div>
 <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
 <details class="release-details">
 <summary>버전별 업데이트 내역 보기</summary>
@@ -1295,7 +1304,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <p>기록·사진 사본과 별도 환경에서 복원한 결과를 구분해 표시해. 이 기기에서 내보낸 JSON에는 사진이 들어 있지 않아.</p>
 <div id="restoreStatus" class="family-status" role="status">전체 백업 및 사진 복원 확인 전</div>
 <button id="verifyBackup" class="secondary family-option" type="button">백업 점검 결과 확인</button></div>
-<div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.18.0 · 2026.12.26 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
+<div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.19.0 · 2026.12.26 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
 <button data-page="account" id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
 </div>
 </div>
@@ -1579,16 +1588,20 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <script>
 (function () {
 'use strict';
-var VERSION = '6.18.0';
+var VERSION = '6.19.0';
 var RELEASE_INFO = {
 version: VERSION,
 date: '2026-12-26',
 timezone: 'Asia/Seoul',
 notes: [
-'공동 지출에서 준비물과 결제·환불·주고받은 돈을 기록하고 월별로 정산하기',
-'우리의 한 해에서 월별 돌봄과 키·몸무게 변화, 두 사람의 성장일기와 추억 검색하기'
+'우리의 한 달에서 직접 고른 장면만 확인하고 OpenAI로 일기·편지 문장 다듬기',
+'연결하지 않아도 기기에서 초안을 만들고 직접 수정해 공유하기'
 ],
 history: [
+{version:'6.18.0',date:'2026-12-26',notes:[
+'공동 지출에서 준비물과 결제·환불·주고받은 돈을 기록하고 월별로 정산하기',
+'우리의 한 해에서 월별 돌봄과 키·몸무게 변화, 두 사람의 성장일기와 추억 검색하기'
+]},
 {version:'6.16.0',date:'2026-12-26',notes:[
 '홈에서 지난달로 바로 가고, 우리의 한 달에서 기록한 날과 글·사진 수, 돌봄 합계 보기',
 '직접 적은 장면으로 이 기기에서 일기나 일콩이에게 보내는 편지 초안 만들기'
@@ -8181,6 +8194,143 @@ el('composerExit').removeAttribute('aria-busy');
 state.careHome=null;state.settingsGroup='';state.sheetReturn={};capsuleBusy=false;bookBusy=false;
 if(state.bookUrl){URL.revokeObjectURL(state.bookUrl);state.bookUrl='';}
 }
+function monthAIEditor(panel,key,fields,body,job,active,insert){
+var token=state.session.token,letter=false,stamp='',allowed=false,left=0,checking=null,pending=null,draft='';
+var box=duoNode('details'),status=duoNode('p','','upload-note'),options=duoNode('div'),output=duoNode('div');
+box.id='monthAI';status.id='monthAIStatus';status.setAttribute('role','status');
+function current(){return active()&&!state.logoutBusy&&state.session.token===token;}
+function ready(){return current()&&!job.busy&&box.open&&panel.open;}
+function label(id,title){
+var row=duoNode('label'),input=duoNode('input'),name=duoNode('span',title);
+input.type='checkbox';input.id=id;input.autocomplete='off';input.checked=false;
+row.append(input,name);
+return {row:row,input:input,name:name};
+}
+var retry=duoButton('연결 상태 다시 확인',check,'home-text-button');
+retry.id='monthAIRefresh';
+box.append(duoNode('summary','AI로 문장 다듬기 · 선택'),status,retry,options,output);
+panel.appendChild(box);
+options.appendChild(duoNode('strong','보낼 장면 고르기'));
+var choices=fields.map(function(f,i){
+var item=label('monthAIChoose'+(i+1),'');
+item.input.onchange=function(){reset(false);render();};
+options.appendChild(item.row);return item;
+});
+var preview=duoNode('p'),consent=label('monthAIConfirm','보낼 내용을 확인했어. OpenAI에 전송할게.');
+var send=duoButton('선택한 장면 보내고 다듬기',generate,'save');
+var cancel=duoButton('결과 기다리기 취소',function(){
+if(!pending||!current())return;
+reset(false);render();
+},'home-text-button');
+preview.id='monthAIPreview';send.id='monthAISend';cancel.id='monthAICancel';
+consent.input.onchange=render;
+options.append(preview,duoNode('p','이름과 건강 정보, 상대의 사적인 이야기는 빼 줘. 위 내용만 OpenAI에 보내며, 악용 방지 기록에 통상 최대 30일간 남을 수 있어.','upload-note'),
+duoNode('p','한국 시간 기준 한 사람당 월 3회야. 전송 후 실패하거나 결과를 취소해도 횟수가 차감될 수 있어. API 크레딧을 다 쓰면 요금이 나올 수 있어.','upload-note'),
+consent.row,send,cancel);
+var result=duoNode('p'),note=duoNode('p','','upload-note');
+var apply=duoButton('한마디에 넣기',function(){
+if(!ready()||pending||!draft||stamp!==source())return;
+insert(draft,choices.map(function(c){return c.input.checked;}));
+},'save');
+apply.id='monthAIApply';result.id='monthAIResult';
+output.append(duoNode('strong','AI가 다듬은 초안'),result,note,apply);
+function source(){return JSON.stringify([letter,fields.map(function(f){return f.value;})]);}
+function reset(clear){
+if(pending){
+allowed=false;
+text(status,'결과를 더 기다리지 않을게. 남은 횟수는 다시 확인해 줘.');
+}
+pending=null;draft='';text(result,'');consent.input.checked=false;
+if(clear)choices.forEach(function(c){c.input.checked=false;});
+}
+function picked(){
+return fields.map(function(f,i){return choices[i].input.checked?f.value.trim():'';}).filter(Boolean);
+}
+function valid(lines){
+return lines.length>0&&lines.every(function(s){return s.length<=200;})&&lines.join('').length<=450;
+}
+function render(){
+choices.forEach(function(c,i){
+var value=fields[i].value.trim();
+c.row.hidden=!value;
+if(!value)c.input.checked=false;
+text(c.name,value);c.input.disabled=!!pending;
+});
+var lines=picked(),ok=valid(lines);
+text(preview,!lines.length?'위에 장면을 적고 보낼 문장을 골라 줘.':!ok?'장면마다 200자, 합쳐서 450자 이내로 줄여 줘.':
+key.slice(0,4)+'년 '+Number(key.slice(5))+'월 · '+(letter?'일콩이에게':'우리의 일기')+'\n'+lines.join('\n'));
+retry.hidden=!!checking||!!pending||!!draft||allowed&&left>0;
+options.hidden=!allowed||!left||!!draft;
+consent.input.disabled=!ok||!!pending;
+send.disabled=!ok||!consent.input.checked||!!pending;
+cancel.hidden=!pending;
+output.hidden=!draft;
+var size=body.value.length+(body.value?2:0)+draft.length;
+text(note,size>300?'기존 한마디와 합쳐 '+size+'자야. '+(size-300)+'자 줄이면 넣을 수 있어.':
+'사실과 맞는지 확인해 줘. 넣은 뒤 '+size+' / 300자 · 직접 공유해야 상대에게 보여.');
+text(apply,body.value?'AI 초안을 뒤에 덧붙이기':'AI 초안을 한마디에 넣기');
+apply.disabled=!draft||size>300;
+}
+function remaining(n){return Number.isInteger(n)&&n>=0&&n<=3;}
+function balance(){return left?'이번 달 '+left+'회 남았어.':'이번 달 3회를 모두 썼어. 기본 초안은 계속 만들 수 있어.';}
+function disabled(){return 'AI 연결을 기다리고 있어. 위에서 기본 초안을 만들 수 있어.';}
+function check(){
+if(!ready()||checking||pending||draft)return;
+var tag=checking={};
+reset(true);allowed=false;
+text(status,'연결 상태와 남은 횟수를 확인하고 있어.');render();
+callApi('apiMonthAIStatusV619',[token],9000).then(unwrap).then(function(r){
+if(!current()||checking!==tag)return;
+if(!r||typeof r.enabled!=='boolean'||!remaining(r.remaining))throw Error();
+checking=null;allowed=r.enabled;left=r.remaining;
+text(status,allowed?balance():disabled());render();
+}).catch(function(){
+if(!current()||checking!==tag)return;
+checking=null;text(status,'연결 상태를 확인하지 못했어. 기본 초안은 계속 만들 수 있어.');render();
+});
+}
+function generate(){
+if(!ready()||!allowed||!left||pending||checking||draft||!consent.input.checked||stamp!==source())return;
+var lines=picked();
+if(!valid(lines))return;
+var tag=pending={};
+consent.input.checked=false;
+text(status,'선택한 장면을 다듬고 있어.');render();
+callApi('apiPolishMonthV619',[token,{id:uuid(),month:key,letter:letter,lines:lines,confirmed:true}],27000).then(unwrap).then(function(r){
+if(!current()||pending!==tag)return;
+if(!r||!remaining(r.remaining))throw Error();
+if(r.unavailable===true){
+pending=null;left=r.remaining;allowed=['invalid','provider','timeout','limit'].includes(r.reason);
+text(status,r.reason==='disabled'?disabled():r.reason==='limit'?balance():
+r.reason==='setup'?'OpenAI 키와 모델 권한을 확인해 줘. '+balance():
+r.reason==='capacity'?'OpenAI 사용 한도나 결제 상태를 확인한 뒤 다시 시도해 줘. '+balance():
+r.reason==='busy'?'한 번 보낸 뒤에는 20초를 기다려 줘. '+balance():
+(allowed?'다듬지 못했어. ':'이미 보낸 요청이 있어. 잠시 후 다시 확인해 줘. ')+balance());
+}else{
+if(typeof r.draft!=='string'||!r.draft.trim()||r.draft.length>300||source()!==stamp)throw Error();
+draft=r.draft.trim();pending=null;left=r.remaining;
+text(result,draft);text(status,'초안이 준비됐어. '+balance());
+}
+render();
+}).catch(function(){
+if(!current()||pending!==tag)return;
+pending=null;allowed=false;
+text(status,'결과를 확인하지 못했어. 입력은 그대로 있어. 남은 횟수를 다시 확인해 줘.');render();
+});
+}
+box.ontoggle=function(){
+if(!current())return;
+if(box.open)check();
+else {checking=null;reset(true);allowed=false;render();}
+};
+panel.ontoggle=function(){if(!panel.open)box.open=false;};
+return function(tone){
+letter=tone;
+if(stamp!==source()){stamp=source();reset(true);}
+if(!panel.open)box.open=false;
+render();
+};
+}
 function duoNode(tag,label,cls){
 var node=document.createElement(tag);node.className=cls||'';node.textContent=label||'';return node;
 }
@@ -8505,7 +8655,7 @@ button.id=value?'monthLetter':'monthDiary';tones.appendChild(button);return butt
 }
 var diary=tone(false),baby=tone(true);
 panel.append(duoNode('summary','일기·편지 초안 만들기'),tones,
-duoNode('p','기억할 장면을 한 문장씩 적어 줘. 이 기기에서만 문장을 이어 줄게.','upload-note'));
+duoNode('p','기억할 장면을 한 문장씩 적어 줘. 기본 초안은 이 기기에서 만들고, 원하면 아래에서 AI로 다듬을 수 있어.','upload-note'));
 var fields=[1,2,3].map(function(n){
 var field=duoNode('input');field.id='monthScene'+n;field.type='text';field.autocomplete='off';
 field.placeholder=n===1?'예) 첫눈 오는 날 같이 걸었어':'장면 '+n+' (선택)';
@@ -8520,32 +8670,36 @@ return {words:words,next:body.value+(body.value&&words?'\n\n':'')+words};
 }
 var preview=duoNode('p'),count=duoNode('p','','upload-note');
 preview.id='monthPenPreview';count.id='monthPenCount';count.setAttribute('role','status');
-var apply=duoButton('',function(){
+function insert(words,chosen){
 if(!active()||job.busy)return;
-var draft=compose();
-if(!draft.words||draft.next.length>300)return;
-last={before:body.value,after:draft.next,notes:notes()};
-body.value=draft.next;fields.forEach(function(f){f.value='';});
+var next=body.value+(body.value?'\n\n':'')+words;
+if(!words||next.length>300||!notes())return;
+last={before:body.value,after:next,notes:notes()};
+body.value=next;
+fields.forEach(function(f,i){if(!chosen||chosen[i])f.value='';});
 panel.open=false;refresh();job.persist();undo.focus();
-},'save');
+}
+var apply=duoButton('',function(){insert(compose().words);},'save');
 apply.id='monthPenApply';apply.setAttribute('aria-describedby',count.id);
 panel.append(preview,count,apply);
 var undo=duoButton('한마디에 넣기 취소',function(){
-if(!active()||job.busy||!last||last.after!==body.value||notes())return;
+if(!active()||job.busy||!last||last.after!==body.value)return;
 body.value=last.before;letter=last.notes.letter;
 fields.forEach(function(f,i){f.value=last.notes.lines[i];});
 last=null;panel.open=true;refresh();job.persist();apply.focus();
 },'home-text-button');
 undo.id='monthPenUndo';
+var ai=typeof monthAIEditor==='function'&&monthAIEditor(panel,key,fields,body,job,active,insert);
 function refresh(){
 diary.setAttribute('aria-pressed',String(!letter));baby.setAttribute('aria-pressed',String(letter));
 var draft=compose(),size=draft.next.length;
 text(preview,draft.words);preview.hidden=!draft.words;
 text(count,!draft.words?'한마디에 넣은 내용만 공유할 수 있어.':size>300?
 '한마디와 합쳐서 '+size+'자야. '+(size-300)+'자 이상 줄여 줘.':'넣은 뒤 '+size+' / 300자 · 공유 전 수정할 수 있어.');
-text(apply,body.value?'한마디 뒤에 덧붙이기':'한마디에 넣기');
+text(apply,body.value?'전체 장면을 한마디 뒤에 덧붙이기':'전체 장면을 한마디에 넣기');
 apply.disabled=!draft.words||size>300;
 undo.classList.toggle('hidden',!last);
+if(ai)ai(letter);
 }
 function changed(){if(active()&&!job.busy){last=null;refresh();job.persist();}}
 body.oninput=changed;refresh();
@@ -14775,6 +14929,7 @@ throw new Error('Supabase read mapping missing: '+name);
 }
 var SUPABASE_DIRECT_FUNCTIONS={
 apiYearV618:true,apiExpenseMonthV618:true,apiExpenseChangeV618:true,
+apiMonthAIStatusV619:true,apiPolishMonthV619:true,
 apiMonthV670:true,apiSaveMonthV670:true,apiCommentPinV660:true,apiSeePostsV680:true,apiNoteFaultV681:true,apiVisibleMarksV681:true,apiFamilyActivityV630:true,apiConversationV630:true,apiConfirmHandoverV630:true,
 apiSaveChecklistItemV500:true,apiGetPreparationPlanV500:true,apiSavePreparationPlanV500:true,
 apiCheckUpdatesV240:true,apiGetCapsulesV310:true,apiGetCheckupNotesV310:true,apiGetChecklistV320:true,
@@ -14795,6 +14950,7 @@ var requestBody={op:'direct_call',token:token,fn:name,args:(args||[]).slice(1),r
 function send(){ return supabaseRequest(requestBody,timeout); }
 if(name==='apiChangePinV320') return send();
 if(name==='apiNoteFaultV681') return send();
+if(name==='apiPolishMonthV619') return send();
 return send().catch(function(error){
 var code=String(error&&error.code||'');
 var message=String(error&&error.message||'');
@@ -14823,6 +14979,12 @@ return callSupabaseLegacyApi(name,args,timeout);
 }
 throw error;
 });
+}
+if(name==='apiPolishMonthV619'||name==='apiMonthAIStatusV619'){
+if(!SUPABASE_PRIMARY_WRITE_CUTOVER||!SUPABASE_DIRECT_ROLLOUT||!SUPABASE_DIRECT_FUNCTIONS[name]){
+return Promise.reject(new Error('현재 문장 다듬기를 사용할 수 없어.'));
+}
+return callSupabaseDirect(name,args,timeout);
 }
 if(SUPABASE_DIRECT_ROLLOUT&&SUPABASE_DIRECT_FUNCTIONS[name]){
 return callSupabaseDirect(name,args,timeout).catch(function(error){

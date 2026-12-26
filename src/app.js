@@ -4,16 +4,20 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.18.0';
+      var VERSION = '6.19.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-26',
         timezone: 'Asia/Seoul',
         notes: [
-          '공동 지출에서 준비물과 결제·환불·주고받은 돈을 기록하고 월별로 정산하기',
-          '우리의 한 해에서 월별 돌봄과 키·몸무게 변화, 두 사람의 성장일기와 추억 검색하기'
+          '우리의 한 달에서 직접 고른 장면만 확인하고 OpenAI로 일기·편지 문장 다듬기',
+          '연결하지 않아도 기기에서 초안을 만들고 직접 수정해 공유하기'
         ],
         history: [
+          {version:'6.18.0',date:'2026-12-26',notes:[
+          '공동 지출에서 준비물과 결제·환불·주고받은 돈을 기록하고 월별로 정산하기',
+          '우리의 한 해에서 월별 돌봄과 키·몸무게 변화, 두 사람의 성장일기와 추억 검색하기'
+          ]},
           {version:'6.16.0',date:'2026-12-26',notes:[
           '홈에서 지난달로 바로 가고, 우리의 한 달에서 기록한 날과 글·사진 수, 돌봄 합계 보기',
           '직접 적은 장면으로 이 기기에서 일기나 일콩이에게 보내는 편지 초안 만들기'
@@ -3215,6 +3219,7 @@
       // 집에서 주 1회 재는 흐름을 만들고, 임신 전 BMI 기준 권장 증가 범위를 함께 그린다.
       // @include modules/health.js
       // @include modules/family.js
+      // @include modules/monthai.js
       // @include modules/duo.js
       // @include modules/year.js
       // @include modules/expenses.js
