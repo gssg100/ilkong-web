@@ -556,7 +556,23 @@
         zoomReset();
         return zoomReset;
       }
-      function openPhotoViewer(images,index,post){
+      function albumPhotoPost(album,index){
+        if(!album||!state.session||state.logoutBusy||state.activeTab!=='records'||state.recordView!=='photos'||album.signature!==pagedSignature('records'))return null;
+        var row=album.rows[index],cache=pagedCache('records');
+        if(!row||!cache||cache.signature!==album.signature)return null;
+        var post=cache.posts.find(function(p){return p.id===row.postId;});
+        return post&&(post.images||[]).some(function(image){return image&&String(image.id)===row.photoId;})?post:null;
+      }
+      function photoTargetReady(){
+        if(!state.viewerAlbum)return true;
+        var post=albumPhotoPost(state.viewerAlbum,state.viewerIndex);
+        if(post&&state.viewerPost&&post.id===state.viewerPost.id)return true;
+        closePhotoViewer();
+        toast('사진 목록이 바뀌었어. 다시 골라 줘.');
+        return false;
+      }
+      function openPhotoViewer(images,index,post,album){
+        state.viewerAlbum=album||null;
         state.viewerReturnFocus=document.activeElement;
         state.viewerPost=post||null;
         setViewerRecordMode(false);
@@ -564,10 +580,28 @@
         focusFirstInDialog(el('photoViewer'));
       }
       function closePhotoViewer(){
+        var album=state.viewerAlbum,index=state.viewerIndex;
+        state.viewerAlbum=null;
         hide(el('photoViewer')); zoomReset(); viewerZoom.img=null; el('viewerStage').innerHTML=''; state.viewerImages=[]; state.viewerIndex=0;
         state.viewerPost=null;
         setViewerRecordMode(false);
         var target=state.viewerReturnFocus; state.viewerReturnFocus=null;
+        if(album){
+          // 대화를 다녀오면 격자도 새로 그려질 수 있어 화면의 최신 사진 버튼을 찾는다.
+          setTimeout(function(){
+            if(state.viewerAlbum||!el('photoViewer').classList.contains('hidden')||!albumPhotoPost(album,index))return;
+            var button=el('feed').querySelector('.memory-tile[data-photo="'+cssEscape(album.rows[index].photoId)+'"] .memory-card');
+            if(!button)return;
+            button.focus({preventScroll:true});
+            // WebKit은 포커스를 옮긴 직후 이전 스크롤 위치를 복구할 수 있다.
+            requestAnimationFrame(function(){
+              if(document.activeElement!==button||state.viewerAlbum||!el('photoViewer').classList.contains('hidden'))return;
+              var box=button.getBoundingClientRect();
+              if(box.top<76||box.bottom>window.innerHeight-74)button.scrollIntoView({block:'center'});
+            });
+          },0);
+          return;
+        }
         if(target&&target.isConnected&&typeof target.focus==='function') setTimeout(function(){ if(target.isConnected) target.focus(); },0);
       }
       function setViewerRecordMode(open){
@@ -581,8 +615,12 @@
         var button=el('viewerRecordBtn'), panel=el('viewerRecordPanel');
         button.classList.toggle('hidden',!state.viewerPost);
         button.setAttribute('aria-expanded',open?'true':'false');
-        text(button,open?'사진으로 돌아가기':'이 기록 보기');
-        text(el('viewerTitle'),open?'사진을 남긴 기록':'기록 사진');
+        var post=!open&&state.viewerAlbum&&state.viewerPost;
+        text(el('viewerAction'),open?'사진으로 돌아가기':'이 기록 보기');
+        var caption=post&&(titleForDisplay(post.title,post.body)||String(post.body||'').trim().split('\n')[0])||'';
+        text(el('viewerCaption'),caption.slice(0,100));
+        el('viewerCaption').classList.toggle('hidden',!caption);
+        text(el('viewerTitle'),open?'사진을 남긴 기록':post?[String(post.recordDate||'').replace(/-/g,'.'),post.authorName].filter(Boolean).join(' · ')||'기록 사진':'기록 사진');
         panel.classList.toggle('hidden',!open);
         ['viewerStage','viewerNavigation','downloadPhoto'].forEach(function(id){ el(id).classList.toggle('hidden',!!open); });
         if(!open){
@@ -591,7 +629,7 @@
       }
       function toggleViewerRecord(){
         var post=state.viewerPost;
-        if(!post) return;
+        if(!post||!photoTargetReady()) return;
         if(state.viewerRecordOpen){
           setViewerRecordMode(false); el('viewerRecordBtn').focus(); return;
         }
@@ -607,9 +645,33 @@
         el('viewerRecordPanel').scrollTop=0;
         el('viewerRecordTitle').focus({preventScroll:true});
       }
-      function moveViewer(delta){
+      function moveViewer(delta,settled){
         if(state.viewerRecordOpen||!state.viewerImages.length) return;
-        zoomReset(); state.viewerIndex=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length; renderViewer();
+        var next=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length;
+        if(state.viewerAlbum){
+          if(!photoTargetReady())return;
+          var post=albumPhotoPost(state.viewerAlbum,next);
+          if(!post){closePhotoViewer();toast('사진 목록이 바뀌었어. 다시 골라 줘.');return;}
+          if(state.viewerPost.id!==post.id){
+            var input=el('photoMessage');
+            if(input.dataset.postId===state.viewerPost.id){
+              if(isImeComposing(input)){
+                if(settled)return;
+                // 조합 종료 뒤 늦게 오는 마지막 글자까지 원래 글에 저장한다.
+                var sequence=state.viewerSequence,album=state.viewerAlbum;
+                input.blur();
+                setTimeout(function(){
+                  if(state.viewerAlbum===album&&sequence===state.viewerSequence)moveViewer(delta,true);
+                },210);
+                return;
+              }
+              if(input.value!==(state.commentDrafts[state.viewerPost.id]||''))rememberCommentDraft(input);
+            }
+            state.viewerPost=post;
+            setViewerRecordMode(false);
+          }
+        }
+        zoomReset(); state.viewerIndex=next; renderViewer();
       }
       function renderViewer(){
         var stage=el('viewerStage'), images=state.viewerImages, item=images[state.viewerIndex];

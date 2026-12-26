@@ -320,21 +320,107 @@
           askDraftExit('monthSheet','우리의 한 달',job.persist,function(){return removeDeviceDraft(monthDraftKey(job.key));},done);
         }else if(monthCanLeave())done();
       }
+      function monthNavigation(key,now,go){
+        var nav=duoNode('div','','month-navigation');
+        function step(by){
+          var next=new Date(key+'-01T00:00:00Z');next.setUTCMonth(next.getUTCMonth()+by);
+          go(next.toISOString().slice(0,7));
+        }
+        var prev=duoButton('‹ 이전',function(){step(-1);}),next=duoButton('다음 ›',function(){step(1);});
+        prev.disabled=key==='2000-01';next.disabled=key>=now;
+        var panel=duoNode('div','','month-jump hidden'),year=duoNode('select'),month=duoNode('select');
+        panel.id='monthJump';year.id='momentYear';month.id='momentMonth';
+        year.setAttribute('aria-label','연도');month.setAttribute('aria-label','월');
+        for(var y=Number(now.slice(0,4));y>=2000;y--)year.add(new Option(y+'년',String(y)));
+        for(var m=1;m<=12;m++)month.add(new Option(m+'월',String(m).padStart(2,'0')));
+        function limit(){
+          var last=year.value===now.slice(0,4)?now.slice(5):'12';
+          Array.from(month.options).forEach(function(opt){opt.disabled=opt.value>last;});
+          if(month.value>last)month.value=last;
+        }
+        year.onchange=limit;
+        function popup(show){
+          panel.classList.toggle('hidden',!show);toggle.setAttribute('aria-expanded',String(show));
+          if(show){year.value=key.slice(0,4);month.value=key.slice(5);limit();year.focus();}
+          else toggle.focus();
+        }
+        function choose(value){
+          if(value===key)popup(false);
+          else if(value>='2000-01'&&value<=now)go(value);
+        }
+        var toggle=duoButton(key.replace('-','년 ')+'월 ▾',function(){popup(panel.classList.contains('hidden'));},'home-text-button');
+        toggle.id='monthJumpToggle';toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
+        toggle.setAttribute('aria-label',key.replace('-','년 ')+'월 · 연월 선택');
+        var apply=duoButton('이동',function(){choose(year.value+'-'+month.value);},'save');
+        panel.append(year,month,apply);
+        if(key!==now)panel.appendChild(duoButton('이번 달로 돌아가기',function(){choose(now);},'home-text-button'));
+        panel.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();popup(false);}};
+        nav.append(prev,toggle,next,panel);return nav;
+      }
+      function monthPhotoPicker(key,active,choose){
+        var box=duoNode('div','','moment-picker'),bar=duoNode('div','','moment-scope hidden');
+        var status=duoNode('p','','upload-note'),grid=duoNode('div','','moment-grid');
+        var current=duoButton(Number(key.slice(5))+'월 기록',function(){change(false);});
+        var all=duoButton('전체 기간',function(){change(true);});
+        bar.setAttribute('role','group');bar.setAttribute('aria-label','사진을 찾을 기간');bar.append(current,all);
+        status.setAttribute('role','status');status.id='monthPhotoStatus';
+        var more=duoButton('기록에서 사진 고르기',function(){load();});
+        more.id='monthPhotoPick';
+        var request=null,offset=0,revision='',seen=new Set(),every=false;
+        function reset(){
+          request=null;offset=0;revision='';seen.clear();grid.replaceChildren();
+          more.disabled=false;show(more);text(status,'');
+        }
+        function change(value){
+          if(every===value)return;
+          reset();every=value;load();
+        }
+        function load(){
+          if(request||!active())return;
+          var job=request={},filters={photo:true};
+          if(!every)filters.month=key;
+          show(bar);
+          current.setAttribute('aria-pressed',String(!every));all.setAttribute('aria-pressed',String(every));
+          more.disabled=true;text(status,'사진을 찾는 중…');text(more,'불러오는 중…');
+          pagedRequest('search_posts',{filters:filters,offset:offset,limit:12}).then(function(page){
+            if(job!==request||!active())return;
+            if(!page||!Array.isArray(page.posts)||page.hasMore&&!(Number(page.nextOffset)>offset))throw Error();
+            if(offset&&page.revision!==revision){
+              reset();text(status,'목록이 바뀌었어. 처음부터 다시 불러와 줘.');text(more,'사진 다시 불러오기');return;
+            }
+            revision=page.revision;
+            page.posts.forEach(function(p){
+              (p.images||[]).forEach(function(image,index){
+                if(!image.id||seen.has(image.id))return;
+                seen.add(image.id);
+                var b=duoButton('',function(){
+                  if(!active()||!grid.contains(b))return;
+                  reset();hide(bar);every=false;text(more,'사진 다시 고르기');choose(image.id);
+                },'photo');
+                b.setAttribute('aria-label',p.recordDate+' '+(p.title||'사진')+' '+(index+1)+' 선택');
+                grid.appendChild(b);observeImage(image.id,b,'thumbnail');
+              });
+            });
+            request=null;offset=Number(page.nextOffset);more.disabled=false;text(more,'사진 더 보기');
+            if(!page.hasMore)hide(more);
+            text(status,seen.size?(every?'전체 기간':key.replace('-','년 ')+'월 기록')+' · 사진 '+seen.size+'장':
+              every?'사진이 없어. 한마디만 남겨도 좋아.':'이달에는 사진이 없어. 전체 기간에서 고르거나 한마디만 남겨도 좋아.');
+          }).catch(function(){
+            if(!active()||job!==request)return;
+            request=null;more.disabled=false;text(more,'사진 다시 불러오기');
+            text(status,'사진 목록을 불러오지 못했어. 다시 시도해 줘.');
+          });
+        }
+        box.append(bar,status,grid,more);return box;
+      }
       function openMonth(key,back){
         if(!state.session||!monthCanLeave())return;
         var token=state.session.token,root=el('monthBody');
         key=key||today().slice(0,7);
         var job=state.monthJob={key:key},now=today().slice(0,7);
         function active(){return state.monthJob===job&&state.session&&state.session.token===token;}
-        function jump(by){
-          var next=new Date(key+'-01T00:00:00Z');next.setUTCMonth(next.getUTCMonth()+by);
-          openMonth(next.toISOString().slice(0,7),back);
-        }
         openOverlaySheet('monthSheet',back);root.closest('.sheet').scrollTop=0;
-        var nav=duoNode('div','','duo-tools'),next=duoButton('다음 ›',function(){jump(1);});
-        var prev=duoButton('‹ 이전',function(){jump(-1);});
-        prev.disabled=key==='2000-01';next.disabled=key>=now;
-        nav.append(prev,duoNode('strong',key.replace('-','년 ')+'월'),next);
+        var nav=monthNavigation(key,now,function(value){if(active())openMonth(value,back);});
         var status=duoNode('p','두 사람의 한 달을 확인하는 중…','upload-note');status.setAttribute('role','status');
         root.replaceChildren(nav,status);
         callApi('apiMonthV670',[token,key],16000).then(unwrap).then(function(data){
@@ -357,7 +443,7 @@
           var original=mine&&mine.photoId||'',caption=mine&&mine.caption||'',version=mine&&mine.version||'';
           var draft=readMonthDraft(key);
           if(draft&&draft.caption.trim()===caption&&draft.photoId===original){removeDeviceDraft(monthDraftKey(key));draft=null;}
-          var selected=draft?draft.photoId:original,offset=0,grid=duoNode('div','','moment-grid');
+          var selected=draft?draft.photoId:original;
           var conflict=!!draft&&draft.version!==version;
           var base=draft?draft.version:version;
           var draftNote=duoNode('p','','upload-note');draftNote.setAttribute('role','status');
@@ -387,24 +473,8 @@
             pick.append(photoStrip([{id:selected}]),duoButton('선택 해제',function(){selected='';preview();job.persist();}));
           }
           preview();
-          var photos=duoButton('기록에서 사진 고르기',function(){
-            var request=job.photoRequest={};
-            photos.disabled=true;text(photos,'사진을 찾는 중…');
-            pagedRequest('search_posts',{filters:{photo:true},offset:offset,limit:12}).then(function(page){
-              if(!active()||request!==job.photoRequest)return;
-              page.posts.forEach(function(p){
-                (p.images||[]).forEach(function(image,index){
-                  var b=duoButton('',function(){
-                    job.photoRequest=null;photos.disabled=false;selected=image.id;job.persist();preview();grid.replaceChildren();offset=0;
-                    show(photos);text(photos,'사진 다시 고르기');pick.scrollIntoView({block:'nearest'});
-                  },'photo');
-                  b.setAttribute('aria-label',p.recordDate+' '+(p.title||'사진')+' '+(index+1)+' 선택');
-                  grid.appendChild(b);observeImage(image.id,b,'thumbnail');
-                });
-              });
-              offset=page.nextOffset;photos.disabled=false;text(photos,'사진 더 보기');
-              if(!page.hasMore){hide(photos);if(!grid.children.length)text(hint,selected?'사진 목록을 찾지 못했어. 원본을 확인하거나 선택을 해제해 줘.':'아직 사진이 없어. 한마디만 남겨도 좋아.');}
-            }).catch(function(){if(request===job.photoRequest){photos.disabled=false;text(photos,'사진 다시 불러오기');}});
+          var photos=monthPhotoPicker(key,active,function(id){
+            selected=id;job.persist();preview();pick.scrollIntoView({block:'nearest'});
           });
           var hint=duoNode('p','기존 사진을 연결해. 원본을 지우면 여기에서도 보이지 않아.','upload-note');
           hint.setAttribute('role','status');
@@ -427,7 +497,7 @@
               text(hint,errorMessage(e)+' 입력은 그대로 있어. 다시 시도해 줘.');
             });
           }
-          editor.append(body,pick,grid,photos,hint,draftNote);
+          editor.append(body,pick,photos,hint,draftNote);
           if(conflict){submit.disabled=true;editor.appendChild(use);}
           editor.append(submit,discard);
           discard.classList.toggle('hidden',!draft);

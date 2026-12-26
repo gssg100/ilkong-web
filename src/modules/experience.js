@@ -38,8 +38,11 @@
         // The library sorts by date and posting time. Compare the actual event
         // clock in the post body, including earlier entries added out of order.
         // 교대 화면과 공유하는 값에는 시각과 표시용 정보만 남긴다.
+        model.checked={};
         model.requests=types.map(function(type){
-          return fetchCareType(type,function(){return state.careHome===model;},0).then(function(p){
+          return fetchCareType(type,function(){return state.careHome===model;},0,null,null,function(revision,p){
+            model.checked[type]={revision:revision,id:p?p.id:null};
+          }).then(function(p){
             return p?{id:p.id,body:p.body.slice(0,5),recordDate:p.recordDate,authorId:p.authorId,authorName:p.authorName}:null;
           }).catch(function(){return false;});
         });
@@ -108,15 +111,16 @@
         };
       }
 
-        function fetchCareType(type,active,offset,best,revisionSeen){
+        function fetchCareType(type,active,offset,best,revisionSeen,checked){
           return pagedRequest('search_posts',{filters:{query:'[육아] '+type},offset:offset,limit:40}).then(function(page){
             if(!active()||!page||!Array.isArray(page.posts)||(revisionSeen&&revisionSeen!==page.revision))throw new Error();
             var match=latestCareEntry(best?[best].concat(page.posts):page.posts,type);
             var last=page.posts[page.posts.length-1];
             if(page.hasMore&&(!match||!last||last.recordDate>=match.recordDate)){
               if(!(page.nextOffset>offset)||offset>=160)throw new Error();
-              return fetchCareType(type,active,page.nextOffset,match,page.revision);
+              return fetchCareType(type,active,page.nextOffset,match,page.revision,checked);
             }
+            if(checked)checked(page.revision,match);
             return match;
           });
         }

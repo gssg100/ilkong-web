@@ -102,10 +102,10 @@
         text(el('carePreview'),summary.filter(Boolean).join(' · '));
         text(el('careSave'),c.type+' 공유');
       }
-      function fillCare(c,d){
+      function fillCare(c,d,emptyType){
         d=d||{};
         c.dirty=!!d.type;
-        showCareFields(d.type||'수유');
+        showCareFields(d.type||emptyType||'수유');
         el('careDate').max=today();el('careDate').value=d.date||today();el('careTime').value=d.time||careNow();
         if(d.choice)el('careChoice').value=d.choice;
         if(c.type==='수유')c.otherFeed=d.otherFeed||'';
@@ -253,7 +253,7 @@
           if(sent){
             state.careHome=null;state.recordsStale=true;
             toast('대기 중이던 '+sent+'건을 공유했어.');
-            if(state.nursery&&careCurrent(state.nursery)&&!el('nursery').classList.contains('hidden')){el('careFilter').selectedIndex=0;loadCare(state.nursery,false);}
+            if(state.nursery&&careCurrent(state.nursery)&&!el('nursery').classList.contains('hidden'))loadCare(state.nursery,false);
             loadHome({source:'care',force:true}).catch(function(){toast('공유는 완료됐어. 홈을 다시 불러와 줘.');});
           }
           renderCareQueue();
@@ -319,7 +319,7 @@
         c.savedAt=Date.now();
         // 보낼 기록은 대기열에 있으니 바로 다음 기록을 쓸 수 있게 입력칸을 연다.
         if(!c.drafts[c.type])c.drafts[c.type]=draft;
-        clearCareType(c);
+        clearCareType(c,true);
         text(el('careStatus'),'두 사람의 기록에 공유 중…');
         return flushCareQueue().then(function(result){
           if(!careCurrent(c))return;
@@ -327,33 +327,96 @@
           text(el('careStatus'),result==='auth'?'로그인이 만료됐어. 이 기기에 보관했으니 다시 로그인하면 보낼게.'
             :left?'이 기기에 보관했어 · 연결되면 자동으로 보낼게. 이어서 다른 기록을 남겨도 돼.'
             :readCareQueue().length?'보내지 못한 기록이 있어. 위에서 확인해 줘.'
-            :c.dirty?'공유 완료 · 남아 있는 '+c.type+' 초안을 열었어.':'공유 완료 · 기록 탭에서도 볼 수 있어.');
+            :c.dirty?'공유 완료 · 지금 입력 중인 내용은 아직 공유 전이야.':'공유 완료 · 기록 탭에서도 볼 수 있어.');
         });
+      }
+      function careListAnchor(){
+        var sheet=el('nursery').querySelector('.sheet'),list=el('careList');
+        var top=sheet.querySelector('.sheet-head').getBoundingClientRect().bottom;
+        var bottom=sheet.getBoundingClientRect().bottom,anchors=[];
+        if(list.getBoundingClientRect().top>top)return function(){};
+        Array.from(list.children).some(function(row){
+          var rect=row.getBoundingClientRect();
+          if(rect.top>=bottom)return true;
+          if(rect.bottom>top)anchors.push({id:row.dataset.carePost,y:rect.top});
+        });
+        return function(){
+          var rows=Array.from(list.children);
+          anchors.some(function(anchor){
+            var row=rows.find(function(n){return n.dataset.carePost===anchor.id;});
+            if(!row)return false;
+            sheet.scrollTop+=row.getBoundingClientRect().top-anchor.y;return true;
+          });
+        };
       }
       function loadCare(c,more){
         if(!c||!careCurrent(c))return;
-        var seq=++c.seq, filter=el('careFilter').value;
-        if(!more){c.posts=[];c.offset=0;el('careList').replaceChildren();hide(el('careMore'));}
-        text(el('careSummary'),'공유 기록 확인 중…');el('careMore').disabled=true;
-        return pagedRequest('search_posts',{filters:{query:'[육아]'+(filter==='전체'?'':' '+filter)},offset:c.offset,limit:40}).then(function(page){
-          if(!careCurrent(c)||seq!==c.seq)return;
-          if(!page||!Array.isArray(page.posts))throw new Error('목록을 확인할 수 없어.');
-          page.posts.forEach(function(p){
-            if(!/^\[육아\] (수유|기저귀|수면|성장|인수인계)$/.test(p.title)||!p.body||c.posts.some(function(row){return row.id===p.id;}))return;
-            if(filter==='전체'||p.title==='[육아] '+filter)c.posts.push(p);
-          });
+        var seq=++c.seq,filter=el('careFilter').value,button=el('careMore');
+        if(c.filter!==filter){
+          c.filter=filter;c.posts=[];c.offset=0;c.revision='';c.retryCount=0;
+          el('careList').replaceChildren();hide(button);
+        }
+        var target=c.retryCount||(more?c.offset+40:Math.max(40,Math.ceil(c.offset/40)*40)),tries=0,changed=false;
+        function current(){return careCurrent(c)&&seq===c.seq&&filter===el('careFilter').value;}
+        function restart(){
+          if(tries>=3){changed=true;throw new Error('changed');}
+          return read(false);
+        }
+        function read(append){
+          tries++;
+          var rows=append?c.posts.slice():[],ids=new Set(rows.map(function(p){return p.id;}));
+          var revision=append?c.revision:'',total=append?c.total:undefined;
+          function part(offset){
+            var args={filters:{query:'[육아]'+(filter==='전체'?'':' '+filter)},offset:offset,limit:Math.min(40,target-offset)};
+            return pagedRequest('search_posts',args).then(function(page){
+              if(!current())return null;
+              if(!page||!Array.isArray(page.posts))throw new Error('missing');
+              if(offset&&(!revision||revision!==page.revision||total!==page.total))return restart();
+              revision=page.revision;total=page.total;
+              for(var i=0;i<page.posts.length;i++){
+                var p=page.posts[i];
+                if(!/^\[육아\] (수유|기저귀|수면|성장|인수인계)$/.test(p.title)||!p.body)continue;
+                if(filter!=='전체'&&p.title!=='[육아] '+filter)continue;
+                if(ids.has(p.id))return restart();
+                rows.push(p);ids.add(p.id);
+              }
+              // 원본 검색은 메모의 일치 항목도 포함하므로 화면 건수가 아닌 서버 기준으로 이동한다.
+              var next=offset+page.posts.length;
+              if(page.hasMore){
+                if(!page.posts.length||Number(page.nextOffset)!==next||!revision)return restart();
+                if(next<target)return part(next);
+              }
+              return {rows:rows,offset:next,revision:revision,total:total,more:page.hasMore,last:page.posts[page.posts.length-1]};
+            });
+          }
+          return part(append?c.offset:0);
+        }
+        if(!c.posts.length)text(el('careSummary'),'공유 기록 확인 중…');
+        button.disabled=true;
+        return read(!!(more&&!c.retryCount&&c.offset&&c.revision)).then(function(result){
+          if(!current()||!result)return false;
+          var restore=careListAnchor();
           function stamp(p){return p.recordDate+' '+p.body.slice(0,5);}
-          c.posts.sort(function(a,b){return stamp(b).localeCompare(stamp(a));});
-          c.offset=page.nextOffset;
-          el('careMore').classList.toggle('hidden',!page.hasMore);
-          el('careMore').disabled=false;
-          var summary=[],seen=new Set(),list=el('careList');list.replaceChildren();
-          c.posts.forEach(function(p){
+          c.posts=result.rows.sort(function(a,b){return stamp(b).localeCompare(stamp(a));});
+          c.offset=result.offset;c.revision=result.revision;c.total=result.total;c.retryCount=0;
+          button.disabled=false;text(button,'이전 기록 더 보기');
+          button.classList.toggle('hidden',!result.more);
+          renderCareList(c.posts);
+          renderCareSummary(result,filter,current);
+          restore();return true;
+        }).catch(function(){
+          if(!current())return false;
+          var restore=careListAnchor();
+          c.retryCount=target;
+          text(el('careSummary'),(changed?'목록이 바뀌었어.':'새 기록을 확인하지 못했어.')+(c.posts.length?' 마지막으로 확인한 목록이야.':'')+' 다시 불러와 줘.');
+          button.disabled=false;text(button,'다시 불러오기');show(button);
+          restore();return false;
+        });
+      }
+      function renderCareList(posts){
+        var list=el('careList');list.replaceChildren();
+        posts.forEach(function(p){
             var type=p.title.slice(5),who=p.authorId===currentUserId()?'나':p.authorName||'가족';
-            if(!seen.has(type)){
-              seen.add(type);
-              summary.push(type+' · '+who+'　'+(p.recordDate===today()?'오늘':p.recordDate.slice(5))+' '+p.body.split('\n')[0]+(type==='인수인계'?' · '+p.body.slice(6,66):''));
-            }
             var entry=document.createElement('article'),head=document.createElement('b'),body=document.createElement('p');
             text(head,p.recordDate+' · '+type+' · '+who);text(body,p.body);entry.append(head,body);
             entry.dataset.carePost=p.id;entry.appendChild(reactionButton('home-text-button care-talk','대화 보기 ›',function(){
@@ -369,11 +432,41 @@
               entry.appendChild(photos);
             }
             list.appendChild(entry);
+        });
+      }
+      function renderCareSummary(result,filter,current){
+        var latest=new Map(),pending=[];
+        var types=filter==='전체'?['수유','기저귀','수면','성장','인수인계']:[filter];
+        types.forEach(function(type){
+          var match=latestCareEntry(result.rows,type);
+          if(match)latest.set(type,match);
+          // 홈에서 같은 시점의 마지막 기록을 이미 확인했으면 다시 검색하지 않는다.
+          var home=state.careHome,known=home&&home.token===state.session.token&&home.checked&&home.checked[type];
+          if(known&&known.revision===result.revision&&known.id===(match?match.id:null))return;
+          // 더 늦은 시각의 기록이 남은 페이지에 있을 수 있다.
+          if(result.more&&['수유','기저귀','수면'].includes(type)&&(!match||result.last.recordDate>=match.recordDate)){
+            var offset=filter==='전체'?0:result.offset;
+            pending.push(fetchCareType(type,current,offset,match,result.revision).then(function(p){
+              if(p)latest.set(type,p);
+              return true;
+            }).catch(function(){return false;}));
+          }
+        });
+        function paint(note){
+          var summary=[];
+          latest.forEach(function(p,type){
+            var who=p.authorId===currentUserId()?'나':p.authorName||'가족';
+            summary.push(type+' · '+who+'　'+(p.recordDate===today()?'오늘':p.recordDate.slice(5))+' '+p.body.split('\n')[0]+(type==='인수인계'?' · '+p.body.slice(6,66):''));
           });
-          text(el('careSummary'),(summary.join('\n')||'표시할 공유 기록이 없어.')+(page.hasMore?'\n불러온 기록 기준 · 아래에서 더 보기':''));
-        }).catch(function(){
-          if(!careCurrent(c)||seq!==c.seq)return;
-          el('careMore').disabled=false;text(el('careSummary'),'목록 확인 실패 · 새로고침을 눌러 줘.');
+          var message=summary.join('\n')||(result.more?'아직 조건에 맞는 공유 기록이 없어.':'표시할 공유 기록이 없어.');
+          text(el('careSummary'),message+(note?'\n'+note:''));
+        }
+        paint(pending.length?'최신 시각 확인 중…':result.more?'목록 아래에서 더 보기':'');
+        if(pending.length)Promise.all(pending).then(function(done){
+          if(!current())return;
+          var restore=careListAnchor();
+          paint(done.includes(false)?'일부 최신 시각은 확인하지 못했어. 불러온 기록 기준이야.':'목록 아래에서 더 보기');
+          restore();
         });
       }
       function careAppointment(title){
@@ -423,19 +516,19 @@
         var first=c.drafts[c.type]||Object.values(c.drafts)[0];
         return first?storageSet(nurseryKey(),JSON.stringify(Object.assign({},first,{drafts:c.drafts}))):removeDeviceDraft(nurseryKey());
       }
-      function clearCareType(c){
+      function clearCareType(c,shared){
         var old=c.drafts[c.type];
         delete c.drafts[c.type];
         if(!storeCareSet(c)){if(old)c.drafts[c.type]=old;toast('이 기기의 초안을 정리하지 못했어.');return false;}
-        var next=Object.values(c.drafts)[0];
-        fillCare(c,next||null);
-        if(next)text(el('careStatus'),next.type+' 초안을 이어서 쓸 수 있어.');
+        // 공유 후에는 이전 종류만 유지한다. 다른 종류의 미전송 메모를 다음 공유에 섞지 않는다.
+        fillCare(c,shared?{choice:old&&old.choice}:null,c.type);
+        var drafts=Object.keys(c.drafts);
+        if(drafts.length)text(el('careStatus'),drafts.join(' · ')+' 초안은 해당 종류를 누르면 열려.');
         return true;
       }
       function switchCare(c,type){
         if(c.dirty&&!rememberCare())return;
         var draft=c.drafts[type];
-        fillCare(c,draft||null);
-        if(!draft){showCareFields(type);syncCareControls(c);}
+        fillCare(c,draft||null,type);
         if(Object.keys(c.drafts).length)text(el('careStatus'),(draft?'초안을 열었어. ':'')+'보관 중 · '+Object.keys(c.drafts).join(' · '));
       }

@@ -156,6 +156,11 @@
     .viewer-footer{padding:0 12px calc(12px + var(--safe-bottom));text-align:center}
     .viewer-footer .viewer-nav{padding:8px 0}
     .viewer-record-btn{min-height:44px;padding:8px 18px;border:1px solid #a59d93;border-radius:13px;background:transparent;color:#fff;font-size:14px}
+    #viewerTitle{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;margin-inline:7px}
+    #viewerRecordBtn{display:inline-flex;gap:10px;align-items:center;justify-content:center;max-width:100%;min-width:0}
+    #viewerAction{flex:none}
+    #viewerCaption{min-width:0;max-width:min(50vw,310px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e3ded6;border-left:1px solid #857c70;padding-left:10px}
+    @media(max-height:440px){#viewerCaption{max-width:min(24vw,160px)}}
     .viewer-record{min-height:0;overflow:auto;padding:8px 16px 18px}
     .viewer-record article{max-width:660px;margin:auto;padding:20px;border-radius:18px;background:var(--card);color:var(--ink);overflow-wrap:anywhere}
     .viewer-record h2{margin:8px 0 12px;font-size:22px}.viewer-record-meta{margin:0;color:var(--muted);font-size:13px}
@@ -688,6 +693,18 @@
     #noteActions .duo-tools input[type=date]{flex:1 1 130px}
     #noteActions .duo-tools input[type=date]+button{flex:1 1 140px}
     #monthBody .moment-grid:empty,#monthBody .duo-card>.duo-tools:empty{display:none}
+    .month-navigation,.month-jump,.moment-scope{display:grid;gap:6px;align-items:center}
+    .month-navigation{grid-template-columns:auto minmax(0,1fr) auto}
+    .month-navigation button,.moment-scope button{min-width:0;min-height:44px;padding:8px;font-size:14px;overflow-wrap:anywhere}
+    #monthJumpToggle{font-size:16px;background:var(--accent2);border-radius:14px;color:var(--ink);font-weight:750}
+    .month-jump{grid-column:1/-1;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;padding:10px 0}
+    .month-jump select{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--card);color:var(--ink);font-size:16px;min-height:44px;width:100%;min-width:0}
+    .month-jump .save{min-width:54px;margin:0}
+    .month-jump .home-text-button{grid-column:1/-1;justify-self:center}
+    .moment-scope{grid-template-columns:1fr 1fr}
+    .moment-picker .moment-grid{margin:8px 0}
+    #monthPhotoStatus:empty{display:none}
+    #monthPhotoPick{width:100%;margin:4px 0}
     #monthBody button:disabled,#prepTaskEditor button:disabled{opacity:.55}
     #prepTaskEditor .task-resolution{grid-column:1/-1;min-height:44px;width:100%;word-break:keep-all}
     #monthBody p,#prepTaskEditor [role=status]{word-break:keep-all;overflow-wrap:anywhere}

@@ -45,10 +45,10 @@
       }
       function bindPhotoReply(){
         el('photoActions').querySelectorAll('[data-mood]').forEach(function(button){
-          button.onclick=function(){if(state.viewerPost)toggleReactionAction(state.viewerPost.id,button.dataset.mood);};
+          button.onclick=function(){if(state.viewerPost&&photoTargetReady())toggleReactionAction(state.viewerPost.id,button.dataset.mood);};
         });
         el('photoWrite').onclick=function(){
-          if(state.viewerPost)togglePhotoWriting(el('photoComment').classList.contains('hidden'));
+          if(state.viewerPost&&photoTargetReady())togglePhotoWriting(el('photoComment').classList.contains('hidden'));
         };
         var input=el('photoMessage');
         input.addEventListener('input',function(){
@@ -56,7 +56,7 @@
           rememberCommentDraft(input);syncPhotoDraft(input.dataset.postId,input.value);
         });
         el('photoSend').onclick=function(){
-          if(state.viewerPost&&input.dataset.postId===state.viewerPost.id)addCommentAction(state.viewerPost.id,input.value,input);
+          if(state.viewerPost&&input.dataset.postId===state.viewerPost.id&&photoTargetReady())addCommentAction(state.viewerPost.id,input.value,input);
         };
         window.addEventListener('resize',fitPhotoReply);
         if(window.visualViewport){

@@ -43,6 +43,8 @@
         return months;
       }
       function renderRecordPhotos(feed,months){
+        // 한 장씩 넘길 순서는 지금 필터에 맞춰 그린 월별 격자 순서와 같다.
+        var album={signature:pagedSignature('records'),rows:[],images:[]};
         months.forEach(function(items,month){
           var section=document.createElement('section'); section.className='memory-month';
           var title=document.createElement('h2'); title.textContent=month?month.slice(0,4)+'년 '+Number(month.slice(5))+'월':'날짜 미상';
@@ -56,7 +58,14 @@
             caption.textContent=item.date.length===10?item.date.slice(5).replace('-','.'):'';
             var tile=document.createElement('div');tile.className='memory-tile';tile.dataset.photo=item.photoId;
             tile.append(imageBox,button);button.appendChild(caption);
-            button.addEventListener('click',function(){openPhotoViewer(item.post.images,item.index,item.post);});
+            var position=album.rows.length;
+            album.rows.push({postId:item.post.id,photoId:item.photoId});
+            album.images.push(item.post.images[item.index]);
+            button.addEventListener('click',function(){
+              if(!button.isConnected)return;
+              var post=albumPhotoPost(album,position);
+              if(post)openPhotoViewer(album.images,position,post,album);
+            });
             grid.appendChild(tile);
             observeImage(item.photoId,imageBox,'thumbnail');
           });

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v6.12.0 — 일콩이와 함께하는 주간 질문 -->
+<!-- 일콩 기록 v6.13.0 — 일콩이와 함께하는 주간 질문 -->
 <html lang="ko">
 <head>
 <base target="_top">
 <meta charset="UTF-8">
 <title>일콩 기록</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ilkong-release-version" content="6.12.0">
-<meta name="ilkong-release-date" content="2026-12-25">
+<meta name="ilkong-release-version" content="6.13.0">
+<meta name="ilkong-release-date" content="2026-12-26">
 <meta name="theme-color" content="#f5efe6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -174,6 +174,11 @@ html[data-theme="dark"] .tabbar{background:#241f1a}
 .viewer-footer{padding:0 12px calc(12px + var(--safe-bottom));text-align:center}
 .viewer-footer .viewer-nav{padding:8px 0}
 .viewer-record-btn{min-height:44px;padding:8px 18px;border:1px solid #a59d93;border-radius:13px;background:transparent;color:#fff;font-size:14px}
+#viewerTitle{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;margin-inline:7px}
+#viewerRecordBtn{display:inline-flex;gap:10px;align-items:center;justify-content:center;max-width:100%;min-width:0}
+#viewerAction{flex:none}
+#viewerCaption{min-width:0;max-width:min(50vw,310px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e3ded6;border-left:1px solid #857c70;padding-left:10px}
+@media(max-height:440px){#viewerCaption{max-width:min(24vw,160px)}}
 .viewer-record{min-height:0;overflow:auto;padding:8px 16px 18px}
 .viewer-record article{max-width:660px;margin:auto;padding:20px;border-radius:18px;background:var(--card);color:var(--ink);overflow-wrap:anywhere}
 .viewer-record h2{margin:8px 0 12px;font-size:22px}.viewer-record-meta{margin:0;color:var(--muted);font-size:13px}
@@ -686,6 +691,18 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 #noteActions .duo-tools input[type=date]{flex:1 1 130px}
 #noteActions .duo-tools input[type=date]+button{flex:1 1 140px}
 #monthBody .moment-grid:empty,#monthBody .duo-card>.duo-tools:empty{display:none}
+.month-navigation,.month-jump,.moment-scope{display:grid;gap:6px;align-items:center}
+.month-navigation{grid-template-columns:auto minmax(0,1fr) auto}
+.month-navigation button,.moment-scope button{min-width:0;min-height:44px;padding:8px;font-size:14px;overflow-wrap:anywhere}
+#monthJumpToggle{font-size:16px;background:var(--accent2);border-radius:14px;color:var(--ink);font-weight:750}
+.month-jump{grid-column:1/-1;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;padding:10px 0}
+.month-jump select{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--card);color:var(--ink);font-size:16px;min-height:44px;width:100%;min-width:0}
+.month-jump .save{min-width:54px;margin:0}
+.month-jump .home-text-button{grid-column:1/-1;justify-self:center}
+.moment-scope{grid-template-columns:1fr 1fr}
+.moment-picker .moment-grid{margin:8px 0}
+#monthPhotoStatus:empty{display:none}
+#monthPhotoPick{width:100%;margin:4px 0}
 #monthBody button:disabled,#prepTaskEditor button:disabled{opacity:.55}
 #prepTaskEditor .task-resolution{grid-column:1/-1;min-height:44px;width:100%;word-break:keep-all}
 #monthBody p,#prepTaskEditor [role=status]{word-break:keep-all;overflow-wrap:anywhere}
@@ -775,7 +792,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="logo">🌱</div>
 <h1>우리 둘과 일콩의 기록</h1>
 <p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-<div id="loginVersion" class="login-version">일콩 기록 v6.12.0 · 2026.12.25 업데이트 (KST)</div>
+<div id="loginVersion" class="login-version">일콩 기록 v6.13.0 · 2026.12.26 업데이트 (KST)</div>
 <div class="users">
 <button type="button" class="user-btn" data-user="JISU" aria-pressed="false">지수</button>
 <button type="button" class="user-btn" data-user="HAKONG" aria-pressed="false">하콩</button>
@@ -786,7 +803,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
 <details class="release-details" id="releaseHistory">
 <summary>버전별 업데이트 내역 보기</summary>
-<div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.12.0 · 2026.12.25</div>
+<div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.13.0 · 2026.12.26</div>
 <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
 <div id="loginReleaseHistory" class="release-history" aria-label="버전별 변경내역"></div>
 </details>
@@ -797,7 +814,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <section id="appPage" class="page hidden">
 <div class="wrap">
 <header class="topbar">
-<div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.12.0 · 2026.12.25 업데이트 (KST)</span></div></div>
+<div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.13.0 · 2026.12.26 업데이트 (KST)</span></div></div>
 <button id="settingsButton" title="계정 및 설정 열기" aria-haspopup="dialog" class="user-chip" type="button">지수</button>
 </header>
 <div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div></div></div>
@@ -889,6 +906,10 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="form">
 <div id="editNote" class="edit-note hidden">글 내용만 수정해. 기존 사진은 그대로 안전하게 유지돼.</div>
 <button type="button" id="composerDateHint" class="secondary hidden" aria-controls="advancedFields" style="width:100%;margin-bottom:12px"></button>
+<section id="composerDayPrompt" class="photo-day hidden" aria-labelledby="composerDayNote">
+<strong id="composerDayNote" aria-live="polite"></strong>
+<div><button type="button" id="composerOriginal" class="secondary">작성일 유지</button><button type="button" id="composerToday" class="secondary">오늘로 변경</button></div>
+</section>
 <div id="answerField" class="field hidden"><p class="family-status" id="answerPrompt"></p><button id="pickSavedMoment" type="button" class="secondary hidden">기록에서 사진 고르기</button><div id="answerContext" class="hidden"></div><label for="answerBody">내 답변</label><textarea id="answerBody" maxlength="4800" placeholder="일콩이에게 남길 답을 적어 줘." aria-describedby="answerPrompt"></textarea><button type="button" class="secondary family-option" id="detachQuestion">질문 빼고 일반 기록으로 쓰기</button></div>
 <div class="field" id="normalBodyField"><label for="postBody">오늘의 기록</label><textarea id="postBody" maxlength="5000" placeholder="짧게 한 줄만 써도 좋아."></textarea></div>
 <div id="photoField" class="field"><span id="photoLabel" class="upload-note">사진 · 최대 8장 · 긴 변 1,600px 이하로 줄여서 보관해</span><div class="photo-actions" role="group" aria-labelledby="photoLabel"><button id="pickPhotos" class="secondary" type="button">앨범에서 고르기</button><button id="takePhoto" class="secondary" type="button">바로 찍기</button></div>
@@ -1101,7 +1122,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 </nav>
 <div data-page="" id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
 <h3>앱 업데이트</h3>
-<div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.12.0 · 2026.12.25</div>
+<div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.13.0 · 2026.12.26</div>
 <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
 <details class="release-details">
 <summary>버전별 업데이트 내역 보기</summary>
@@ -1153,7 +1174,7 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <p>기록·사진 사본과 별도 환경에서 복원한 결과를 구분해 표시해. 이 기기에서 내보낸 JSON에는 사진이 들어 있지 않아.</p>
 <div id="restoreStatus" class="family-status" role="status">전체 백업 및 사진 복원 확인 전</div>
 <button id="verifyBackup" class="secondary family-option" type="button">백업 점검 결과 확인</button></div>
-<div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.12.0 · 2026.12.25 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
+<div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.13.0 · 2026.12.26 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
 <button data-page="account" id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
 </div>
 </div>
@@ -1415,26 +1436,32 @@ html[data-theme=dark] .decision #draftDrop,html[data-theme=dark] .decision #draf
 <div class="comment-form"><textarea id="photoMessage" rows="1" maxlength="300" aria-label="사진을 보며 댓글 쓰기" placeholder="한마디 남기기"></textarea><button id="photoSend" class="comment-send" type="button">등록</button></div>
 <div class="reply-status" role="status"></div>
 </div>
-<div id="viewerNavigation" class="viewer-nav"><button id="viewerPrev" type="button" aria-label="이전 사진">‹</button><div id="viewerCount" class="viewer-count">1 / 1</div><button id="viewerNext" type="button" aria-label="다음 사진">›</button></div>
-<button id="viewerRecordBtn" class="viewer-record-btn hidden" type="button" aria-controls="viewerRecordPanel">이 기록 보기</button>
+<div id="viewerNavigation" class="viewer-nav"><button id="viewerPrev" type="button" aria-label="이전 사진">‹</button><div id="viewerCount" class="viewer-count" aria-live="polite" aria-atomic="true">1 / 1</div><button id="viewerNext" type="button" aria-label="다음 사진">›</button></div>
+<button id="viewerRecordBtn" class="viewer-record-btn hidden" type="button" aria-controls="viewerRecordPanel"><span id="viewerAction">이 기록 보기</span><span id="viewerCaption" class="viewer-record-caption hidden"></span></button>
 </div>
 </div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"><span id="toastText"></span><button id="toastAction" class="hidden" type="button"></button></div>
 <script>
 (function () {
 'use strict';
-var VERSION = '6.12.0';
+var VERSION = '6.13.0';
 var RELEASE_INFO = {
 version: VERSION,
-date: '2026-12-25',
+date: '2026-12-26',
 timezone: 'Asia/Seoul',
 notes: [
+'날짜가 바뀐 뒤 쓰던 글을 이어 쓸 때 작성일과 오늘 중에서 기록 날짜 고르기',
+'돌봄을 남긴 뒤 같은 종류로 계속 입력하고 목록이 바뀌면 이전 기록을 다시 확인하기',
+'우리의 한 달에서 원하는 연월로 이동하고 그달 사진부터 고르기',
+'사진 모아보기에서 다른 기록의 사진까지 이어서 넘기고 보던 사진으로 돌아오기'
+],
+history: [
+{version:'6.12.0',date:'2026-12-25',notes:[
 '검진일을 바꾸면 질문 복사 날짜도 맞추고 돌봄 공유 전에 시각·종류·양 확인하기',
 '쓰던 글에 사진을 붙일 때 날짜를 확인하고 어제 쓰던 한 줄의 기록일 고르기',
 '일정과 돌봄 교대의 반복 조회를 줄이고 사진 추억함에서 글 목록으로 안전하게 돌아오기',
 '검색 필터를 길게 열어도 바로 적용하고 지난 사진에서 날짜가 필요한 장수 확인하기'
-],
-history: [
+]},
 {version:'6.11.0',date:'2026-12-25',notes:[
 '소식에서 전체·댓글·표시한 댓글을 바로 고르고 조회 실패와 빈 목록 구분하기',
 '기록에서 작성자·즐겨찾기·기간을 함께 검색하고 원하는 조건만 빼기',
@@ -2146,7 +2173,9 @@ el('takePhoto').addEventListener('click',function(){ el('cameraInput').click(); 
 el('photoInput').addEventListener('change',function(e){ takePickedPhotos(e.target.files); e.target.value=''; });
 el('cameraInput').addEventListener('change',function(e){ addFiles(e.target.files); e.target.value=''; });
 el('composer').addEventListener('click',function(event){if((state.saving||composerDraftLocked())&&event.target.closest('summary')){event.preventDefault();event.stopPropagation();}},true);
-el('savePost').addEventListener('click',savePost);
+el('savePost').addEventListener('click',requestComposerSave);
+el('composerOriginal').addEventListener('click',function(){chooseComposerDay(false);});
+el('composerToday').addEventListener('click',function(){chooseComposerDay(true);});
 el('downloadPhoto').addEventListener('click',downloadCurrentPhoto);
 el('viewerRecordBtn').addEventListener('click',toggleViewerRecord);
 el('settingsButton').addEventListener('click',openSettings);
@@ -2362,8 +2391,8 @@ window.visualViewport.addEventListener('scroll',syncComposerViewport);
 }
 window.addEventListener('resize',syncComposerViewport);
 el('postTitle').addEventListener('input',function(e){ state.lastInteractionAt=Date.now(); markComposerMutation(); if(!e.isComposing&&!isImeComposing(this)) scheduleDraftSave(); });
-el('recordDate').addEventListener('input',function(){if(this.value){state.recordDateManual=true;paintPhotoDay();}renderComposerDateHint();});
-el('recordDate').addEventListener('change',function(){ state.recordDateManual=!!this.value; syncComposerDate(); markComposerMutation(); saveDraft();paintPhotoDay();renderComposerDateHint(); });
+el('recordDate').addEventListener('input',function(){if(this.value){state.composerOriginDay='';state.recordDateManual=true;paintPhotoDay();}renderComposerDateHint();});
+el('recordDate').addEventListener('change',function(){ state.recordDateManual=!!this.value; if(this.value)state.composerOriginDay='';syncComposerDate(); markComposerMutation(); saveDraft();paintPhotoDay();renderComposerDateHint(); });
 el('composerDateHint').addEventListener('click',function(){
 el('advancedFields').open=true;
 el('recordDate').focus();
@@ -3077,7 +3106,7 @@ show(node);
 function refreshDateContext(){
 syncComposerDate();
 if(state.checkinDay&&!el('checkin').classList.contains('hidden'))renderCheckinDay();
-if(state.recordDateManual&&!el('composer').classList.contains('hidden'))renderComposerDateHint();
+if((state.recordDateManual||state.composerOriginDay)&&!el('composer').classList.contains('hidden')&&typeof renderComposerDateHint==='function')renderComposerDateHint();
 if(!state.home||state.homeDateKey===today()) return false;
 state.dateRefreshNeeded=true;
 applyHome(state.home,{fromSnapshot:state.homeFromSnapshot,dateOnly:true,preserveScroll:true});
@@ -5469,10 +5498,10 @@ replyStatus(input);fitPhotoReply();input.focus({preventScroll:true});
 }
 function bindPhotoReply(){
 el('photoActions').querySelectorAll('[data-mood]').forEach(function(button){
-button.onclick=function(){if(state.viewerPost)toggleReactionAction(state.viewerPost.id,button.dataset.mood);};
+button.onclick=function(){if(state.viewerPost&&photoTargetReady())toggleReactionAction(state.viewerPost.id,button.dataset.mood);};
 });
 el('photoWrite').onclick=function(){
-if(state.viewerPost)togglePhotoWriting(el('photoComment').classList.contains('hidden'));
+if(state.viewerPost&&photoTargetReady())togglePhotoWriting(el('photoComment').classList.contains('hidden'));
 };
 var input=el('photoMessage');
 input.addEventListener('input',function(){
@@ -5480,7 +5509,7 @@ if(!input.dataset.postId)return;
 rememberCommentDraft(input);syncPhotoDraft(input.dataset.postId,input.value);
 });
 el('photoSend').onclick=function(){
-if(state.viewerPost&&input.dataset.postId===state.viewerPost.id)addCommentAction(state.viewerPost.id,input.value,input);
+if(state.viewerPost&&input.dataset.postId===state.viewerPost.id&&photoTargetReady())addCommentAction(state.viewerPost.id,input.value,input);
 };
 window.addEventListener('resize',fitPhotoReply);
 if(window.visualViewport){
@@ -6460,7 +6489,23 @@ viewerZoom.img=img;
 zoomReset();
 return zoomReset;
 }
-function openPhotoViewer(images,index,post){
+function albumPhotoPost(album,index){
+if(!album||!state.session||state.logoutBusy||state.activeTab!=='records'||state.recordView!=='photos'||album.signature!==pagedSignature('records'))return null;
+var row=album.rows[index],cache=pagedCache('records');
+if(!row||!cache||cache.signature!==album.signature)return null;
+var post=cache.posts.find(function(p){return p.id===row.postId;});
+return post&&(post.images||[]).some(function(image){return image&&String(image.id)===row.photoId;})?post:null;
+}
+function photoTargetReady(){
+if(!state.viewerAlbum)return true;
+var post=albumPhotoPost(state.viewerAlbum,state.viewerIndex);
+if(post&&state.viewerPost&&post.id===state.viewerPost.id)return true;
+closePhotoViewer();
+toast('사진 목록이 바뀌었어. 다시 골라 줘.');
+return false;
+}
+function openPhotoViewer(images,index,post,album){
+state.viewerAlbum=album||null;
 state.viewerReturnFocus=document.activeElement;
 state.viewerPost=post||null;
 setViewerRecordMode(false);
@@ -6468,10 +6513,26 @@ state.viewerImages=Array.isArray(images)?images:[]; state.viewerIndex=Math.max(0
 focusFirstInDialog(el('photoViewer'));
 }
 function closePhotoViewer(){
+var album=state.viewerAlbum,index=state.viewerIndex;
+state.viewerAlbum=null;
 hide(el('photoViewer')); zoomReset(); viewerZoom.img=null; el('viewerStage').innerHTML=''; state.viewerImages=[]; state.viewerIndex=0;
 state.viewerPost=null;
 setViewerRecordMode(false);
 var target=state.viewerReturnFocus; state.viewerReturnFocus=null;
+if(album){
+setTimeout(function(){
+if(state.viewerAlbum||!el('photoViewer').classList.contains('hidden')||!albumPhotoPost(album,index))return;
+var button=el('feed').querySelector('.memory-tile[data-photo="'+cssEscape(album.rows[index].photoId)+'"] .memory-card');
+if(!button)return;
+button.focus({preventScroll:true});
+requestAnimationFrame(function(){
+if(document.activeElement!==button||state.viewerAlbum||!el('photoViewer').classList.contains('hidden'))return;
+var box=button.getBoundingClientRect();
+if(box.top<76||box.bottom>window.innerHeight-74)button.scrollIntoView({block:'center'});
+});
+},0);
+return;
+}
 if(target&&target.isConnected&&typeof target.focus==='function') setTimeout(function(){ if(target.isConnected) target.focus(); },0);
 }
 function setViewerRecordMode(open){
@@ -6485,8 +6546,12 @@ el('photoViewer').classList.toggle('record-open',!!open);
 var button=el('viewerRecordBtn'), panel=el('viewerRecordPanel');
 button.classList.toggle('hidden',!state.viewerPost);
 button.setAttribute('aria-expanded',open?'true':'false');
-text(button,open?'사진으로 돌아가기':'이 기록 보기');
-text(el('viewerTitle'),open?'사진을 남긴 기록':'기록 사진');
+var post=!open&&state.viewerAlbum&&state.viewerPost;
+text(el('viewerAction'),open?'사진으로 돌아가기':'이 기록 보기');
+var caption=post&&(titleForDisplay(post.title,post.body)||String(post.body||'').trim().split('\n')[0])||'';
+text(el('viewerCaption'),caption.slice(0,100));
+el('viewerCaption').classList.toggle('hidden',!caption);
+text(el('viewerTitle'),open?'사진을 남긴 기록':post?[String(post.recordDate||'').replace(/-/g,'.'),post.authorName].filter(Boolean).join(' · ')||'기록 사진':'기록 사진');
 panel.classList.toggle('hidden',!open);
 ['viewerStage','viewerNavigation','downloadPhoto'].forEach(function(id){ el(id).classList.toggle('hidden',!!open); });
 if(!open){
@@ -6495,7 +6560,7 @@ if(!open){
 }
 function toggleViewerRecord(){
 var post=state.viewerPost;
-if(!post) return;
+if(!post||!photoTargetReady()) return;
 if(state.viewerRecordOpen){
 setViewerRecordMode(false); el('viewerRecordBtn').focus(); return;
 }
@@ -6511,9 +6576,32 @@ if(comments.length) renderCommentList(el('viewerRecordComments'),post,true);
 el('viewerRecordPanel').scrollTop=0;
 el('viewerRecordTitle').focus({preventScroll:true});
 }
-function moveViewer(delta){
+function moveViewer(delta,settled){
 if(state.viewerRecordOpen||!state.viewerImages.length) return;
-zoomReset(); state.viewerIndex=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length; renderViewer();
+var next=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length;
+if(state.viewerAlbum){
+if(!photoTargetReady())return;
+var post=albumPhotoPost(state.viewerAlbum,next);
+if(!post){closePhotoViewer();toast('사진 목록이 바뀌었어. 다시 골라 줘.');return;}
+if(state.viewerPost.id!==post.id){
+var input=el('photoMessage');
+if(input.dataset.postId===state.viewerPost.id){
+if(isImeComposing(input)){
+if(settled)return;
+var sequence=state.viewerSequence,album=state.viewerAlbum;
+input.blur();
+setTimeout(function(){
+if(state.viewerAlbum===album&&sequence===state.viewerSequence)moveViewer(delta,true);
+},210);
+return;
+}
+if(input.value!==(state.commentDrafts[state.viewerPost.id]||''))rememberCommentDraft(input);
+}
+state.viewerPost=post;
+setViewerRecordMode(false);
+}
+}
+zoomReset(); state.viewerIndex=next; renderViewer();
 }
 function renderViewer(){
 var stage=el('viewerStage'), images=state.viewerImages, item=images[state.viewerIndex];
@@ -8450,21 +8538,107 @@ if(job&&job.dirty&&!job.busy){
 askDraftExit('monthSheet','우리의 한 달',job.persist,function(){return removeDeviceDraft(monthDraftKey(job.key));},done);
 }else if(monthCanLeave())done();
 }
+function monthNavigation(key,now,go){
+var nav=duoNode('div','','month-navigation');
+function step(by){
+var next=new Date(key+'-01T00:00:00Z');next.setUTCMonth(next.getUTCMonth()+by);
+go(next.toISOString().slice(0,7));
+}
+var prev=duoButton('‹ 이전',function(){step(-1);}),next=duoButton('다음 ›',function(){step(1);});
+prev.disabled=key==='2000-01';next.disabled=key>=now;
+var panel=duoNode('div','','month-jump hidden'),year=duoNode('select'),month=duoNode('select');
+panel.id='monthJump';year.id='momentYear';month.id='momentMonth';
+year.setAttribute('aria-label','연도');month.setAttribute('aria-label','월');
+for(var y=Number(now.slice(0,4));y>=2000;y--)year.add(new Option(y+'년',String(y)));
+for(var m=1;m<=12;m++)month.add(new Option(m+'월',String(m).padStart(2,'0')));
+function limit(){
+var last=year.value===now.slice(0,4)?now.slice(5):'12';
+Array.from(month.options).forEach(function(opt){opt.disabled=opt.value>last;});
+if(month.value>last)month.value=last;
+}
+year.onchange=limit;
+function popup(show){
+panel.classList.toggle('hidden',!show);toggle.setAttribute('aria-expanded',String(show));
+if(show){year.value=key.slice(0,4);month.value=key.slice(5);limit();year.focus();}
+else toggle.focus();
+}
+function choose(value){
+if(value===key)popup(false);
+else if(value>='2000-01'&&value<=now)go(value);
+}
+var toggle=duoButton(key.replace('-','년 ')+'월 ▾',function(){popup(panel.classList.contains('hidden'));},'home-text-button');
+toggle.id='monthJumpToggle';toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
+toggle.setAttribute('aria-label',key.replace('-','년 ')+'월 · 연월 선택');
+var apply=duoButton('이동',function(){choose(year.value+'-'+month.value);},'save');
+panel.append(year,month,apply);
+if(key!==now)panel.appendChild(duoButton('이번 달로 돌아가기',function(){choose(now);},'home-text-button'));
+panel.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();popup(false);}};
+nav.append(prev,toggle,next,panel);return nav;
+}
+function monthPhotoPicker(key,active,choose){
+var box=duoNode('div','','moment-picker'),bar=duoNode('div','','moment-scope hidden');
+var status=duoNode('p','','upload-note'),grid=duoNode('div','','moment-grid');
+var current=duoButton(Number(key.slice(5))+'월 기록',function(){change(false);});
+var all=duoButton('전체 기간',function(){change(true);});
+bar.setAttribute('role','group');bar.setAttribute('aria-label','사진을 찾을 기간');bar.append(current,all);
+status.setAttribute('role','status');status.id='monthPhotoStatus';
+var more=duoButton('기록에서 사진 고르기',function(){load();});
+more.id='monthPhotoPick';
+var request=null,offset=0,revision='',seen=new Set(),every=false;
+function reset(){
+request=null;offset=0;revision='';seen.clear();grid.replaceChildren();
+more.disabled=false;show(more);text(status,'');
+}
+function change(value){
+if(every===value)return;
+reset();every=value;load();
+}
+function load(){
+if(request||!active())return;
+var job=request={},filters={photo:true};
+if(!every)filters.month=key;
+show(bar);
+current.setAttribute('aria-pressed',String(!every));all.setAttribute('aria-pressed',String(every));
+more.disabled=true;text(status,'사진을 찾는 중…');text(more,'불러오는 중…');
+pagedRequest('search_posts',{filters:filters,offset:offset,limit:12}).then(function(page){
+if(job!==request||!active())return;
+if(!page||!Array.isArray(page.posts)||page.hasMore&&!(Number(page.nextOffset)>offset))throw Error();
+if(offset&&page.revision!==revision){
+reset();text(status,'목록이 바뀌었어. 처음부터 다시 불러와 줘.');text(more,'사진 다시 불러오기');return;
+}
+revision=page.revision;
+page.posts.forEach(function(p){
+(p.images||[]).forEach(function(image,index){
+if(!image.id||seen.has(image.id))return;
+seen.add(image.id);
+var b=duoButton('',function(){
+if(!active()||!grid.contains(b))return;
+reset();hide(bar);every=false;text(more,'사진 다시 고르기');choose(image.id);
+},'photo');
+b.setAttribute('aria-label',p.recordDate+' '+(p.title||'사진')+' '+(index+1)+' 선택');
+grid.appendChild(b);observeImage(image.id,b,'thumbnail');
+});
+});
+request=null;offset=Number(page.nextOffset);more.disabled=false;text(more,'사진 더 보기');
+if(!page.hasMore)hide(more);
+text(status,seen.size?(every?'전체 기간':key.replace('-','년 ')+'월 기록')+' · 사진 '+seen.size+'장':
+every?'사진이 없어. 한마디만 남겨도 좋아.':'이달에는 사진이 없어. 전체 기간에서 고르거나 한마디만 남겨도 좋아.');
+}).catch(function(){
+if(!active()||job!==request)return;
+request=null;more.disabled=false;text(more,'사진 다시 불러오기');
+text(status,'사진 목록을 불러오지 못했어. 다시 시도해 줘.');
+});
+}
+box.append(bar,status,grid,more);return box;
+}
 function openMonth(key,back){
 if(!state.session||!monthCanLeave())return;
 var token=state.session.token,root=el('monthBody');
 key=key||today().slice(0,7);
 var job=state.monthJob={key:key},now=today().slice(0,7);
 function active(){return state.monthJob===job&&state.session&&state.session.token===token;}
-function jump(by){
-var next=new Date(key+'-01T00:00:00Z');next.setUTCMonth(next.getUTCMonth()+by);
-openMonth(next.toISOString().slice(0,7),back);
-}
 openOverlaySheet('monthSheet',back);root.closest('.sheet').scrollTop=0;
-var nav=duoNode('div','','duo-tools'),next=duoButton('다음 ›',function(){jump(1);});
-var prev=duoButton('‹ 이전',function(){jump(-1);});
-prev.disabled=key==='2000-01';next.disabled=key>=now;
-nav.append(prev,duoNode('strong',key.replace('-','년 ')+'월'),next);
+var nav=monthNavigation(key,now,function(value){if(active())openMonth(value,back);});
 var status=duoNode('p','두 사람의 한 달을 확인하는 중…','upload-note');status.setAttribute('role','status');
 root.replaceChildren(nav,status);
 callApi('apiMonthV670',[token,key],16000).then(unwrap).then(function(data){
@@ -8487,7 +8661,7 @@ var editor=duoNode('details','','duo-card'),body=duoNode('textarea'),pick=duoNod
 var original=mine&&mine.photoId||'',caption=mine&&mine.caption||'',version=mine&&mine.version||'';
 var draft=readMonthDraft(key);
 if(draft&&draft.caption.trim()===caption&&draft.photoId===original){removeDeviceDraft(monthDraftKey(key));draft=null;}
-var selected=draft?draft.photoId:original,offset=0,grid=duoNode('div','','moment-grid');
+var selected=draft?draft.photoId:original;
 var conflict=!!draft&&draft.version!==version;
 var base=draft?draft.version:version;
 var draftNote=duoNode('p','','upload-note');draftNote.setAttribute('role','status');
@@ -8517,24 +8691,8 @@ pick.replaceChildren();if(!selected)return;
 pick.append(photoStrip([{id:selected}]),duoButton('선택 해제',function(){selected='';preview();job.persist();}));
 }
 preview();
-var photos=duoButton('기록에서 사진 고르기',function(){
-var request=job.photoRequest={};
-photos.disabled=true;text(photos,'사진을 찾는 중…');
-pagedRequest('search_posts',{filters:{photo:true},offset:offset,limit:12}).then(function(page){
-if(!active()||request!==job.photoRequest)return;
-page.posts.forEach(function(p){
-(p.images||[]).forEach(function(image,index){
-var b=duoButton('',function(){
-job.photoRequest=null;photos.disabled=false;selected=image.id;job.persist();preview();grid.replaceChildren();offset=0;
-show(photos);text(photos,'사진 다시 고르기');pick.scrollIntoView({block:'nearest'});
-},'photo');
-b.setAttribute('aria-label',p.recordDate+' '+(p.title||'사진')+' '+(index+1)+' 선택');
-grid.appendChild(b);observeImage(image.id,b,'thumbnail');
-});
-});
-offset=page.nextOffset;photos.disabled=false;text(photos,'사진 더 보기');
-if(!page.hasMore){hide(photos);if(!grid.children.length)text(hint,selected?'사진 목록을 찾지 못했어. 원본을 확인하거나 선택을 해제해 줘.':'아직 사진이 없어. 한마디만 남겨도 좋아.');}
-}).catch(function(){if(request===job.photoRequest){photos.disabled=false;text(photos,'사진 다시 불러오기');}});
+var photos=monthPhotoPicker(key,active,function(id){
+selected=id;job.persist();preview();pick.scrollIntoView({block:'nearest'});
 });
 var hint=duoNode('p','기존 사진을 연결해. 원본을 지우면 여기에서도 보이지 않아.','upload-note');
 hint.setAttribute('role','status');
@@ -8557,7 +8715,7 @@ openMonth(key,back);return;
 text(hint,errorMessage(e)+' 입력은 그대로 있어. 다시 시도해 줘.');
 });
 }
-editor.append(body,pick,grid,photos,hint,draftNote);
+editor.append(body,pick,photos,hint,draftNote);
 if(conflict){submit.disabled=true;editor.appendChild(use);}
 editor.append(submit,discard);
 discard.classList.toggle('hidden',!draft);
@@ -8609,8 +8767,11 @@ var types=['수유','기저귀','수면'],root=el('careLastRows');
 if(!prev||prev.token!==token)root.replaceChildren();
 el('careHomeRefresh').disabled=true;
 text(el('careLastStatus'),'최근 돌봄을 확인하는 중…');
+model.checked={};
 model.requests=types.map(function(type){
-return fetchCareType(type,function(){return state.careHome===model;},0).then(function(p){
+return fetchCareType(type,function(){return state.careHome===model;},0,null,null,function(revision,p){
+model.checked[type]={revision:revision,id:p?p.id:null};
+}).then(function(p){
 return p?{id:p.id,body:p.body.slice(0,5),recordDate:p.recordDate,authorId:p.authorId,authorName:p.authorName}:null;
 }).catch(function(){return false;});
 });
@@ -8678,15 +8839,16 @@ if(!state.lastGuide)return;
 el('guidePast').open=true;state.lastGuide.parentElement.open=true;state.lastGuide.focus();state.lastGuide.scrollIntoView({block:'start'});
 };
 }
-function fetchCareType(type,active,offset,best,revisionSeen){
+function fetchCareType(type,active,offset,best,revisionSeen,checked){
 return pagedRequest('search_posts',{filters:{query:'[육아] '+type},offset:offset,limit:40}).then(function(page){
 if(!active()||!page||!Array.isArray(page.posts)||(revisionSeen&&revisionSeen!==page.revision))throw new Error();
 var match=latestCareEntry(best?[best].concat(page.posts):page.posts,type);
 var last=page.posts[page.posts.length-1];
 if(page.hasMore&&(!match||!last||last.recordDate>=match.recordDate)){
 if(!(page.nextOffset>offset)||offset>=160)throw new Error();
-return fetchCareType(type,active,page.nextOffset,match,page.revision);
+return fetchCareType(type,active,page.nextOffset,match,page.revision,checked);
 }
+if(checked)checked(page.revision,match);
 return match;
 });
 }
@@ -9713,10 +9875,10 @@ var summary=[d.date+' '+d.time,d.type,d.choice,amount?amount+' '+careUnit(d.type
 text(el('carePreview'),summary.filter(Boolean).join(' · '));
 text(el('careSave'),c.type+' 공유');
 }
-function fillCare(c,d){
+function fillCare(c,d,emptyType){
 d=d||{};
 c.dirty=!!d.type;
-showCareFields(d.type||'수유');
+showCareFields(d.type||emptyType||'수유');
 el('careDate').max=today();el('careDate').value=d.date||today();el('careTime').value=d.time||careNow();
 if(d.choice)el('careChoice').value=d.choice;
 if(c.type==='수유')c.otherFeed=d.otherFeed||'';
@@ -9861,7 +10023,7 @@ scheduleCareFlush(Math.min(120000,15000*Math.pow(2,state.careFlushFailures-1)));
 if(sent){
 state.careHome=null;state.recordsStale=true;
 toast('대기 중이던 '+sent+'건을 공유했어.');
-if(state.nursery&&careCurrent(state.nursery)&&!el('nursery').classList.contains('hidden')){el('careFilter').selectedIndex=0;loadCare(state.nursery,false);}
+if(state.nursery&&careCurrent(state.nursery)&&!el('nursery').classList.contains('hidden'))loadCare(state.nursery,false);
 loadHome({source:'care',force:true}).catch(function(){toast('공유는 완료됐어. 홈을 다시 불러와 줘.');});
 }
 renderCareQueue();
@@ -9926,7 +10088,7 @@ text(el('careStatus'),'이 기기에 보관할 수 없어서 보내지 않았어
 }
 c.savedAt=Date.now();
 if(!c.drafts[c.type])c.drafts[c.type]=draft;
-clearCareType(c);
+clearCareType(c,true);
 text(el('careStatus'),'두 사람의 기록에 공유 중…');
 return flushCareQueue().then(function(result){
 if(!careCurrent(c))return;
@@ -9934,33 +10096,95 @@ var left=careWaiting();
 text(el('careStatus'),result==='auth'?'로그인이 만료됐어. 이 기기에 보관했으니 다시 로그인하면 보낼게.'
 :left?'이 기기에 보관했어 · 연결되면 자동으로 보낼게. 이어서 다른 기록을 남겨도 돼.'
 :readCareQueue().length?'보내지 못한 기록이 있어. 위에서 확인해 줘.'
-:c.dirty?'공유 완료 · 남아 있는 '+c.type+' 초안을 열었어.':'공유 완료 · 기록 탭에서도 볼 수 있어.');
+:c.dirty?'공유 완료 · 지금 입력 중인 내용은 아직 공유 전이야.':'공유 완료 · 기록 탭에서도 볼 수 있어.');
 });
+}
+function careListAnchor(){
+var sheet=el('nursery').querySelector('.sheet'),list=el('careList');
+var top=sheet.querySelector('.sheet-head').getBoundingClientRect().bottom;
+var bottom=sheet.getBoundingClientRect().bottom,anchors=[];
+if(list.getBoundingClientRect().top>top)return function(){};
+Array.from(list.children).some(function(row){
+var rect=row.getBoundingClientRect();
+if(rect.top>=bottom)return true;
+if(rect.bottom>top)anchors.push({id:row.dataset.carePost,y:rect.top});
+});
+return function(){
+var rows=Array.from(list.children);
+anchors.some(function(anchor){
+var row=rows.find(function(n){return n.dataset.carePost===anchor.id;});
+if(!row)return false;
+sheet.scrollTop+=row.getBoundingClientRect().top-anchor.y;return true;
+});
+};
 }
 function loadCare(c,more){
 if(!c||!careCurrent(c))return;
-var seq=++c.seq, filter=el('careFilter').value;
-if(!more){c.posts=[];c.offset=0;el('careList').replaceChildren();hide(el('careMore'));}
-text(el('careSummary'),'공유 기록 확인 중…');el('careMore').disabled=true;
-return pagedRequest('search_posts',{filters:{query:'[육아]'+(filter==='전체'?'':' '+filter)},offset:c.offset,limit:40}).then(function(page){
-if(!careCurrent(c)||seq!==c.seq)return;
-if(!page||!Array.isArray(page.posts))throw new Error('목록을 확인할 수 없어.');
-page.posts.forEach(function(p){
-if(!/^\[육아\] (수유|기저귀|수면|성장|인수인계)$/.test(p.title)||!p.body||c.posts.some(function(row){return row.id===p.id;}))return;
-if(filter==='전체'||p.title==='[육아] '+filter)c.posts.push(p);
-});
-function stamp(p){return p.recordDate+' '+p.body.slice(0,5);}
-c.posts.sort(function(a,b){return stamp(b).localeCompare(stamp(a));});
-c.offset=page.nextOffset;
-el('careMore').classList.toggle('hidden',!page.hasMore);
-el('careMore').disabled=false;
-var summary=[],seen=new Set(),list=el('careList');list.replaceChildren();
-c.posts.forEach(function(p){
-var type=p.title.slice(5),who=p.authorId===currentUserId()?'나':p.authorName||'가족';
-if(!seen.has(type)){
-seen.add(type);
-summary.push(type+' · '+who+'　'+(p.recordDate===today()?'오늘':p.recordDate.slice(5))+' '+p.body.split('\n')[0]+(type==='인수인계'?' · '+p.body.slice(6,66):''));
+var seq=++c.seq,filter=el('careFilter').value,button=el('careMore');
+if(c.filter!==filter){
+c.filter=filter;c.posts=[];c.offset=0;c.revision='';c.retryCount=0;
+el('careList').replaceChildren();hide(button);
 }
+var target=c.retryCount||(more?c.offset+40:Math.max(40,Math.ceil(c.offset/40)*40)),tries=0,changed=false;
+function current(){return careCurrent(c)&&seq===c.seq&&filter===el('careFilter').value;}
+function restart(){
+if(tries>=3){changed=true;throw new Error('changed');}
+return read(false);
+}
+function read(append){
+tries++;
+var rows=append?c.posts.slice():[],ids=new Set(rows.map(function(p){return p.id;}));
+var revision=append?c.revision:'',total=append?c.total:undefined;
+function part(offset){
+var args={filters:{query:'[육아]'+(filter==='전체'?'':' '+filter)},offset:offset,limit:Math.min(40,target-offset)};
+return pagedRequest('search_posts',args).then(function(page){
+if(!current())return null;
+if(!page||!Array.isArray(page.posts))throw new Error('missing');
+if(offset&&(!revision||revision!==page.revision||total!==page.total))return restart();
+revision=page.revision;total=page.total;
+for(var i=0;i<page.posts.length;i++){
+var p=page.posts[i];
+if(!/^\[육아\] (수유|기저귀|수면|성장|인수인계)$/.test(p.title)||!p.body)continue;
+if(filter!=='전체'&&p.title!=='[육아] '+filter)continue;
+if(ids.has(p.id))return restart();
+rows.push(p);ids.add(p.id);
+}
+var next=offset+page.posts.length;
+if(page.hasMore){
+if(!page.posts.length||Number(page.nextOffset)!==next||!revision)return restart();
+if(next<target)return part(next);
+}
+return {rows:rows,offset:next,revision:revision,total:total,more:page.hasMore,last:page.posts[page.posts.length-1]};
+});
+}
+return part(append?c.offset:0);
+}
+if(!c.posts.length)text(el('careSummary'),'공유 기록 확인 중…');
+button.disabled=true;
+return read(!!(more&&!c.retryCount&&c.offset&&c.revision)).then(function(result){
+if(!current()||!result)return false;
+var restore=careListAnchor();
+function stamp(p){return p.recordDate+' '+p.body.slice(0,5);}
+c.posts=result.rows.sort(function(a,b){return stamp(b).localeCompare(stamp(a));});
+c.offset=result.offset;c.revision=result.revision;c.total=result.total;c.retryCount=0;
+button.disabled=false;text(button,'이전 기록 더 보기');
+button.classList.toggle('hidden',!result.more);
+renderCareList(c.posts);
+renderCareSummary(result,filter,current);
+restore();return true;
+}).catch(function(){
+if(!current())return false;
+var restore=careListAnchor();
+c.retryCount=target;
+text(el('careSummary'),(changed?'목록이 바뀌었어.':'새 기록을 확인하지 못했어.')+(c.posts.length?' 마지막으로 확인한 목록이야.':'')+' 다시 불러와 줘.');
+button.disabled=false;text(button,'다시 불러오기');show(button);
+restore();return false;
+});
+}
+function renderCareList(posts){
+var list=el('careList');list.replaceChildren();
+posts.forEach(function(p){
+var type=p.title.slice(5),who=p.authorId===currentUserId()?'나':p.authorName||'가족';
 var entry=document.createElement('article'),head=document.createElement('b'),body=document.createElement('p');
 text(head,p.recordDate+' · '+type+' · '+who);text(body,p.body);entry.append(head,body);
 entry.dataset.carePost=p.id;entry.appendChild(reactionButton('home-text-button care-talk','대화 보기 ›',function(){
@@ -9977,10 +10201,38 @@ entry.appendChild(photos);
 }
 list.appendChild(entry);
 });
-text(el('careSummary'),(summary.join('\n')||'표시할 공유 기록이 없어.')+(page.hasMore?'\n불러온 기록 기준 · 아래에서 더 보기':''));
-}).catch(function(){
-if(!careCurrent(c)||seq!==c.seq)return;
-el('careMore').disabled=false;text(el('careSummary'),'목록 확인 실패 · 새로고침을 눌러 줘.');
+}
+function renderCareSummary(result,filter,current){
+var latest=new Map(),pending=[];
+var types=filter==='전체'?['수유','기저귀','수면','성장','인수인계']:[filter];
+types.forEach(function(type){
+var match=latestCareEntry(result.rows,type);
+if(match)latest.set(type,match);
+var home=state.careHome,known=home&&home.token===state.session.token&&home.checked&&home.checked[type];
+if(known&&known.revision===result.revision&&known.id===(match?match.id:null))return;
+if(result.more&&['수유','기저귀','수면'].includes(type)&&(!match||result.last.recordDate>=match.recordDate)){
+var offset=filter==='전체'?0:result.offset;
+pending.push(fetchCareType(type,current,offset,match,result.revision).then(function(p){
+if(p)latest.set(type,p);
+return true;
+}).catch(function(){return false;}));
+}
+});
+function paint(note){
+var summary=[];
+latest.forEach(function(p,type){
+var who=p.authorId===currentUserId()?'나':p.authorName||'가족';
+summary.push(type+' · '+who+'　'+(p.recordDate===today()?'오늘':p.recordDate.slice(5))+' '+p.body.split('\n')[0]+(type==='인수인계'?' · '+p.body.slice(6,66):''));
+});
+var message=summary.join('\n')||(result.more?'아직 조건에 맞는 공유 기록이 없어.':'표시할 공유 기록이 없어.');
+text(el('careSummary'),message+(note?'\n'+note:''));
+}
+paint(pending.length?'최신 시각 확인 중…':result.more?'목록 아래에서 더 보기':'');
+if(pending.length)Promise.all(pending).then(function(done){
+if(!current())return;
+var restore=careListAnchor();
+paint(done.includes(false)?'일부 최신 시각은 확인하지 못했어. 불러온 기록 기준이야.':'목록 아래에서 더 보기');
+restore();
 });
 }
 function careAppointment(title){
@@ -10029,20 +10281,19 @@ function storeCareSet(c){
 var first=c.drafts[c.type]||Object.values(c.drafts)[0];
 return first?storageSet(nurseryKey(),JSON.stringify(Object.assign({},first,{drafts:c.drafts}))):removeDeviceDraft(nurseryKey());
 }
-function clearCareType(c){
+function clearCareType(c,shared){
 var old=c.drafts[c.type];
 delete c.drafts[c.type];
 if(!storeCareSet(c)){if(old)c.drafts[c.type]=old;toast('이 기기의 초안을 정리하지 못했어.');return false;}
-var next=Object.values(c.drafts)[0];
-fillCare(c,next||null);
-if(next)text(el('careStatus'),next.type+' 초안을 이어서 쓸 수 있어.');
+fillCare(c,shared?{choice:old&&old.choice}:null,c.type);
+var drafts=Object.keys(c.drafts);
+if(drafts.length)text(el('careStatus'),drafts.join(' · ')+' 초안은 해당 종류를 누르면 열려.');
 return true;
 }
 function switchCare(c,type){
 if(c.dirty&&!rememberCare())return;
 var draft=c.drafts[type];
-fillCare(c,draft||null);
-if(!draft){showCareFields(type);syncCareControls(c);}
+fillCare(c,draft||null,type);
 if(Object.keys(c.drafts).length)text(el('careStatus'),(draft?'초안을 열었어. ':'')+'보관 중 · '+Object.keys(c.drafts).join(' · '));
 }
 var lapseExporting=false;
@@ -11301,20 +11552,49 @@ return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>'+html
 }
 function renderComposerDateHint(){
 var day=el('recordDate').value,hint=el('composerDateHint');
-var past=!!day&&day!==today();
+var origin=state.composerOriginDay;
+var ask=!!(origin&&origin<today()&&state.composerMode==='create'&&!state.recordDateManual&&!state.saving&&!state.saveAttempt&&!state.offlineQueued);
+el('composerDayPrompt').classList.toggle('hidden',!ask);
+if(ask){
+text(el('composerDayNote'),formatKoreanDate(origin)+'에 쓰던 기록이야. 어느 날로 남길까?');
+text(el('savePost'),'날짜 선택');
+}else if(el('savePost').textContent==='날짜 선택')text(el('savePost'),state.composerMode==='edit'?'수정 저장':'저장');
+var past=!!day&&day!==today()&&!ask;
 hint.classList.toggle('hidden',!past);
 text(hint,past?formatKoreanDate(day)+'로 기록 · 날짜 변경':'');
-text(el('normalBodyField').querySelector('label'),past?'기록 내용':'오늘의 기록');
+text(el('normalBodyField').querySelector('label'),past||ask?'기록 내용':'오늘의 기록');
+return ask;
+}
+function chooseComposerDay(useToday){
+if(!state.session||!renderComposerDateHint())return;
+var field=el('recordDate');
+field.value=useToday?today():state.composerOriginDay;
+field.dispatchEvent(new Event('change',{bubbles:true}));
+el('savePost').focus({preventScroll:true});
+}
+function requestComposerSave(){
+if(state.saving||state.composerClosing)return;
+syncComposerDate();
+if(renderComposerDateHint()){
+el('composerDayPrompt').scrollIntoView({block:'center'});
+el('composerOriginal').focus({preventScroll:true});
+return;
+}
+return savePost();
 }
 function syncComposerDate(){
-if(state.composerMode!=='create'||state.recordDateManual||state.saving||state.saveAttempt) return;
+if(state.composerMode!=='create'||state.recordDateManual||state.saving||state.saveAttempt||state.offlineQueued) return;
 var field=el('recordDate'), date=today();
+var content=String(el('postBody').value||'').trim()||String(el('postTitle').value||'').trim()||(state.images&&state.images.length);
+if(!content)state.composerOriginDay='';
+else if(!state.composerOriginDay&&field.value&&field.value<date)state.composerOriginDay=field.value;
 if(field.value!==date) field.value=date;
 }
 function restoreComposerDate(draft){
 var hasLegacyContent=draft.title||draft.body||draft.mood||(draft.category&&draft.category!=='일상')||(draft.images&&draft.images.length);
 state.recordDateManual=!!draft.date&&(draft.recordDateManual===true||
 (draft.recordDateManual===undefined&&!!hasLegacyContent));
+state.composerOriginDay='';
 el('recordDate').value=draft.date||today();
 syncComposerDate();
 }
@@ -11373,7 +11653,7 @@ dialog.classList.add('viewport-fit');
 }
 function backupCreateComposer(){
 cancelDraftSave();
-var userId=currentUserId(),backup={title:el('postTitle').value,body:el('postBody').value,date:el('recordDate').value,recordDateManual:state.recordDateManual,category:el('category').value,mood:state.selectedMood,images:state.images,saveAttempt:state.saveAttempt};
+var userId=currentUserId(),backup={title:el('postTitle').value,body:el('postBody').value,date:state.composerOriginDay||el('recordDate').value,recordDateManual:state.recordDateManual,category:el('category').value,mood:state.selectedMood,images:state.images,saveAttempt:state.saveAttempt};
 if(!userId||!storageSet(draftKey(userId),JSON.stringify({title:backup.title,body:backup.body,date:backup.date,recordDateManual:backup.recordDateManual,category:backup.category,mood:backup.mood})))return false;
 state.composerBackup=backup;return true;
 }
@@ -11412,8 +11692,8 @@ if(locked){show(el('editNote'));text(el('editNote'),'중단된 사진 저장을 
 }
 function configureComposerMode(){
 var editing=state.composerMode==='edit';
-renderComposerDateHint();
 text(el('composerTitle'),editing?'기록 수정':'기록 남기기'); text(el('savePost'),editing?'수정 저장':'저장');
+renderComposerDateHint();
 if(editing){show(el('editNote'));text(el('editNote'),'기존 사진은 삭제하거나 순서를 바꿀 수 있어. 저장을 마칠 때 변경 사항을 확정해.');}
 else hide(el('editNote'));
 el('openCheckin').classList.toggle('hidden',editing);
@@ -11774,7 +12054,7 @@ if(state.saving||state.composerClosing) return;
 if(isImeComposing(state.compositionTarget)){
 var generation=state.composerMutationGeneration;
 setTimeout(function(){
-if(generation===state.composerMutationGeneration&&!el('composerExit').open&&!el('composer').classList.contains('hidden')&&!state.saving&&!isImeComposing(state.compositionTarget))savePost();
+if(generation===state.composerMutationGeneration&&!el('composerExit').open&&!el('composer').classList.contains('hidden')&&!state.saving&&!isImeComposing(state.compositionTarget))requestComposerSave();
 },170);return;
 }
 var body=el('postBody').value.trim(),title=el('postTitle').value.trim(),question=state.answerPrompt;
@@ -12069,6 +12349,7 @@ text(el('saveCheckin'),'남기기');
 });
 }
 function clearComposer(){ state.pastPost=false;
+state.composerOriginDay='';
 markComposerMutation();
 cancelDraftSave(true);
 el('postTitle').value='';
@@ -12120,7 +12401,7 @@ if(preserveAttempt!==true) invalidateSaveAttempt();
 var draft={
 title:el('postTitle').value,
 body:el('postBody').value,
-date:el('recordDate').value,
+date:state.composerOriginDay||el('recordDate').value,
 recordDateManual:state.recordDateManual,
 category:el('category').value,
 mood:state.selectedMood
@@ -12163,7 +12444,8 @@ storageRemove(OLDER_DRAFT_KEY);
 function pendingSnapshot(status){
 function savedImage(item){return {id:item.id,shotDay:item.shotDay||'',dataUrl:item.dataUrl,thumbnailDataUrl:item.thumbnailDataUrl,name:item.name,status:item.status==='processing'||item.status==='queued'?'error':item.status,error:item.status==='processing'||item.status==='queued'?'앱이 닫혀 압축이 중단됐어. 이 사진만 다시 선택해 줘.':item.error||'',width:item.width||0,height:item.height||0,uploadedPostId:item.uploadedPostId||'',uploadedImageId:item.uploadedImageId||'',replaceImageId:item.replaceImageId||''};}
 var backup=state.composerBackup?Object.assign({},state.composerBackup,{images:(state.composerBackup.images||[]).map(savedImage)}):null;
-return {userId:currentUserId(),pastPhotos:!!state.pastPost,mode:state.composerMode,editingPostId:state.editingPostId||'',editAttempt:state.editAttempt||null,editExistingImages:state.editExistingImages||[],editExpectedImageIds:state.editExpectedImageIds||[],composerBackup:backup,status:status||'draft',savedAt:Date.now(),title:el('postTitle').value,body:el('postBody').value,date:el('recordDate').value,recordDateManual:state.recordDateManual,category:el('category').value,mood:state.selectedMood,saveAttempt:state.saveAttempt,images:state.images.map(savedImage)};
+var origin=state.composerMode==='create'&&!state.recordDateManual&&!state.saveAttempt&&state.composerOriginDay;
+return {userId:currentUserId(),pastPhotos:!!state.pastPost,mode:state.composerMode,editingPostId:state.editingPostId||'',editAttempt:state.editAttempt||null,editExistingImages:state.editExistingImages||[],editExpectedImageIds:state.editExpectedImageIds||[],composerBackup:backup,status:status||'draft',savedAt:Date.now(),title:el('postTitle').value,body:el('postBody').value,date:origin||el('recordDate').value,recordDateManual:state.recordDateManual,category:el('category').value,mood:state.selectedMood,saveAttempt:state.saveAttempt,images:state.images.map(savedImage)};
 }
 function persistPendingSave(status){
 var userId=currentUserId();
@@ -12232,6 +12514,7 @@ buttons[i].setAttribute('aria-pressed',active?'true':'false');
 }
 }
 function resetComposerView(){ state.pastPost=false;
+state.composerOriginDay='';
 markComposerMutation();
 cancelDraftSave(true);
 el('postTitle').value='';
@@ -12796,6 +13079,7 @@ months.get(month).push({post:post,photoId:id,date:date,index:index});
 return months;
 }
 function renderRecordPhotos(feed,months){
+var album={signature:pagedSignature('records'),rows:[],images:[]};
 months.forEach(function(items,month){
 var section=document.createElement('section'); section.className='memory-month';
 var title=document.createElement('h2'); title.textContent=month?month.slice(0,4)+'년 '+Number(month.slice(5))+'월':'날짜 미상';
@@ -12809,7 +13093,14 @@ var caption=document.createElement('span'); caption.className='memory-meta';
 caption.textContent=item.date.length===10?item.date.slice(5).replace('-','.'):'';
 var tile=document.createElement('div');tile.className='memory-tile';tile.dataset.photo=item.photoId;
 tile.append(imageBox,button);button.appendChild(caption);
-button.addEventListener('click',function(){openPhotoViewer(item.post.images,item.index,item.post);});
+var position=album.rows.length;
+album.rows.push({postId:item.post.id,photoId:item.photoId});
+album.images.push(item.post.images[item.index]);
+button.addEventListener('click',function(){
+if(!button.isConnected)return;
+var post=albumPhotoPost(album,position);
+if(post)openPhotoViewer(album.images,position,post,album);
+});
 grid.appendChild(tile);
 observeImage(item.photoId,imageBox,'thumbnail');
 });
