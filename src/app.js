@@ -4,18 +4,23 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.13.0';
+      var VERSION = '6.14.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-26',
         timezone: 'Asia/Seoul',
         notes: [
+          '육아 기록에서 하루 수유량과 이유식, 기저귀와 수면을 날짜별로 확인하기',
+          '양을 비워 둔 기록과 0을 구분하고, 자정을 넘긴 수면은 각 날짜에 나누어 보기',
+          '연결이 느릴 때 기기에 저장해 둔 첫 화면을 더 빨리 열기'
+        ],
+        history: [
+          {version:'6.13.0',date:'2026-12-26',notes:[
           '날짜가 바뀐 뒤 쓰던 글을 이어 쓸 때 작성일과 오늘 중에서 기록 날짜 고르기',
           '돌봄을 남긴 뒤 같은 종류로 계속 입력하고 목록이 바뀌면 이전 기록을 다시 확인하기',
           '우리의 한 달에서 원하는 연월로 이동하고 그달 사진부터 고르기',
           '사진 모아보기에서 다른 기록의 사진까지 이어서 넘기고 보던 사진으로 돌아오기'
-        ],
-        history: [
+          ]},
           {version:'6.12.0',date:'2026-12-25',notes:[
           '검진일을 바꾸면 질문 복사 날짜도 맞추고 돌봄 공유 전에 시각·종류·양 확인하기',
           '쓰던 글에 사진을 붙일 때 날짜를 확인하고 어제 쓰던 한 줄의 기록일 고르기',

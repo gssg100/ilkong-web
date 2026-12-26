@@ -96,7 +96,7 @@
       // DB는 도쿄에 있다. 서버도 도쿄에서 실행해 DB를 여러 번 오가는 시간을 줄인다.
       // 지역을 정하면 그곳이 멈췄을 때 자동으로 옮겨 가지 않는다. 연결에 실패하면 10분 동안 지역을 정하지 않는다.
       var SUPABASE_REGION='ap-northeast-1',supabaseRegionOffUntil=0;
-      var SUPABASE_READ_OPS=['home','images_batch','search_posts','question_groups'];
+      var SUPABASE_READ_OPS=['home','images_batch','search_posts','question_groups','care_day'];
       function supabaseUrl(){
         return SUPABASE_API_EXEC+(Date.now()<supabaseRegionOffUntil?'':'?forceFunctionRegion='+SUPABASE_REGION);
       }

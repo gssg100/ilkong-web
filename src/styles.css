@@ -387,6 +387,26 @@
     .care-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 8px;flex-wrap:wrap}
     .care-head:first-child{margin-top:0}
     .care-head #careSave{flex:1}
+#careDaily{margin-top:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0 15px;min-width:0}
+#careDaily .care-head{margin-bottom:5px}
+#careDaily .care-head h3{margin:0}
+#careDaily button{min-height:44px;min-width:44px}
+.care-date-jump{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+.care-date-jump button{font-size:24px;padding:0;line-height:1}
+.care-date-jump input{display:block;width:100%;min-width:0;min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:13px;color:var(--ink);font:inherit;font-size:16px;text-align:center;padding:6px}
+.care-date-jump button:disabled,#careToday:disabled{opacity:.45}
+#careDailyBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:14px;line-height:1.55;overflow-wrap:anywhere;margin-top:10px}
+#careDailyBody:not(:has(.care-daily-row)){display:block}
+.care-daily-row{display:flex;flex-direction:column;align-items:flex-start;padding:12px;background:var(--accent2);border-radius:14px;gap:3px}
+.care-daily-row span{font-weight:700}
+.care-daily-row strong{font-size:16px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.care-daily-row small{font-size:13px}
+#careDailyNote{margin:10px 0 0;white-space:pre-line;line-height:1.55}
+#careDailyNote:empty{margin:0}
+#carePreview,#careDailyNote,.care-daily-row{word-break:keep-all;overflow-wrap:anywhere}
+#careShowDay,#careRefresh{min-height:44px;padding-inline:4px}
+#careDayRetry{margin-top:8px;width:100%}
+@media(max-width:359px){.care-daily-row{padding:10px}.care-daily-row strong{font-size:15px}}
     .care-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
     #careFields :is(input,select,textarea){display:block;width:100%;min-width:0;padding:10px 8px;border:1px solid var(--line);color:var(--ink);background:var(--card);border-radius:12px;font:inherit;font-size:16px;min-height:44px}
     #careFields textarea{resize:vertical;height:76px}

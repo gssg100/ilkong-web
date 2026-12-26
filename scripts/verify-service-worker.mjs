@@ -11,17 +11,19 @@ const calls = [];
 let failInstall = false;
 let offline = false;
 const scope = 'https://gssg100.github.io/ilkong-web/';
-const cacheResponse = { from: 'offline-shell' };
+const activeVersion = activeCache.slice('ilkong-shell-v'.length);
+const cacheResponse = { from: 'offline-shell', headers: new Headers({'X-Ilkong-Release':activeVersion}) };
 let saved = cacheResponse;
 const screen = version => ({ status: 200, type: 'basic', redirected: false, version,
-  clone() { return { text: async () => version ? `<meta name="ilkong-release-version" content="${version}">` : '<h1>Wi-Fi login</h1>' }; } });
+  clone() { return { text: async () => version ? `<html><head><meta name="ilkong-release-version" content="${version}"></head><body></body></html>` : '<h1>Wi-Fi login</h1>' }; } });
 let network = async () => screen('9.9.9');
 const runtime = {
   URL,
   Promise,
   Request: class { constructor(url) { this.url = new URL(url, scope).href; } },
   setTimeout: (fn, ms) => setTimeout(fn, ms / 100),
-  Response: class { constructor(body, init) { this.body = body; this.status = init.status; } },
+  clearTimeout,
+  Response: class { constructor(body, init) { this.body = body; this.status = init.status; this.headers = new Headers(init.headers); } },
   self: {
     location: { origin: new URL(scope).origin },
     registration: { scope },
@@ -46,8 +48,9 @@ const runtime = {
       return value === scope + 'index.html' ? cacheResponse : undefined;
     },
   },
-  fetch: async () => {
+  fetch: async request => {
     if (offline) throw new Error('network unavailable');
+    if (request instanceof runtime.Request) return screen(activeVersion);
     return network();
   },
 };
@@ -73,6 +76,7 @@ assert.ok(!calls.includes('delete:other-app-cache'), 'SW must not remove another
 assert.ok(!calls.includes(`delete:${activeCache}`));
 
 offline = true;
+saved = cacheResponse;
 const request = { method: 'GET', url: scope + '?updated=' + activeCache.slice('ilkong-shell-v'.length), mode: 'navigate' };
 const waits = [];
 const settled = async () => { for (let i = 0; i < waits.length; i++) await waits[i]; };
@@ -91,8 +95,8 @@ for (const [from, other] of [['', 'index.html'], ['index.html', '']]) {
 offline = false; saved = cacheResponse;
 network = async () => screen(''); await open(scope); await settled(); assert.equal(saved, cacheResponse);
 network = async () => ({ status: 503 }); assert.equal(await open(scope), cacheResponse);
-// Connected but unanswered: open the saved screen after three seconds, keep the late screen for next time and tell the page.
-const told = []; runtime.self.clients.matchAll = async () => [{ postMessage: data => told.push(data) }];
+// Connected but unanswered: open the saved screen, keep the late screen for next time and tell the page.
+const told = []; runtime.self.clients.matchAll = async () => [{ url:scope, postMessage: data => told.push(data) }];
 let answer; network = () => new Promise(resolve => { answer = resolve; });
 const began = Date.now(); assert.equal(await open(scope), cacheResponse); assert.ok(Date.now() - began < 300);
 answer(screen('9.9.8')); await settled(); assert.match(saved.body, /9\.9\.8/);

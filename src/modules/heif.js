@@ -69,15 +69,35 @@
         }
       }
 
+      // 여러 장을 연달아 고를 때 앱에 들어 있는 변환기 코드만 잠시 재사용한다.
+      // 사진과 디코더 작업 공간은 각 파일의 Worker가 끝나면 함께 해제한다.
+      var heifSourceJob=null,heifSourceTimer=null;
+      async function unpackHeifSource(){
+        var binary=atob('__LIBHEIF_GZIP__');
+        var compressed=new Uint8Array(binary.length);
+        for(var i=0;i<binary.length;i++)compressed[i]=binary.charCodeAt(i);
+        var stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+        return new Response(stream).text();
+      }
+      function heifSource(){
+        if(!heifSourceJob){
+          var job=unpackHeifSource();
+          heifSourceJob=job;
+          job.catch(function(){if(heifSourceJob===job)heifSourceJob=null;});
+        }
+        clearTimeout(heifSourceTimer);
+        heifSourceTimer=setTimeout(function(){heifSourceJob=null;heifSourceTimer=null;},30000);
+        if(heifSourceTimer&&heifSourceTimer.unref)heifSourceTimer.unref();
+        return heifSourceJob;
+      }
+
       async function loadHeifPhoto(file){
         if(!await isHeifPhoto(file)) throw new Error('이 사진을 읽지 못했어. 다른 사진을 골라 줘.');
         if(file.size>48*1024*1024) throw new Error('48MB 이하의 사진을 골라 줘.');
         if(typeof DecompressionStream==='undefined') throw new Error('브라우저를 업데이트하거나 JPG로 골라 줘.');
         try {
           // Only the bundled libheif-js code is executable. File data stays separate.
-          var compressed=Uint8Array.from(atob('__LIBHEIF_GZIP__'),function(c){return c.charCodeAt(0);});
-          var stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
-          var source=await new Response(stream).text();
+          var source=await heifSource();
           if(location.hostname!=='ilkong.local'&&typeof Worker!=='undefined') return await runHeifWorker(source,file);
           var script=document.createElement('script');
           try {

@@ -44,8 +44,9 @@
         renderPhaseMenus({phase:'PREGNANCY'});
         clearTimeout(state.careFlushTimer);state.careFlush=null;state.careFlushFailures=0;el('careQueue').replaceChildren();hide(el('careQueue'));
         state.nursery=null;hide(el('nursery'));hide(el('resumeLabor'));hide(el('openNursery'));
-        ['careValue','careLength','careMemo','careTime','careDate'].forEach(function(id){el(id).value='';});
-        ['careList','careSummary','careStatus','careChoice','carePreview'].forEach(function(id){el(id).replaceChildren();});
+        ['careValue','careLength','careMemo','careTime','careDate','careSummaryDay'].forEach(function(id){el(id).value='';});
+        ['careList','careSummary','careStatus','careChoice','carePreview','careDailyBody','careDailyNote'].forEach(function(id){el(id).replaceChildren();});
+        hide(el('careDayRetry'));
         el('careFilter').selectedIndex=0;
         document.querySelectorAll('[data-care]').forEach(function(b){b.setAttribute('aria-pressed','false');delete b.dataset.draft;b.removeAttribute('aria-label');});
       }
@@ -58,6 +59,8 @@
         opts.forEach(function(v){select.add(new Option(v,v));});
         el('careChoiceBox').classList.toggle('hidden',!opts.length);
         var label={'수유':'양 (mL, 선택)','수면':'잠잔 시간 (분)','성장':'몸무게 (kg)'}[type];
+        text(el('careDateLabel'),type==='수면'?'깬 날짜 (한국)':'날짜 (한국)');
+        text(el('careTimeLabel'),type==='수면'?'깬 시각':'시각');
         text(el('careValueLabel'),label||'값');
         el('careValueBox').classList.toggle('hidden',!label);
         el('careLengthBox').classList.toggle('hidden',type!=='성장');
@@ -98,7 +101,7 @@
           b.setAttribute('aria-label',b.dataset.care+(has?' · 작성 중':''));
         });
         var d=careSnapshot(),amount=d.amount.trim(),length=d.length.trim();
-        var summary=[d.date+' '+d.time,d.type,d.choice,amount?amount+' '+careUnit(d.type,d.choice):d.type==='수유'?'양 미입력':'',length?length+' cm':''];
+        var summary=[d.date+' '+d.time+(d.type==='수면'?' 기상':''),d.type,d.choice,amount?amount+' '+careUnit(d.type,d.choice):d.type==='수유'?'양 미입력':'',length?length+' cm':''];
         text(el('carePreview'),summary.filter(Boolean).join(' · '));
         text(el('careSave'),c.type+' 공유');
       }
@@ -134,6 +137,7 @@
           if(el('careFilter').value===filter&&c.type!==filter)switchCare(c,filter);
         }
         loadCare(c,false);
+        loadCareDay(c,today());
         renderCareQueue();flushCareQueue();
       }
       function closeNursery(){
@@ -143,13 +147,17 @@
       }
       function carePayload(d){
         var amount=d.amount.trim(),length=d.length.trim(),memo=d.memo.trim();
-        if(!isFinite(calendarDay(d.date))||d.date<'2000-01-01'||!d.time||d.date+'T'+d.time>today()+'T'+careNow())throw new Error('기록 날짜와 시각을 현재까지로 선택해 줘.');
-        if([amount,length].some(function(v){return v&&(!/^\d+(?:\.\d+)?$/.test(v)||Number(v)<=0);}))throw new Error('측정값은 0보다 큰 숫자로 입력해 줘.');
+        if(!isFinite(calendarDay(d.date))||d.date<'2000-01-01'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.time)||d.date+'T'+d.time>today()+'T'+careNow())throw new Error('기록 날짜와 시각을 현재까지로 선택해 줘.');
+        if([amount,length].some(function(v){return v&&(v.length>8||!/^\d+(?:\.\d{1,3})?$/.test(v));}))throw new Error('숫자와 소수점만 8자 이내로 입력해 줘. 소수는 셋째 자리까지 가능해.');
+        if((amount&&Number(amount)===0&&d.type!=='수유')||(length&&Number(length)===0))throw new Error('시간·몸무게·키는 0보다 큰 숫자로 입력해 줘.');
         if(d.type==='인수인계'&&!memo)throw new Error('전달할 내용을 메모에 적어 줘.');
         if(d.type==='성장'&&!amount&&!length)throw new Error('키나 몸무게 중 하나를 입력해 줘.');
-        if(d.type==='수면'&&(!amount||!Number.isInteger(Number(amount))))throw new Error('잠잔 시간을 분 단위 정수로 입력해 줘.');
-        var info=[d.choice,amount?amount+careUnit(d.type,d.choice):'',length?length+'cm':''].filter(Boolean).join(' · ');
-        return {recordDate:d.date,title:'[육아] '+d.type,body:d.time+(info?' · '+info:'')+(memo?'\n'+memo:''),category:'일상',imageCount:0,mood:'',requestId:uuid()};
+        if(d.type==='수면'&&(!amount||!Number.isInteger(Number(amount))||Number(amount)>1440))throw new Error('잠잔 시간을 1~1440분 사이의 정수로 입력해 줘.');
+        var unit=careUnit(d.type,d.choice);
+        var info=[d.choice,amount?String(Number(amount))+unit:'',length?String(Number(length))+'cm':''].filter(Boolean).join(' · ');
+        var payload={recordDate:d.date,title:'[육아] '+d.type,body:d.time+(info?' · '+info:'')+(memo?'\n'+memo:''),category:'일상',imageCount:0,mood:'',requestId:uuid()};
+        if(d.type!=='인수인계')payload.care={type:d.type,time:d.time,choice:d.choice||'',amount:amount?Number(amount):null,unit:unit,length:length?Number(length):null};
+        return payload;
       }
       // 전송 대기열. 계정마다 따로 두고, 요청 번호와 받은 글 번호를 남겨 어느 단계에서 끊겨도 같은 기록으로 이어 보낸다.
       function careQueueKey(){return 'ilkong_care_queue_v672_'+currentUserId();}
@@ -253,7 +261,10 @@
           if(sent){
             state.careHome=null;state.recordsStale=true;
             toast('대기 중이던 '+sent+'건을 공유했어.');
-            if(state.nursery&&careCurrent(state.nursery)&&!el('nursery').classList.contains('hidden'))loadCare(state.nursery,false);
+            if(state.nursery&&careCurrent(state.nursery)&&!el('nursery').classList.contains('hidden')){
+              if(state.nursery.day)loadCareDay(state.nursery,state.nursery.day);
+              loadCare(state.nursery,false);
+            }
             loadHome({source:'care',force:true}).catch(function(){toast('공유는 완료됐어. 홈을 다시 불러와 줘.');});
           }
           renderCareQueue();
@@ -329,6 +340,87 @@
             :readCareQueue().length?'보내지 못한 기록이 있어. 위에서 확인해 줘.'
             :c.dirty?'공유 완료 · 지금 입력 중인 내용은 아직 공유 전이야.':'공유 완료 · 기록 탭에서도 볼 수 있어.');
         });
+      }
+      // 한날의 공유 합계는 목록 페이지, 보기 필터, 아직 전송하지 않은 입력과 분리한다.
+      function validCareDay(data,day){
+        if(!data||data.day!==day)return false;
+        var counts=['feeds','milkMissing','meals','foodMissing','diapers','wet','dirty','sleeps','sleepMinutes','legacy'];
+        return counts.every(function(k){return Number.isSafeInteger(data[k])&&data[k]>=0;})&&
+          [data.milkMl,data.foodGrams].every(function(n){return Number.isFinite(n)&&n>=0;})&&
+          data.milkMissing<=data.feeds&&data.foodMissing<=data.meals&&data.wet<=data.diapers&&data.dirty<=data.diapers&&
+          (data.feeds>data.milkMissing||!data.milkMl)&&(data.meals>data.foodMissing||!data.foodGrams)&&
+          (data.sleeps?data.sleepMinutes>=data.sleeps:!data.sleepMinutes);
+      }
+      function renderCareDay(data){
+        var body=el('careDailyBody'),notes=[];
+        body.replaceChildren();
+        function row(name,total,detail){
+          var line=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong');
+          line.className='care-daily-row';text(label,name);text(value,total);line.append(label,value);
+          if(detail){
+            var sub=document.createElement('small');text(sub,detail);line.appendChild(sub);
+          }
+          body.appendChild(line);
+        }
+        function feed(name,count,sum,unit,missing){
+          var total=count+'회'+(count>missing?' · '+sum+' '+unit:'');
+          row(name,total,missing?'양 미입력 '+missing+'회':'');
+        }
+        if(data.feeds||data.meals||data.diapers||data.sleeps){
+          feed('수유',data.feeds,data.milkMl,'mL',data.milkMissing);
+          feed('이유식',data.meals,data.foodGrams,'g',data.foodMissing);
+          row('기저귀',data.diapers+'회',data.diapers?'소변 '+data.wet+'회 · 대변 '+data.dirty+'회':'');
+          var minutes=data.sleepMinutes,hours=Math.floor(minutes/60),rest=minutes%60;
+          row('수면',data.sleeps+'회'+(minutes?' · '+[hours?hours+'시간':'',rest?rest+'분':''].filter(Boolean).join(' '):''),'');
+          if(data.milkMissing||data.foodMissing)notes.push('양은 입력한 기록만 더했어.');
+          if(data.sleeps)notes.push('수면은 이날에 걸친 시간만 더했어.');
+        }else notes.push('이날은 합산할 공유 기록이 없어.');
+        if(data.legacy)notes.push('이전 방식으로 쓴 글 '+data.legacy+'건은 합계에서 뺐어.');
+        text(el('careDailyNote'),notes.join(' '));
+      }
+      function loadCareDay(c,day){
+        if(!c||!careCurrent(c)||state.logoutBusy||el('nursery').classList.contains('hidden'))return;
+        var field=el('careSummaryDay'),now=today(),body=el('careDailyBody'),note=el('careDailyNote'),retry=el('careDayRetry');
+        if(!isFinite(calendarDay(day))||day<'2000-01-01'||day>now){
+          field.value=c.day||now;
+          toast('2000년부터 오늘까지의 날짜를 골라 줘.');return;
+        }
+        var job=c.dayJob={};
+        function active(){return careCurrent(c)&&!state.logoutBusy&&c.dayJob===job&&!el('nursery').classList.contains('hidden');}
+        function paint(change){
+          var restore=careListAnchor();
+          change();restore();
+        }
+        function failed(){
+          if(!active())return;
+          paint(function(){
+            var message=navigator.onLine===false?'연결되면 다시 확인할게.':'하루 요약을 불러오지 못했어.';
+            text(note,message+(c.hasDay?' 마지막으로 확인한 합계야.':''));
+            show(retry);
+          });
+        }
+        paint(function(){
+          if(c.day!==day){c.hasDay=false;body.replaceChildren();}
+          c.day=day;field.min='2000-01-01';field.max=now;field.value=day;
+          el('carePrevDay').disabled=day===field.min;
+          el('careNextDay').disabled=day===now;
+          el('careToday').disabled=day===now;
+          hide(retry);
+          text(note,c.hasDay?'지난 합계 · 새로 확인 중…':'하루 요약 확인 중…');
+        });
+        if(navigator.onLine===false){failed();return;}
+        return pagedRequest('care_day',{day:day}).then(function(data){
+          if(!active())return;
+          if(!validCareDay(data,day))return failed();
+          paint(function(){renderCareDay(data);c.hasDay=true;});
+        }).catch(failed);
+      }
+      function stepCareDay(by){
+        var c=state.nursery;
+        if(!c||!c.day)return;
+        var day=new Date(c.day+'T00:00:00Z');
+        day.setUTCDate(day.getUTCDate()+by);
+        return loadCareDay(c,day.toISOString().slice(0,10));
       }
       function careListAnchor(){
         var sheet=el('nursery').querySelector('.sheet'),list=el('careList');
@@ -488,7 +580,29 @@
         el('retryItems').onclick=function(){refreshHomeSummaryChecklist(true);};
         el('openNursery').onclick=el('nurseryMore').onclick=openNursery;
         el('careClose').onclick=function(){closeFamilyEditor('nursery');};el('careSave').onclick=saveCare;
-        el('careRefresh').onclick=el('careFilter').onchange=function(){loadCare(state.nursery,false);};
+        el('careFilter').onchange=function(){loadCare(state.nursery,false);};
+        el('careRefresh').onclick=function(){
+          var c=state.nursery;
+          if(!c||!careCurrent(c))return;
+          loadCareDay(c,c.day);loadCare(c,false);
+        };
+        el('careShowDay').onclick=function(){
+          el('careDailyTitle').focus({preventScroll:true});
+          el('careDaily').scrollIntoView({block:'start'});
+        };
+        el('carePrevDay').onclick=function(){stepCareDay(-1);};
+        el('careNextDay').onclick=function(){stepCareDay(1);};
+        el('careSummaryDay').onchange=function(){loadCareDay(state.nursery,this.value);};
+        el('careToday').onclick=function(){loadCareDay(state.nursery,today());};
+        function reloadDay(){
+          var c=state.nursery;
+          if(c&&c.day)loadCareDay(c,c.day);
+        }
+        el('careDayRetry').onclick=reloadDay;
+        window.addEventListener('online',reloadDay);
+        document.addEventListener('visibilitychange',function(){
+          if(!document.hidden&&el('careSummaryDay').max!==today())reloadDay();
+        });
         el('careMore').onclick=function(){loadCare(state.nursery,true);};
         el('careSchedule').onclick=function(){careAppointment('');};
         el('careVaccine').onclick=function(){careAppointment('예방접종');};

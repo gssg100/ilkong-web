@@ -1,9 +1,9 @@
 /*
- * 일콩 기록 서비스워커 v6.13.0 (업데이트 기준일 2026-12-26 KST)
+ * 일콩 기록 서비스워커 v6.14.0 (업데이트 기준일 2026-12-26 KST)
  * 화면(껍데기)을 기기에 저장해 인터넷이 없어도 앱이 열리게 한다.
  * 백그라운드 Web Push 알림 수신 및 탭 이동 지원.
  */
-var CACHE = 'ilkong-shell-v6.13.0';
+var CACHE = 'ilkong-shell-v6.14.0';
 var CACHE_PREFIX = 'ilkong-shell-';
 var SHELL = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -13,6 +13,12 @@ self.addEventListener('install', function (event) {
       // 오프라인 화면이 불완전한 상태로 새 SW가 활성화되면 예전 정상
       // 셸마저 잃을 수 있다. 필수 자산 하나라도 실패하면 설치를 거부한다.
       return Promise.all(SHELL.map(function (url) {
+        if (url === './index.html') {
+          return fetch(new Request(url, { cache: 'reload' })).then(readScreen).then(function (screen) {
+            if (!screen || CACHE !== CACHE_PREFIX + 'v' + screen.version) throw new Error('Incomplete application screen');
+            return storeScreen(cache, screen);
+          });
+        }
         return cache.add(new Request(url, { cache: 'reload' }));
       }));
     }).then(function () { return self.skipWaiting(); })
@@ -39,43 +45,78 @@ function retryScreen() {
   return new Response('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>일콩 기록</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f5efe6;color:#332d27;font-family:system-ui,sans-serif;text-align:center"><main style="padding:32px"><h1 style="font-size:20px">화면을 불러오지 못했어</h1><p>이 기기에 저장된 화면이 아직 없어. 연결을 확인하고 다시 열어 줘.</p><button onclick="location.reload()" style="min-height:48px;padding:0 24px;border:0;border-radius:24px;background:#55684e;color:#fff;font:inherit">다시 열기</button></main></body></html>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
-// 정상 화면만 저장한다. 오류 페이지나 중간 안내 페이지가 저장본을 덮으면 오프라인에서 앱을 열 수 없다.
-function keepScreen(response) {
-  var copy = response.clone();
-  return copy.text().then(function (html) {
-    var version = (html.match(/<meta name="ilkong-release-version" content="([^"]+)"/) || [])[1];
-    if (!version) return '';
+// 헤더만 온 상태에서는 본문을 표시할 수 없다. 중간에 끊긴 화면이나 로그인 안내도 저장하지 않는다.
+function readScreen(response) {
+  if (!response || response.status !== 200 || response.type !== 'basic' || response.redirected) return null;
+  return response.clone().text().then(function (html) {
+    var version = (html.match(/<meta name="ilkong-release-version" content="(\d+\.\d+\.\d+)"/) || [])[1];
+    return version && /<\/body>\s*<\/html>\s*$/i.test(html) ? { version: version, html: html } : null;
+  });
+}
+function storeScreen(cache, screen) {
+  var headers = { 'Content-Type': 'text/html; charset=utf-8', 'X-Ilkong-Release': screen.version };
+  return cache.put(shellUrl(), new Response(screen.html, { status: 200, headers: headers }));
+}
+// 두 창의 응답 순서가 뒤집혀도 이전 버전이 최신 저장본을 덮지 않는다.
+var savingScreen = Promise.resolve();
+function keepScreen(screen) {
+  savingScreen = savingScreen.then(function () {
     return caches.open(CACHE).then(function (cache) {
-      return cache.put(shellUrl(), new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
-    }).then(function () { return version; });
-  }).catch(function () { return ''; });
+      return cache.match(shellUrl()).then(function (saved) {
+        var previous = saved && saved.headers.get('X-Ilkong-Release');
+        if (previous) {
+          var a = previous.split('.').map(Number), b = screen.version.split('.').map(Number);
+          for (var i = 0; i < 3; i++) {
+            if (a[i] > b[i]) return false;
+            if (a[i] < b[i]) break;
+          }
+          if (previous === screen.version) return false;
+        }
+        return storeScreen(cache, screen).then(function () { return true; });
+      });
+    });
+  }).catch(function () { return false; });
+  return savingScreen;
 }
 function openScreen(event, request, url) {
   var home = new URL('./', self.registration.scope).pathname;
   var isHome = url.pathname === home || url.pathname === home + 'index.html';
-  var late = false;
+  var saved = savedScreen();
   var network = fetch(request).then(function (response) {
-    if (!response || response.status >= 500) throw new Error('Temporary server error');
-    if (isHome && response.status === 200 && response.type === 'basic' && !response.redirected) {
-      event.waitUntil(keepScreen(response).then(function (version) {
-        if (!late || !version) return;
-        return self.clients.matchAll({ type: 'window' }).then(function (windows) {
-          windows.forEach(function (client) { client.postMessage({ kind: 'ilkong-shell', version: version }); });
-        });
-      }));
-    }
-    return response;
-  });
-  var settled = network.then(function (response) { return response; }, function () { return null; });
-  event.waitUntil(settled);
-  function wait(ms) { return new Promise(function (resolve) { setTimeout(function () { resolve('late'); }, ms); }); }
-  return savedScreen().then(function (saved) {
-    // 저장본이 없으면 더 기다린 뒤 다시 열기 안내를 보인다. 갱신 화면은 스스로 시간을 재므로 조금 더 기다린다.
-    return Promise.race([settled, wait(saved ? (isHome ? 3000 : 8000) : 20000)]).then(function (result) {
-      if (result && result !== 'late') return result;
-      late = true;
-      return saved || retryScreen();
+    if (!response || response.status >= 500) return null;
+    if (!isHome) return { response: response };
+    return Promise.resolve(readScreen(response)).then(function (screen) {
+      return screen ? { response: response, screen: screen } : null;
     });
+  }).catch(function () { return null; });
+  // 저장본을 읽는 시간도 한도에 포함한다. 저장본이 없는 첫 실행은 기존 20초를 보장한다.
+  var fallbackTimer, retryTimer;
+  var fallback = new Promise(function (resolve) {
+    fallbackTimer = setTimeout(function () {
+      saved.then(function (screen) { if (screen) resolve({ response: screen }); });
+    }, isHome ? 550 : 8000);
+    retryTimer = setTimeout(function () { resolve({ response: retryScreen() }); }, 20000);
+  });
+  var choice = Promise.race([fallback, network.then(function (page) {
+    return page || saved.then(function (screen) { return { response: screen || retryScreen() }; });
+  })]);
+  // 늦게 도착한 새 화면은 다음 실행을 위해 저장만 한다. 작성 중인 창은 이동시키지 않는다.
+  event.waitUntil(Promise.all([network, choice]).then(function (pages) {
+    var page = pages[0];
+    if (!page || !page.screen) return;
+    return keepScreen(page.screen).then(function (changed) {
+      if (!changed || page === pages[1]) return;
+      return self.clients.matchAll({ type: 'window' }).then(function (windows) {
+        windows.forEach(function (client) {
+          if (client.url.indexOf(self.registration.scope) === 0) client.postMessage({ kind: 'ilkong-shell', version: page.screen.version });
+        });
+      });
+    });
+  }));
+  return choice.then(function (page) {
+    clearTimeout(fallbackTimer);
+    clearTimeout(retryTimer);
+    return page.response;
   });
 }
 
@@ -86,7 +127,7 @@ self.addEventListener('fetch', function (event) {
   // 서버 통신(브리지 및 Supabase)은 항상 네트워크로 — 오래된 데이터를 보여주지 않는다.
   if (url.origin !== self.location.origin) return;
 
-  // 화면 진입은 네트워크 우선이다. 3초 안에 답이 없으면 저장된 정상 화면을 먼저 열고,
+  // 화면 진입은 네트워크 우선이다. 홈이 550ms 안에 도착하지 않으면 저장된 정상 화면을 먼저 열고,
   // 늦게 도착한 새 화면은 저장해 두었다가 다음 실행에 쓴다.
   if (request.mode === 'navigate' || /\/ilkong-web\/(?:index\.html)?$/.test(url.pathname)) {
     event.respondWith(openScreen(event, request, url));

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v6.13.0 — 일콩이와 함께하는 주간 질문 -->
+<!-- 일콩 기록 v6.14.0 — 일콩이와 함께하는 주간 질문 -->
 <html lang="ko">
 <head>
   <base target="_top">
   <meta charset="UTF-8">
   <title>일콩 기록</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="ilkong-release-version" content="6.13.0">
+  <meta name="ilkong-release-version" content="6.14.0">
   <meta name="ilkong-release-date" content="2026-12-26">
   <meta name="theme-color" content="#f5efe6">
   <meta name="mobile-web-app-capable" content="yes">
@@ -32,7 +32,7 @@
       <div class="logo">🌱</div>
       <h1>우리 둘과 일콩의 기록</h1>
       <p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-      <div id="loginVersion" class="login-version">일콩 기록 v6.13.0 · 2026.12.26 업데이트 (KST)</div>
+      <div id="loginVersion" class="login-version">일콩 기록 v6.14.0 · 2026.12.26 업데이트 (KST)</div>
       <div class="users">
         <button type="button" class="user-btn" data-user="JISU" aria-pressed="false">지수</button>
         <button type="button" class="user-btn" data-user="HAKONG" aria-pressed="false">하콩</button>
@@ -43,7 +43,7 @@
       <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
         <details class="release-details" id="releaseHistory">
           <summary>버전별 업데이트 내역 보기</summary>
-          <div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.13.0 · 2026.12.26</div>
+          <div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.14.0 · 2026.12.26</div>
         <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
           <div id="loginReleaseHistory" class="release-history" aria-label="버전별 변경내역"></div>
         </details>
@@ -56,7 +56,7 @@
   <section id="appPage" class="page hidden">
     <div class="wrap">
       <header class="topbar">
-            <div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.13.0 · 2026.12.26 업데이트 (KST)</span></div></div>
+            <div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><div><strong>우리 둘과 일콩의 기록</strong><span id="versionText">v6.14.0 · 2026.12.26 업데이트 (KST)</span></div></div>
         <button id="settingsButton" title="계정 및 설정 열기" aria-haspopup="dialog" class="user-chip" type="button">지수</button>
       </header>
       <div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div></div></div>
@@ -315,7 +315,7 @@
     <div class="sheet">
       <div class="sheet-head"><button type="button" class="icon" id="careClose" aria-label="육아 기록 닫기">✕</button><h2 id="nurseryTitle">함께 돌보기</h2><button id="carePhotos" class="secondary" type="button">사진</button></div>
       <div class="form">
-        <div class="care-head"><h3>최근 돌봄</h3><button id="careRefresh" type="button" class="home-text-button">새로고침</button></div>
+        <div class="care-head"><h3>최근 돌봄</h3><button id="careShowDay" type="button" class="home-text-button" aria-controls="careDaily">하루 요약 ↓</button><button id="careRefresh" type="button" class="home-text-button">새로고침</button></div>
         <div class="care-summary" id="careSummary" role="status"></div>
         <fieldset id="careFields">
           <legend>새 기록</legend>
@@ -325,8 +325,8 @@
             <button type="button" data-care="인수인계">인수인계</button>
           </div>
           <div class="care-grid">
-            <label class="chk-field">날짜 (한국)<input type="date" id="careDate"></label>
-            <label class="chk-field">시각<input type="time" id="careTime"></label>
+            <label class="chk-field"><span id="careDateLabel">날짜 (한국)</span><input type="date" id="careDate"></label>
+            <label class="chk-field"><span id="careTimeLabel">시각</span><input type="time" id="careTime"></label>
             <label class="chk-field" id="careChoiceBox"><span id="careChoiceLabel">종류</span><select id="careChoice"></select></label>
             <label class="chk-field" id="careValueBox"><span id="careValueLabel">수유량 (mL)</span><input id="careValue" inputmode="decimal" maxlength="8"></label>
             <label class="chk-field" id="careLengthBox">키 (cm)<input id="careLength" inputmode="decimal" maxlength="8"></label>
@@ -337,10 +337,21 @@
         <div id="careQueue" class="duo-card hidden" role="group" aria-label="전송을 기다리는 돌봄 기록"></div>
         <div id="carePreview" class="upload-note" aria-live="polite"></div>
         <div class="care-head"><button id="careClear" type="button" class="secondary">입력 지우기</button><button id="careSave" type="button" class="save">기록 공유</button></div>
+        <section id="careDaily" aria-labelledby="careDailyTitle">
+          <div class="care-head"><h3 id="careDailyTitle" tabindex="-1">하루 요약</h3><button type="button" id="careToday" class="home-text-button">오늘</button></div>
+          <div class="care-date-jump">
+            <button type="button" id="carePrevDay" class="secondary" aria-label="이전 날">‹</button>
+            <input type="date" id="careSummaryDay" aria-label="하루 요약 날짜 (한국)" min="2000-01-01">
+            <button type="button" id="careNextDay" class="secondary" aria-label="다음 날">›</button>
+          </div>
+          <div id="careDailyBody"></div>
+          <p class="upload-note" id="careDailyNote" role="status"></p>
+          <button id="careDayRetry" type="button" class="secondary hidden">하루 요약 다시 불러오기</button>
+        </section>
         <div class="care-head"><h3>접종·검진 일정</h3><button id="careSchedule" type="button" class="home-text-button">일정 전체 ›</button></div>
         <div class="care-grid"><button type="button" id="careVaccine" class="secondary">＋ 예방접종</button><button type="button" id="careExam" class="secondary">＋ 영유아 검진</button></div>
         <div class="care-head"><h3>육아 기록</h3><label>보기 <select id="careFilter"><option>전체</option><option>수유</option><option>기저귀</option><option>수면</option><option>성장</option><option>인수인계</option></select></label></div>
-        <p class="upload-note">두 사람의 공유 기록이야. 수정과 삭제는 기록 탭에서 할 수 있어.</p>
+        <p class="upload-note">두 사람의 공유 기록이야. 기록 탭에서 수정하거나 삭제할 수 있어. 수정할 때는 첫 줄 형식을 유지하고 메모는 다음 줄에 적어 줘.</p>
         <div id="careList"></div>
         <button class="secondary hidden" type="button" id="careMore">이전 기록 더 보기</button>
       </div>
@@ -384,7 +395,7 @@
         </nav>
         <div data-page="" id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
           <h3>앱 업데이트</h3>
-            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.13.0 · 2026.12.26</div>
+            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.14.0 · 2026.12.26</div>
           <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
           <details class="release-details">
             <summary>버전별 업데이트 내역 보기</summary>
@@ -436,7 +447,7 @@
           <p>기록·사진 사본과 별도 환경에서 복원한 결과를 구분해 표시해. 이 기기에서 내보낸 JSON에는 사진이 들어 있지 않아.</p>
           <div id="restoreStatus" class="family-status" role="status">전체 백업 및 사진 복원 확인 전</div>
           <button id="verifyBackup" class="secondary family-option" type="button">백업 점검 결과 확인</button></div>
-        <div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.13.0 · 2026.12.26 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
+        <div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.14.0 · 2026.12.26 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
         <button data-page="account" id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
       </div>
     </div>
