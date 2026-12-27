@@ -10,6 +10,7 @@ function node(id,label=''){
   const classes=new Set();
   return {id,textContent:label,children:[],attrs:{},isConnected:true,
     classList:{contains:k=>classes.has(k),toggle(k,v){if(v)classes.add(k);else classes.delete(k);}},
+    get options(){return this.children;},get selectedIndex(){return this.children.findIndex(x=>x.value===this.value);},
     setAttribute(k,v){this.attrs[k]=v;},replaceChildren(...values){this.children=values;this.textContent='';},
     appendChild(n){this.children.push(n);},append(...values){this.children.push(...values);},
     querySelector(){return this;},focus(){this.focused=true;},scrollIntoView(){this.scrolled=true;},
@@ -19,14 +20,14 @@ const base={mode:'overall',anchor:'',prev:null,next:null,born:false,asOf:'2026-1
   end:'2026-12-26',priorStart:'2026-06-30',priorEnd:'2026-09-27',warnings:['일부 기록을 제외했어.'],
   sections:[{key:'efw',title:'추정 체중',lines:['지난 기록 2회','400 → 720 g']},{key:'bpd',title:'머리 가로폭',lines:['다른 날의 기록이 필요해.']}],
   topics:['efw'],enabled:true,remaining:10,limit:10,model:'gpt-6.3-astra'};
-const answer={explanation:'두 번의 기록을 비교했어.',questions:['다음에 어떤 내용을 기록할까요?','다른 검사 결과와 어떻게 볼까요?'],
+const answer={caution:'간격이 달라.',explanation:'두 번의 기록을 비교했어.',questions:['다음에 어떤 내용을 기록할까요?','다른 검사 결과와 어떻게 볼까요?'],
   nextTip:'병원에서 안내한 주수도 적어 둬.',remaining:9,limit:10,model:'gpt-6.3-astra'};
 const week={...base,mode:'week',anchor:'2026-12-20',prev:'2026-12-13',start:'2026-12-20',priorStart:'2026-12-13',priorEnd:'2026-12-19'};
 function setup(){
   const elements={},requests=[],state={session:{token:'fixture'},sheetReturn:{},dialogReturnFocus:node('before')};
   const el=id=>elements[id]??=node(id);
   const hide=n=>n.classList.toggle('hidden',true),show=n=>n.classList.toggle('hidden',false);
-  const c=vm.createContext({state,el,hide,show,text:(n,s)=>n.textContent=s,duoNode:node,navigator:{onLine:true},setTimeout:fn=>setImmediate(fn),
+  const c=vm.createContext({state,el,hide,show,toast:()=>{},text:(n,s)=>n.textContent=s,duoNode:node,navigator:{onLine:true},setTimeout:fn=>setImmediate(fn),
     uuid:()=>'generated',unwrap:r=>r,day:base.asOf,birth:'',today:()=>c.day,careBirth623:()=>c.birth,
     calendarDay:s=>Date.parse(s+'T00:00:00Z')/86400000,aiGuide626:{back:'moreSheet'},guideActive626:()=>true,
     resetAIGuide626(){hide(el('aiSheet626'));},openAIGuide626(more){c.returned=more;show(el('aiSheet626'));},
@@ -34,23 +35,29 @@ function setup(){
     callApi:(fn,args,ms)=>new Promise((resolve,reject)=>requests.push({fn,args,ms,resolve,reject}))});
   vm.runInContext(source,c);c.bindReport628();
   function click(id){el(id).onclick();}
-  function agree(){el('reportConfirm628').checked=true;el('reportConfirm628').onchange();}
+  function pick(i=0){el('reportOptions630').children[i].onclick();}
+  function agree(){if(!c.reportJob628?.selected?.length&&el('reportOptions630').children.length)pick();el('reportConfirm628').checked=true;el('reportConfirm628').onchange();}
   function send(){click('reportSend628');return requests.at(-1);}
-  async function ready(v=base){click('aiReport628');requests.at(-1).resolve(v);await flush();}
-  return {el,state,requests,c,click,agree,ready,send};
+  async function ready(v=base){click('aiReport628');requests.at(-1).resolve(structuredClone(v));await flush();}
+  return {el,state,requests,c,click,pick,agree,ready,send};
 }
-test('report preview starts on demand, labels exactly the allowed sections, and never sends automatically',async()=>{
+test('report preview starts on demand, requires active topic selection, and never sends automatically',async()=>{
   const a=setup();assert.equal(a.requests.length,0);await a.ready();
   assert.equal(a.requests.length,1);assert.equal(a.requests[0].fn,'apiGrowthReportV628');
   assert.equal(JSON.stringify(a.requests[0].args),'["fixture",{"mode":"overall","anchor":""}]');
-  assert.match(a.el('reportSections628').all(),/추정 체중 전송 대상.*400 → 720 g.*머리 가로폭 앱에서만/);
-  assert.match(a.el('reportScope628').all(),/임신 중 · 종합 90일.*1개/);
+  assert.match(a.el('reportSections628').all(),/추정 체중 비교 가능.*400 → 720 g.*머리 가로폭 보류/);
+  assert.equal(a.el('reportConsent628').visible(),false);
+  assert.equal(a.el('reportScope628').all(),'');
+  a.pick();
+  assert.match(a.el('reportScope628').all(),/임신 중 · 종합 90일.*추정 체중/);
+  assert.doesNotMatch(a.el('reportScope628').all(),/머리 가로폭/);
+  assert.match(a.el('reportSend628').all(),/선택 1개만 보내기/);
   assert.equal(a.el('reportSend628').disabled,true);a.send();assert.equal(a.requests.length,1);
   a.agree();assert.equal(a.requests.length,1);assert.equal(a.el('reportSend628').disabled,false);
   const request=a.send();a.send();assert.equal(a.requests.length,2);
-  assert.equal(request.fn,'apiGrowthExplainV628');assert.equal(request.ms,34000);
+  assert.equal(request.fn,'apiGrowthExplainV630');assert.equal(request.ms,34000);
   assert.deepEqual(JSON.parse(JSON.stringify(request.args)),['fixture',{mode:'overall',anchor:'',id:'generated',confirmed:true,
-    asOf:base.asOf,revision:base.revision,sections:base.sections,born:false,topics:base.topics}]);
+    asOf:base.asOf,revision:base.revision,sections:[base.sections[0]],born:false,topics:base.topics,focus:'change'}]);
   request.resolve(answer);await flush();a.agree();a.send();
   assert.equal(a.requests.length,2);assert.match(a.el('reportResult628').all(),/비교했어.*진료 때.*다른 검사.*주수도/);
   assert.match(a.el('reportBalance628').all(),/9회/);
@@ -94,7 +101,7 @@ test('offline, changed phase and KST rollover invalidate active consent without 
 });
 test('unavailable, malformed and failed replies cannot trigger automatic retries or render partial advice',async()=>{
   for(const reply of [null,{}, {...answer,questions:['같은 질문','같은 질문 ']},{...answer,explanation:''},{...answer,remaining:11},
-    {...answer,nextTip:' '},{...answer,questions:['one','two\nthree']},...['stale','busy','limit','budget','billing','capacity','timeout',
+    {...answer,caution:''},{...answer,nextTip:' '},{...answer,questions:['one','two\nthree']},...['stale','busy','limit','budget','billing','capacity','timeout',
     'provider','invalid','duplicate','disabled','setup'].map(reason=>({...answer,unavailable:true,reason}))]){
     const a=setup();await a.ready();a.agree();const req=a.send();
     if(reply===null)req.reject(Error('synthetic private'));else req.resolve(reply);await flush();
@@ -131,6 +138,74 @@ test('week and calendar anchors survive tab changes in this sheet only, never re
 test('view contains no external, local persistence or HTML interpretation path',()=>{
   assert.doesNotMatch(source,/localStorage|sessionStorage|fetch\(|innerHTML|api\.openai\.com|storageSet|postMessage/);
   const api=readFileSync(new URL('../src/modules/api.js',import.meta.url),'utf8');
-  for(const name of ['apiGrowthReportV628','apiGrowthExplainV628'])assert.ok(api.includes(name+':true'));
-  assert.match(api,/if\(name==='apiGrowthReportV628'\|\|name==='apiGrowthExplainV628'\) return send\(\);/);
+  for(const name of ['apiGrowthReportV628','apiGrowthExplainV628','apiGrowthExplainV630'])assert.ok(api.includes(name+':true'));
+  assert.match(api,/if\(name==='apiGrowthReportV628'\|\|name==='apiGrowthExplainV628'\|\|name==='apiGrowthExplainV630'\) return send\(\);/);
+});
+
+const infant={...base,born:true,topics:['weight','milk','sleep'],sections:[
+  {key:'weight',title:'몸무게',lines:['최근 180일 중 2회 · 이번 기간 1회','생후 6일 3.45 → 22일 3.79 kg','최근 16일 +0.34 kg']},
+  {key:'milk',title:'수유',lines:['이전 · 2/7일 기록 · 8회 · 600 mL','이번 · 3/7일 기록 · 12회 · 1350 mL','기록일 평균 4회 → 4회 (0회)','기록일 평균량 300 mL → 450 mL (+150 mL)']},
+  {key:'sleep',title:'수면',lines:['이전 · 1/7일 기록 · 60분','이번 · 3/7일 기록 · 150분','기록일 평균 60분 → 50분 (-10분)']}]};
+test('preview separates measurement interval, logged days and amounts before a paid choice',async()=>{
+  const a=setup();a.c.birth='2026-10-01';await a.ready(infant);
+  const t=a.el('reportSections628').all();
+  assert.match(t,/마지막 두 측정 사이 16일 · \+0.34 kg/);
+  assert.match(t,/300 mL → 450 mL \(\+150 mL\).*기록한 날 2\/7일 → 3\/7일/);
+  a.el('reportActions630').children[0].onclick();
+  assert.equal(a.el('reportReview630').scrolled,true);
+  assert.equal(a.el('reportConsent628').visible(),false);
+  assert.equal(a.requests.length,1);
+});
+test('focus and topic switches clear consent; two selections use preview order and exact lines only',async()=>{
+  const a=setup();a.c.birth='2026-10-01';await a.ready(infant);
+  a.pick(2);a.agree();
+  const select=a.el('reportFocus630');select.value='feeding';select.onchange();
+  assert.equal(a.el('reportConfirm628').checked,false);
+  assert.equal(a.el('reportConsent628').visible(),false);
+  assert.equal(a.el('reportOptions630').children[0].disabled,true);
+  a.pick(1);a.agree();a.pick(2);a.send();
+  assert.equal(a.requests.length,1);
+  a.pick(2);a.agree();assert.equal(a.el('reportOptions630').children[0].disabled,true);
+  const req=a.send(),body=req.args[1];
+  assert.equal(body.focus,'feeding');assert.deepEqual(Array.from(body.topics),['milk','sleep']);
+  assert.equal(JSON.stringify(body.sections),JSON.stringify(infant.sections.slice(1)));
+  assert.doesNotMatch(JSON.stringify(body),/weight|몸무게/);
+  req.resolve(answer);await flush();
+  assert.match(a.el('reportResult628').all(),/달라진 점.*주의할 점.*간격이 달라.*진료 때/);
+});
+test('same-session reentry shows a verified answer even without allowance, never silently sends',async()=>{
+  const a=setup();await a.ready();a.agree();a.send().resolve({...answer,remaining:0});await flush();
+  a.click('reportClose628');await a.ready({...base,remaining:0});
+  assert.equal(a.el('reportResult628').all(),'');
+  const btn=a.el('reportActions630').children[1];assert.match(btn.all(),/다시 보기/);btn.onclick();
+  assert.match(a.el('reportResult628').all(),/간격이 달라/);
+  assert.match(a.el('reportBalance628').all(),/추가 차감 없음/);
+  assert.equal(a.el('reportConfirm628').checked,false);
+  assert.equal(a.requests.length,3);
+  a.c.resetReport628();assert.equal(a.c.reportCache630.length,0);
+});
+test('changing the session, day, revision, measurements, focus or phase never reuses the earlier answer',async()=>{
+  for(const kind of ['session','day','revision','measurement','focus','phase','logout']){
+    const a=setup();await a.ready();a.agree();a.send().resolve(answer);await flush();
+    a.click('reportClose628');let next={...base};
+    if(kind==='session')a.state.session.token='different';
+    if(kind==='day')next.asOf=a.c.day='2026-12-28';
+    if(kind==='revision')next.revision='changed';
+    if(kind==='measurement')next.sections=[{...base.sections[0],lines:['changed']}];
+    if(kind==='phase'){a.c.birth='2026-10-01';next=infant;}
+    if(kind==='logout')a.c.resetReport628();
+    await a.ready(next);
+    if(kind==='focus'){
+      const sel=a.el('reportFocus630');sel.value='quality';sel.onchange();
+    }else assert.equal(a.el('reportActions630').children.length,1);
+    a.pick();assert.equal(a.el('reportResult628').all(),'');
+    assert.equal(a.requests.length,3);
+    assert.equal(a.el('reportConfirm628').checked,false);
+  }
+});
+test('a known home revision change clears even an open answer and its controls',async()=>{
+  const a=setup();await a.ready();a.agree();a.send().resolve(answer);await flush();
+  a.state.revision='new';a.c.invalidateReport630();
+  assert.equal(a.c.reportCache630.length,0);assert.equal(a.el('reportResult628').all(),'');
+  assert.equal(a.el('reportOptions630').all(),'');assert.equal(a.el('reportConfirm628').checked,false);
 });

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const read=name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8');
 const api=read('api');
 const direct=api.slice(api.indexOf('      var SUPABASE_DIRECT_FUNCTIONS='),api.indexOf('      function callLegacyApi('));
-const generation='apiGrowthExplainV628',status='apiGrowthReportV628';
+const generation='apiGrowthExplainV630',status='apiGrowthReportV628';
 function setup(){
   const sent=[];
   const c=vm.createContext({Promise,setTimeout,clearTimeout,window:{crypto:{randomUUID:()=> 'fake-action'}},SUPABASE_READ_ROLLOUT:true,SUPABASE_PRIMARY_WRITE_CUTOVER:true,SUPABASE_DIRECT_ROLLOUT:true,
@@ -47,7 +47,14 @@ test('growth report previews never retry on transient network failure',async()=>
 });
 test('report explanation uses a single consent surface',()=>{
   for(const name of ['duo','aiguide','careai','fetalreport','nursery','year']){
-    assert.doesNotMatch(read(name),/apiGrowthExplainV628|api\.openai\.com/);
+    assert.doesNotMatch(read(name),/apiGrowthExplainV(?:628|630)|api\.openai\.com/);
   }
-  assert.equal(read('growthreport').split('apiGrowthExplainV628').length,2);
+  assert.equal(read('growthreport').split('apiGrowthExplainV630').length,2);
+});
+
+test('previous generation route stays isolated and never falls back',async()=>{
+  const {c,sent}=setup();c.error=new Error('network failure');
+  await assert.rejects(c.callApi('apiGrowthExplainV628',['fixture-old',{}],24000));
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].req.fn,'apiGrowthExplainV628');
 });

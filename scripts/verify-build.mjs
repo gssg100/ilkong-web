@@ -16,13 +16,26 @@ function restoreStyles(page){
   vm.runInNewContext(scripts[0][1],{document:{currentScript:{previousElementSibling:style}}},{timeout:2000});
   return style.textContent;
 }
+// Compare every character at the original line boundaries. A missing newline
+// is legal only after punctuation that cannot end a comment or rely on ASI.
+function verifyScript(lines,script){
+  let pos=0;
+  for(const [i,line] of lines.entries()){
+    assert.ok(script.startsWith(line,pos),'script differs on source line '+(i+1));
+    pos+=line.length;
+    if(i===lines.length-1)break;
+    if(script[pos]==='\n')pos++;
+    else assert.ok(!line.includes('/')&&[';',',','{'].includes(line.at(-1)),'unsafe join on source line '+(i+1));
+  }
+  assert.equal(pos,script.length,'unexpected script suffix');
+}
+
 test('restored styles and shipped script match the readable build line by line',()=>{
   assert.equal(shipped,buildPage(),'index.html must be built from src');
-  for(const tag of ['script','style']){
-    // 문자열과 정규식 안의 공백까지 비교하려고 줄 앞 공백만 지우고 견준다.
-    const lines=part(readable,tag).split('\n').map(line=>line.trimStart()).filter(line=>line&&!(tag==='script'&&line.startsWith('//')));
-    assert.deepEqual((tag==='style'?restoreStyles(shipped):part(shipped,tag)).trim().split('\n'),lines);
-  }
+  const styles=part(readable,'style').split('\n').map(line=>line.trimStart()).filter(Boolean);
+  assert.deepEqual(restoreStyles(shipped).trim().split('\n'),styles);
+  const lines=part(readable,'script').split('\n').map(line=>line.trimStart()).filter(line=>line&&!line.startsWith('//'));
+  verifyScript(lines,part(shipped,'script').trim());
   new vm.Script(part(shipped,'script'));new vm.Script(part(readable,'script'));
   assert.ok(Buffer.byteLength(shipped)<1_900_000,'keep room for the next features');
 });
@@ -92,6 +105,24 @@ test('the compact build refuses syntax whose whitespace is content',()=>{
   assert.throws(()=>compactScript("var a='x\\\n  y';"));
   assert.throws(()=>compactScript('/*\n // not a comment\n*/'));
   assert.equal(compactScript("  var url='https://a'; // 끝 주석\n    // 줄 주석\n\n  b();"),"var url='https://a'; // 끝 주석\nb();");
+});
+
+test('script joining preserves ASI, inline comments, quoted spaces and regular expressions',()=>{
+  const source=[
+    'function f(){','return','3;','}','var a=1','var b=2','++a; // ending;','b++;',
+    'var t="a  b";','var r=/a  b/;','[a,','b,','f(),r.test(t)]'
+  ];
+  const result=compactScript(source.join('\n'));
+  assert.equal(result,'function f(){return\n3;}\nvar a=1\nvar b=2\n++a; // ending;\nb++;var t="a  b";var r=/a  b/;\n[a,b,f(),r.test(t)]');
+  verifyScript(source,result);
+  assert.deepEqual(Array.from(vm.runInNewContext(result)),[2,3,undefined,true]);
+  for(const bad of [result.replace('return\n','return'),result.replace('ending;\n','ending;'),
+    result.replace('a  b','a b'),result.replace('/a  b/','/a b/'),result+' ']){
+    assert.throws(()=>verifyScript(source,bad));
+  }
+  for(const bad of ['a(); /* comment\nb(); */','<!-- comment;\na();','--> comment;\na();','a();\u2028b();','a();\u2029b();','a();\rb();']){
+    assert.throws(()=>compactScript(bad));
+  }
 });
 
 const api=readFileSync(new URL('../src/modules/api.js',import.meta.url),'utf8').replace(/\r\n/g,'\n');

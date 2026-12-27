@@ -5,13 +5,21 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf8').replace(/\r\n/g, '\n');
 
-// 줄 앞의 공백과 한 줄 전체가 주석인 줄만 뺀다. 줄바꿈과 나머지 글자는 그대로 두므로 동작이 바뀌지 않는다.
-// 여러 줄 문자열이 있으면 공백도 내용이라 빼면 안 된다. 그런 문법이 들어오면 빌드를 멈춘다.
+// Keep line breaks where JavaScript can insert a semicolon or end a comment.
+// Only join after explicit punctuation, never on lines that could contain //.
+// Reject multi-line tokens and legacy HTML comments before trimming or joining.
 export function compactScript(source) {
   if (source.includes('`')) throw new Error('Template literals are not supported by the compact build.');
   if (/\\\n/.test(source)) throw new Error('Line continuations are not supported by the compact build.');
-  if (/^\s*\/\*/m.test(source)) throw new Error('Block comments are not supported by the compact build.');
-  return source.split('\n').map(line => line.trimStart()).filter(line => line && !line.startsWith('//')).join('\n');
+  if (source.includes('/*')) throw new Error('Block comments are not supported by the compact build.');
+  if (/<!--|-->|^#!|[\r\u2028\u2029]/.test(source)) throw new Error('Unsupported comment or line separator in script.');
+  const lines = source.split('\n').map(line => line.trimStart()).filter(line => line && !line.startsWith('//'));
+  let script = '', separator = '';
+  for (const line of lines) {
+    script += separator + line;
+    separator = /[;{,]$/.test(line) && !line.includes('/') ? '' : '\n';
+  }
+  return script;
 }
 const compactLines = source => source.split('\n').map(line => line.trimStart()).filter(Boolean).join('\n');
 

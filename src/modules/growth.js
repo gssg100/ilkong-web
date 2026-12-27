@@ -66,7 +66,7 @@
       function renderGrowth623(root,posts,birthDay,verified,preview){
         var data=growthReadings623(posts,birthDay),sets=data.sets,labels=['몸무게','누운 키','선 키','키 (방식 미상)','머리둘레'];
         var head=duoNode('div','','gr-head'),select=duoNode('select'),body=duoNode('div'),chosen=-1;
-        head.append(duoNode('h3','성장곡선'));root.replaceChildren(head,body);
+        head.append(duoNode('h3','성장곡선'));root.replaceChildren(head,note('우리 아이 측정 추이 · 같은 방법으로 잰 값끼리 비교해.'),body);
         function note(s){return duoNode('p',s,'upload-note');}
         if(data.ignored)root.append(note('날짜·시각이나 측정값을 확인할 수 없는 기록 '+data.ignored+'건은 제외했어.'));
         var preferred=-1;

@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.29.0';
+      var VERSION = '6.30.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-27',
         timezone: 'Asia/Seoul',
         notes: [
-          '기기에 초안이 보관됐는지 확인하고 실패한 저장 이어서 하기',
-          '홈에서 소식 옆에 내 바로가기를 두고 더보기에서 바로 교체하기',
-          '돌봄 입력과 공유를 먼저 보고 필요할 때 메모 펼치기'
+          '성장 리포트에서 두 측정 간격과 생활을 기록한 날, 비교를 보류한 이유 확인하기',
+          '질문과 항목 1~2개를 골라 보낼 내용을 확인하고 AI 해설 보기',
+          '같은 탭에서 해설 다시 보고 필요한 질문만 검진노트 초안에 담기'
         ],
         history: [
+          {version:'6.29.0',date:'2026-12-27',notes:[
+            '기기에 초안이 보관됐는지 확인하고 실패한 저장 이어서 하기',
+            '홈에서 소식 옆에 내 바로가기를 두고 더보기에서 바로 교체하기',
+            '돌봄 입력과 공유를 먼저 보고 필요할 때 메모 펼치기'
+          ]},
           {version:'6.28.0',date:'2026-12-27',notes:[
           '일콩이 성장에서 여러 검진 수치와 출생 후 성장·생활 기록을 종합해 보기',
           '주간과 월간 보고서에서 지난 기간과 비교하고 우리의 한 달에서도 바로 열기',
@@ -841,7 +846,7 @@
         initPullRefresh();
         window.addEventListener('pageshow',syncComposerDate);
         document.addEventListener('visibilitychange',function(){
-          if(!document.hidden&&state.session) refreshDateContext();
+          if(!document.hidden&&state.session){refreshDateContext();invalidateReport630();}
           if(!document.hidden && state.session && (state.dateRefreshNeeded||Date.now()-state.lastRefreshAt>=AUTO_REFRESH_MS)){
             scheduleReturnCheck();
           }
@@ -1660,6 +1665,7 @@
         if(!options.fromSnapshot&&!options.dateOnly) state.dateRefreshNeeded=false;
         renderDateFreshness();
         state.revision=String(home.revision||state.revision||'');
+        if(typeof invalidateReport630==='function')invalidateReport630();
         state.hasMore=!!home.hasMore;
         state.nextOffset=Number(home.nextOffset||((home.posts||[]).length));
         state.loadedCount=Math.max(PAGE_SIZE,(home.posts||[]).length);
@@ -3854,6 +3860,7 @@
         var back=state.sheetReturn[id];
         delete state.sheetReturn[id];
         // v3.6.0: 더보기에서 연 화면은 닫으면 더보기로 돌아간다(홈으로 튕기지 않음).
+        if(back==='reportSheet628'){resumeReport630(id);return;}
         if(back&&el(back)){
           show(el(back));
           if(back==='monthSheet'&&state.monthJob){el('monthClose').focus({preventScroll:true});return;}

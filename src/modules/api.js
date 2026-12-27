@@ -240,7 +240,7 @@
         apiYearV618:true,apiExpenseMonthV618:true,apiExpenseChangeV618:true,
         apiFetalAIStatusV626:true,apiFetalExplainV626:true,
         apiCareAIStatusV626:true,apiCareExplainV626:true,
-        apiGrowthReportV628:true,apiGrowthExplainV628:true,
+        apiGrowthReportV628:true,apiGrowthExplainV628:true,apiGrowthExplainV630:true,
         apiMonthV670:true,apiSaveMonthV670:true,apiCommentPinV660:true,apiSeePostsV680:true,apiNoteFaultV681:true,apiVisibleMarksV681:true,apiFamilyActivityV630:true,apiConversationV630:true,apiConfirmHandoverV630:true,
         apiSaveChecklistItemV500:true,apiGetPreparationPlanV500:true,apiSavePreparationPlanV500:true,
         apiCheckUpdatesV240:true,apiGetCapsulesV310:true,apiGetCheckupNotesV310:true,apiGetChecklistV320:true,
@@ -268,7 +268,7 @@
           if(name==='apiNoteFaultV681') return send();
           if(name==='apiFetalExplainV626') return send();
           if(name==='apiCareExplainV626') return send();
-          if(name==='apiGrowthReportV628'||name==='apiGrowthExplainV628') return send();
+          if(name==='apiGrowthReportV628'||name==='apiGrowthExplainV628'||name==='apiGrowthExplainV630') return send();
           // 직접 저장은 요청번호/인자 해시로 멱등 처리된다. 그래서 게이트웨이·일시 네트워크
           // 오류만 한 번 재시도해도 같은 기록이 두 번 생기지 않는다.
           return send().catch(function(error){
@@ -303,7 +303,7 @@
             throw error;
           });
         }
-        if(name==='apiGrowthReportV628'||name==='apiGrowthExplainV628'){
+        if(name==='apiGrowthReportV628'||name==='apiGrowthExplainV628'||name==='apiGrowthExplainV630'){
           if(!SUPABASE_PRIMARY_WRITE_CUTOVER||!SUPABASE_DIRECT_ROLLOUT||!SUPABASE_DIRECT_FUNCTIONS[name]){
             return Promise.reject(new Error('지금은 성장 보고서를 열 수 없어.'));
           }
