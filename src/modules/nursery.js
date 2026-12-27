@@ -70,6 +70,7 @@
         clearTimeout(state.careFlushTimer);state.careFlush=null;state.careFlushFailures=0;el('careQueue').replaceChildren();hide(el('careQueue'));
         state.nursery=null;hide(el('nursery'));hide(el('resumeLabor'));hide(el('openNursery'));
         ['careValue','careLength','careHead','carePlace','carePose','careMemo','careTime','careDate','careSummaryDay'].forEach(function(id){el(id).value='';});
+        el('careMemoDetails629').open=false;text(el('careMemoTitle629'),'메모 · 선택');
         hide(el('careGrowthFields'));
         ['careList','careSummary','careStatus','careChoice','carePreview','careDailyBody','careDailyNote'].forEach(function(id){el(id).replaceChildren();});
         hide(el('careDayRetry'));
@@ -122,7 +123,7 @@
         if(!c||!careCurrent(c))return false;
         c.dirty=true;c.drafts[c.type]=careSnapshot();syncCareControls(c);
         var ok=storeCareSet(c);
-        text(el('careStatus'),ok?'이 기기에만 보관 중 · 공유하려면 기록 공유를 눌러 줘.':'기기에 저장할 수 없어. 저장 공간을 확인해 줘.');
+        text(el('careStatus'),ok?'기기에 보관됨 · 아직 공유 전이야.':'기기에 저장할 수 없어. 저장 공간을 확인해 줘.');
         renderFamilyActions(state.home&&state.home.app.pregnancy);
         return ok;
       }
@@ -139,6 +140,9 @@
           if(!length)el('carePose').value='';
           summary.push(d.pose,d.head.trim()?'머리둘레 '+d.head.trim()+' cm':'',d.place);
         }
+        var memo=!!d.memo.trim();
+        text(el('careMemoTitle629'),d.type==='인수인계'?'전달 메모 · 필수':'메모 · 선택');
+        if(memo)summary.push('메모 포함');
         text(el('carePreview'),summary.filter(Boolean).join(' · '));
         text(el('careSave'),c.type+' 공유');
       }
@@ -150,6 +154,7 @@
         if(d.choice)el('careChoice').value=d.choice;
         if(c.type==='수유')c.otherFeed=d.otherFeed||'';
         el('careValue').value=d.amount||'';el('careLength').value=d.length||'';el('careMemo').value=d.memo||'';
+        el('careMemoDetails629').open=c.type==='인수인계'||!!d.memo;
         el('careHead').value=c.type==='성장'&&d.head||'';
         el('carePlace').value=c.type==='성장'&&d.place||'';
         el('carePose').value=c.type==='성장'&&d.pose||'';
@@ -378,7 +383,10 @@
         var c=state.nursery;if(!c||!careCurrent(c)||Date.now()-(c.savedAt||0)<900)return;
         if(!c.dirty){el('careTime').value=careNow();el('careDate').value=today();syncCareControls(c);}
         var payload,draft=careSnapshot();
-        try{payload=carePayload(draft);}catch(error){text(el('careStatus'),error.message);return;}
+        try{payload=carePayload(draft);}catch(error){
+          if(c.type==='인수인계'&&!draft.memo.trim())el('careMemoDetails629').open=true;
+          text(el('careStatus'),error.message);return;
+        }
         if(!queueCare(payload,draft)){
           text(el('careStatus'),'이 기기에 보관할 수 없어서 보내지 않았어. 입력은 그대로 있어. 저장 공간을 확인해 줘.');return;
         }
@@ -392,7 +400,7 @@
           var left=careWaiting();
           text(el('careStatus'),result==='auth'?'로그인이 만료됐어. 이 기기에 보관했으니 다시 로그인하면 보낼게.'
             :left?'이 기기에 보관했어 · 연결되면 자동으로 보낼게. 이어서 다른 기록을 남겨도 돼.'
-            :readCareQueue().length?'보내지 못한 기록이 있어. 위에서 확인해 줘.'
+            :readCareQueue().length?'보내지 못한 기록이 있어. 전송 대기를 확인해 줘.'
             :c.dirty?'공유 완료 · 지금 입력 중인 내용은 아직 공유 전이야.':'공유 완료 · 기록 탭에서도 볼 수 있어.');
         });
       }
@@ -651,6 +659,16 @@
         el('careShowDay').onclick=function(){
           el('careDailyTitle').focus({preventScroll:true});
           el('careDaily').scrollIntoView({block:'start'});
+        };
+        el('careReturn629').onclick=function(){
+          el('careTypes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+          el('careFields').scrollIntoView({block:'start'});
+        };
+        el('careFields').onkeydown=function(e){
+          if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.target.inputMode!=='decimal')return;
+          e.preventDefault();
+          el('carePreview').focus({preventScroll:true});
+          el('carePreview').scrollIntoView({block:'center'});
         };
         el('carePrevDay').onclick=function(){stepCareDay(-1);};
         el('careNextDay').onclick=function(){stepCareDay(1);};

@@ -25,49 +25,126 @@ export function compactAttributes(html) {
   });
 }
 
-// Store only repeated substrings of static CSS. Leave login and hidden states available without JS.
-// Each reference is an absolute offset into already restored CSS, never code or a user value.
+// Static CSS only. Look up earlier occurrences of each three-code-unit prefix.
+// A literal uses eight bits (127 escapes one UTF-16 code unit). A copy uses
+// a flag, three bits for log2(length - 2), its low bits, then the distance.
+// Closer sources cost no more, so price each match length only once.
+const widths=[7,11,15,18];
+function distanceClass(d){return d<=128?0:d<=2048?1:d<=32768?2:3;}
+export function styleMatches(body) {
+  const size=body.length;
+  if(size>=262144)throw new Error('Style dictionary is full');
+  const previous=new Int32Array(size),seen=new Map();
+  for(let i=0;i+3<=size;i++){
+    const key=body.slice(i,i+3);
+    previous[i]=seen.get(key)??-1;
+    seen.set(key,i);
+  }
+  // Minimize the sum of the next token and the best remaining suffix.
+  // Cap both the history walk and the copy length on repetitive input.
+  const cost=new Uint32Array(size+1),lengths=new Uint16Array(size),distances=new Uint32Array(size);
+  for(let i=size-1;i>=0;i--){
+    cost[i]=cost[i+1]+(body.charCodeAt(i)<127?8:24);
+    lengths[i]=1;
+    let matched=2,depth=128;
+    const limit=Math.min(257,size-i);
+    for(let j=previous[i];j>=0&&matched<limit&&depth-- > 0;j=previous[j]){
+      if(body[j+matched]!==body[i+matched])continue;
+      let n=3;
+      while(n<limit&&body[j+n]===body[i+n])n++;
+      const fixed=1+3+2+widths[distanceClass(i-j)];
+      while(matched<n){
+        const k=++matched,bits=fixed+(31-Math.clz32(k-2))+cost[i+k];
+        if(bits<cost[i]){cost[i]=bits;lengths[i]=k;distances[i]=i-j;}
+      }
+    }
+  }
+  return {lengths,distances};
+}
+
+function encodeStyles(body) {
+  const {lengths,distances}=styleMatches(body);
+  const bytes=[];
+  let buffer=0,available=0;
+  function put(value,width){
+    buffer|=value<<available;
+    available+=width;
+    while(available>=8){bytes.push(buffer&255);buffer>>>=8;available-=8;}
+  }
+  for(let i=0;i<body.length;i+=lengths[i]){
+    if(lengths[i]===1){
+      const code=body.charCodeAt(i);
+      put(Math.min(127,code)<<1,8);
+      if(code>=127)put(code,16);
+    }else{
+      const n=lengths[i]-2,k=31-Math.clz32(n),d=distances[i],type=distanceClass(d);
+      put(1|(k<<1),4);
+      put(n-(1<<k),k);
+      put(type,2);
+      put(d-1,widths[type]);
+    }
+  }
+  if(available)bytes.push(buffer);
+  return pack85(bytes);
+}
+
+// Runs synchronously before the app. Only stylesheet text is restored, and
+// neither literals nor references can escape into HTML or executable code.
+function restoreStyles(s,d,widths,size,style){
+  if(!/^[0-3]/.test(s)||(s.length-1)%5)throw Error("CSS");
+  var data=new Uint8Array((s.length-1)/5*4),out=new Uint16Array(size);
+  var i=1,p=0,b=0,left=0,at=0;
+  while(i<s.length){
+    var n=0;
+    for(var j=0;j<5;j++){
+      var v=d.indexOf(s.charAt(i++));
+      if(v<0)throw Error("CSS");
+      n=n*85+v;
+    }
+    if(n>4294967295)throw Error("CSS");
+    data[p++]=n>>>24;data[p++]=n>>>16;data[p++]=n>>>8;data[p++]=n;
+  }
+  var end=p-Number(s[0]);
+  p=0;
+  function take(k){
+    while(left<k){
+      if(p>=end)throw Error("CSS");
+      b|=data[p++]<<left;left+=8;
+    }
+    var x=b&((1<<k)-1);
+    b>>>=k;left-=k;
+    return x;
+  }
+  while(at<size){
+    if(take(1)){
+      var k=take(3),len=2+(1<<k)+take(k),distance=1+take(widths[take(2)]);
+      if(distance>at||at+len>size)throw Error("CSS");
+      for(var q=0;q<len;q++,at++)out[at]=out[at-distance];
+    }else{
+      var code=take(7);
+      out[at++]=code===127?take(16):code;
+    }
+  }
+  if(p!==end||b)throw Error("CSS");
+  var t="";
+  for(i=0;i<size;i+=8192)t+=String.fromCharCode.apply(null,out.subarray(i,i+8192));
+  style.textContent+=t;
+}
+
+// Leave the login and hidden states available even without JavaScript.
 export function packStyles(css) {
   const split=css.indexOf('\n.topbar{position:sticky');
   if(split<=0)throw new Error('Missing login style boundary');
-  const prefix=css.slice(0,split), body=css.slice(split), seen=new Map();
-  const digits='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-  if(body.length>=262144)throw new Error('Style dictionary is full');
-  // Follow earlier occurrences of the same six characters. Prefer the nearest
-  // longest match and bound work even on highly repetitive input.
-  const previous=new Int32Array(body.length);
-  let encoded='';
-  for(let i=0;i<body.length;){
-    let at=0,n=0,depth=128;
-    const limit=Math.min(69,body.length-i);
-    for(let j=seen.get(body.slice(i,i+6));j>=0&&depth--&&n<limit;j=previous[j]){
-      const available=Math.min(limit,i-j);
-      if(available<=n||available<6)continue;
-      let length=6;
-      while(length<available&&body[j+length]===body[i+length])length++;
-      if(length>n){at=j;n=length;}
-    }
-    if(n>=6){
-      encoded+='~'+digits[at>>12]+digits[at>>6&63]+digits[at&63]+digits[n-6];
-    }else{
-      encoded+=body[i]==='~'?'~~':body[i]; n=1;
-    }
-    for(let k=i;k<i+n;k++){
-      const key=body.slice(k,k+6);
-      previous[k]=seen.get(key)??-1;
-      seen.set(key,k);
-    }
-    i+=n;
-  }
-  const data=JSON.stringify(encoded).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
-  const restore='(function(s,d,style){var t="",i=0;function take(){var v=d.indexOf(s.charAt(i++));if(v<0||i>s.length)throw Error("CSS");return v;}while(i<s.length){var c=s[i++];if(c!=="~")t+=c;else if(s[i]==="~"){t+=c;i++;}else{var a=take()*4096+take()*64+take(),n=take()+6;if(a+n>t.length)throw Error("CSS");t+=t.slice(a,a+n);}}if(t.length!=='+body.length+')throw Error("CSS");style.textContent+=t;})('+data+',"'+digits+'",document.currentScript.previousElementSibling);';
-  return '<style>'+prefix+'</style><script data-css>'+restore+'</script>';
+  const prefix=css.slice(0,split),body=css.slice(split);
+  const args=[encodeStyles(body),String.fromCharCode(...alphabet),widths,body.length].map(x=>JSON.stringify(x)).join(',');
+  const restore=compactLines(restoreStyles.toString().replace(/\r\n/g,'\n'));
+  return '<style>'+prefix+'</style><script data-css>('+restore+')('+args+',document.currentScript.previousElementSibling);</script>';
 }
 
 // Four bytes per five digits. Omit quotes, backslash and HTML/script delimiters.
+const alphabet = Array.from({length:94},(_,i)=>i+33)
+  .filter(n=>![34,36,38,39,47,60,62,92,96].includes(n));
 export function pack85(bytes) {
-  const alphabet = Array.from({length:94},(_,i)=>i+33)
-    .filter(n=>![34,36,38,39,47,60,62,92,96].includes(n));
   const packed = Buffer.alloc(Math.ceil(bytes.length / 4) * 5 + 1);
   packed[0] = 48 + (4 - bytes.length % 4) % 4;
   for(let i=0,k=1;i<bytes.length;i+=4,k+=5){

@@ -119,7 +119,12 @@
           :!loaded?'일정·할 일을 확인하는 중…':!entries.length?'날짜가 잡힌 할 일이나 일정이 없어.'
           :todayEntries.length===0?'오늘로 잡힌 일정은 없어.':'';
         var showCheckup=!!(pregnancy&&pregnancy.valid!==false&&pregnancy.phase!=='BORN'&&!pregnancy.checkupDate);
-        if(showCheckup&&loaded&&!error&&!entries.length&&!undated)status='';
+        var empty=loaded&&!error&&!entries.length&&!undated;
+        var summary=el('homeSummary');
+        if(summary&&summary.classList)summary.classList.toggle('agenda-empty629',!!empty);
+        var add=el('addAgenda629');
+        if(add&&add.classList)add.classList.toggle('hidden',!empty||!plan);
+        if(empty)status='';
         text(el('homeAgendaStatus'),status);
         el('homeAgendaStatus').classList.toggle('hidden',!status);
         el('homeAgendaRetry').classList.toggle('hidden',!error);

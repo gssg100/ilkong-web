@@ -157,7 +157,13 @@
           renderPastRows(job);text(el('pastNotice'),'기기에 보관할 수 없어. 저장 공간을 확인하고 다시 눌러 줘. 전송은 시작하지 않았어.');return;
         }
         resetPastPhotos();renderOutbox();
-        toast(groups.length+'건을 전송 대기에 넣었어. 홈에서 확인할 수 있어.');
+        toast(groups.length+'건을 전송 대기에 넣었어.');
+        var queue=el('sharedQueue');
+        if(queue&&!queue.classList.contains('hidden')){
+          queue.open=true;
+          el('queueTitle').focus({preventScroll:true});
+          queue.scrollIntoView({block:'center'});
+        }
         scheduleCareFlush(500);
       }
       function bindPastPhotos(){

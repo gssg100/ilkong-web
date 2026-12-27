@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.28.0';
+      var VERSION = '6.29.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-27',
         timezone: 'Asia/Seoul',
         notes: [
+          '기기에 초안이 보관됐는지 확인하고 실패한 저장 이어서 하기',
+          '홈에서 소식 옆에 내 바로가기를 두고 더보기에서 바로 교체하기',
+          '돌봄 입력과 공유를 먼저 보고 필요할 때 메모 펼치기'
+        ],
+        history: [
+          {version:'6.28.0',date:'2026-12-27',notes:[
           '일콩이 성장에서 여러 검진 수치와 출생 후 성장·생활 기록을 종합해 보기',
           '주간과 월간 보고서에서 지난 기간과 비교하고 우리의 한 달에서도 바로 열기',
           '보낼 항목을 확인하고 동의하면 AI가 고른 해설과 진료 질문, 다음 기록 팁 보기'
-        ],
-        history: [
+          ]},
           {version:'6.26.0',date:'2026-12-27',notes:[
           '홈과 더보기에서 성장과 생활 기록 AI 해설을 바로 찾고 가상 예시 보기',
           '해설할 수 있는 검진 항목을 먼저 보여 주고 기록이 부족한 이유 안내',
@@ -34,45 +39,6 @@
           '검진노트에 검사 당시 주수와 일콩이의 측정값을 적고 지난 검진과 비교하기',
           '선택한 수치만 확인하고 AI로 설명과 다음 진료 질문 고르기',
           '우리의 한 달에는 두 사람이 직접 쓴 말을 그대로 남기기'
-          ]},
-          {version:'6.19.0',date:'2026-12-26',notes:[
-          '우리의 한 달에서 직접 고른 장면만 확인하고 OpenAI로 일기·편지 문장 다듬기',
-          '연결하지 않아도 기기에서 초안을 만들고 직접 수정해 공유하기'
-          ]},
-          {version:'6.18.0',date:'2026-12-26',notes:[
-          '공동 지출에서 준비물과 결제·환불·주고받은 돈을 기록하고 월별로 정산하기',
-          '우리의 한 해에서 월별 돌봄과 키·몸무게 변화, 두 사람의 성장일기와 추억 검색하기'
-          ]},
-          {version:'6.16.0',date:'2026-12-26',notes:[
-          '홈에서 지난달로 바로 가고, 우리의 한 달에서 기록한 날과 글·사진 수, 돌봄 합계 보기',
-          '직접 적은 장면으로 이 기기에서 일기나 일콩이에게 보내는 편지 초안 만들기'
-          ]},
-          {version:'6.14.1',date:'2026-12-26',notes:[
-          '자정이 지나면 빈 돌봄 양식과 오늘 요약을 새 날짜에 맞추고 작성 중인 기록은 그대로 유지하기',
-          '업데이트 중 이전 화면이 도착해도 기기에 저장된 최신 화면으로 열기'
-          ]},
-          {version:'6.14.0',date:'2026-12-26',notes:[
-          '육아 기록에서 하루 수유량과 이유식, 기저귀와 수면을 날짜별로 확인하기',
-          '양을 비워 둔 기록과 0을 구분하고, 자정을 넘긴 수면은 각 날짜에 나누어 보기',
-          '연결이 느릴 때 기기에 저장해 둔 첫 화면을 더 빨리 열기'
-          ]},
-          {version:'6.13.0',date:'2026-12-26',notes:[
-          '날짜가 바뀐 뒤 쓰던 글을 이어 쓸 때 작성일과 오늘 중에서 기록 날짜 고르기',
-          '돌봄을 남긴 뒤 같은 종류로 계속 입력하고 목록이 바뀌면 이전 기록을 다시 확인하기',
-          '우리의 한 달에서 원하는 연월로 이동하고 그달 사진부터 고르기',
-          '사진 모아보기에서 다른 기록의 사진까지 이어서 넘기고 보던 사진으로 돌아오기'
-          ]},
-          {version:'6.12.0',date:'2026-12-25',notes:[
-          '검진일을 바꾸면 질문 복사 날짜도 맞추고 돌봄 공유 전에 시각·종류·양 확인하기',
-          '쓰던 글에 사진을 붙일 때 날짜를 확인하고 어제 쓰던 한 줄의 기록일 고르기',
-          '일정과 돌봄 교대의 반복 조회를 줄이고 사진 추억함에서 글 목록으로 안전하게 돌아오기',
-          '검색 필터를 길게 열어도 바로 적용하고 지난 사진에서 날짜가 필요한 장수 확인하기'
-          ]},
-          {version:'6.11.0',date:'2026-12-25',notes:[
-          '소식에서 전체·댓글·표시한 댓글을 바로 고르고 조회 실패와 빈 목록 구분하기',
-          '기록에서 작성자·즐겨찾기·기간을 함께 검색하고 원하는 조건만 빼기',
-          '사진 추억함에서 이전에 보던 기록과 검색 조건으로 돌아가기',
-          '더보기의 기록 모아보기에서 우리의 한 달과 타임캡슐 편지 찾기'
           ]}
         ]
       };
@@ -152,7 +118,7 @@
         });
         var older=document.createElement('a');
         older.href='./updates-6.9.1.html';older.target='_blank';older.rel='noopener noreferrer';
-        older.className='release-archive';text(older,'이전 업데이트 내역 보기 · v6.9.1까지 ↗');
+        older.className='release-archive';text(older,'이전 업데이트 내역 보기 · v6.19.0까지 ↗');
         target.appendChild(older);
       }
       function renderReleaseInfo(){
@@ -278,6 +244,7 @@
           state.compositionTarget=target;
           state.commentComposing=!!(target.classList&&target.classList.contains('comment-input'));
           target.__ilkongImeComposing=true;
+          if(state.draft629&&/^(postBody|answerBody|postTitle)$/.test(target.id))state.draft629('typing');
           state.lastInteractionAt=Date.now();
           armCompositionWatchdog(target,serial,0);
         },true);
@@ -305,7 +272,7 @@
               if(serial===state.compositionSerial&&state.compositionTarget===target&&document.activeElement!==target) settleComposition(target,serial);
             },160);
           }
-          if(target&&(target.id==='postBody'||target.id==='answerBody'||target.id==='postTitle')) scheduleDraftSave();
+          if(state.draftSavePending&&target&&(target.id==='postBody'||target.id==='answerBody'||target.id==='postTitle')) scheduleDraftSave();
           else if(target&&target.classList&&target.classList.contains('comment-input')&&!isImeComposing(target)) rememberCommentDraft(target);
           schedulePendingFeedRender(100);
         },true);
@@ -402,7 +369,7 @@
             var tx=db.transaction(DB_STORE,'readwrite');
             tx.objectStore(DB_STORE).put(value,key);
             tx.oncomplete=function(){ db.close(); resolve(true); };
-            tx.onerror=function(){ db.close(); reject(tx.error); };
+            tx.onabort=tx.onerror=function(){ db.close(); reject(tx.error); };
           });
         });
       }
@@ -412,7 +379,7 @@
             var tx=db.transaction(DB_STORE,'readwrite');
             tx.objectStore(DB_STORE).delete(key);
             tx.oncomplete=function(){ db.close(); resolve(true); };
-            tx.onerror=function(){ db.close(); reject(tx.error); };
+            tx.onabort=tx.onerror=function(){ db.close(); reject(tx.error); };
           });
         });
       }
@@ -562,8 +529,26 @@
         bindDuo();
         el('babyPhoto').onclick=openMemories;
         el('babyItems').onclick=function(){openChecklist('items');preparationState.filter='after';renderChecklist(preparationState.items);};
-        el('babyCustomize').onclick=function(){document.querySelector('.tab[data-tab="more"]').click();el('homeShortcutSelect').closest('details').open=true;el('homeShortcutSelect').focus();};
+        el('babyCustomize').onclick=function(){
+          activateTab('more');
+          var menu=el('homeShortcutSelect');
+          menu.closest('details').open=true;
+          setTimeout(function(){if(!el('moreSheet').classList.contains('hidden'))menu.focus();},0);
+        };
+        el('moreSheet').addEventListener('click',function(e){
+          var target=e.target.closest('button');
+          if(target)state.moreChoice=target;
+        },true);
         el('homeAllTasks').addEventListener('click',function(){ openChecklist('tasks'); });
+        el('addAgenda629').onclick=function(){
+          var session=state.session;
+          openChecklist('tasks').then(function(ok){
+            if(ok===false||!preparationState.plan||session!==state.session||preparationState.tab!=='tasks'||el('checklist').classList.contains('hidden'))return;
+            if(!preparationState.taskDraft)editPreparationTask(null);
+            var field=el('prepTaskEditor').querySelector('input');
+            if(field)field.focus();
+          });
+        };
         el('homeAgendaRetry').addEventListener('click',function(){ refreshHomeAgenda(true); });
         el('summaryCheckup').addEventListener('click',openCheckupNotes);
         el('summaryChecklist').addEventListener('click',openHomeShortcut);
@@ -793,6 +778,16 @@
           saveTripAction('','','');
         });
         var tabButtons=document.querySelectorAll('.tab');
+        document.querySelector('.tabbar [role=tablist]').onkeydown=function(e){
+          if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+          var list=Array.from(this.children),i=list.indexOf(e.target);
+          if(i<0)return;
+          var key=e.key;
+          if(!['ArrowLeft','ArrowRight','Home','End'].includes(key))return;
+          e.preventDefault();
+          var next=key==='Home'?0:key==='End'?2:(i+(key==='ArrowLeft'?2:1))%3;
+          list[next].focus({preventScroll:true});list[next].click();
+        };
         for(var ti=0;ti<tabButtons.length;ti++) tabButtons[ti].addEventListener('click',function(){ activateTab(this.getAttribute('data-tab')); });
         el('toTop').addEventListener('click',function(){ try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(scrollErr){ window.scrollTo(0,0); } });
         window.addEventListener('scroll',function(){ var on=(window.scrollY||0)>500&&!el('appPage').classList.contains('hidden')&&!overlayOpen(); el('toTop').classList.toggle('show',on); },{passive:true});
@@ -823,6 +818,7 @@
           if(Math.abs(dx)>55) moveViewer(dx>0?-1:1);
         },{passive:true});
         el('logout').addEventListener('click',logout);
+        bindDraftStatus629();
         el('postBody').addEventListener('input',function(e){ state.lastInteractionAt=Date.now(); markComposerMutation(); if(!e.isComposing&&!isImeComposing(this)) scheduleDraftSave(); });
         if(window.visualViewport){
           window.visualViewport.addEventListener('resize',syncComposerViewport);
@@ -1748,6 +1744,8 @@
       function shortcutPreferences(){
         var prefs=null, user=currentUserId();
         try{ if(user) prefs=JSON.parse(storageGet('ilkong_shortcuts_v1_'+user.toUpperCase())||'null'); }catch(error){}
+        var phase=typeof state!=='undefined'&&state.home&&state.home.app&&state.home.app.pregnancy;
+        if(!prefs&&phase&&phase.phase==='BORN')prefs={home:'month',favorites:['shift','health','memories']};
         return normalizeShortcutPreferences(prefs);
       }
 
@@ -1808,6 +1806,13 @@
 
       function renderShortcutSettings(){
         var prefs=shortcutPreferences(), options=shortcutOptions(), select=el('homeShortcutSelect'), choices=el('shortcutChoices');
+        var swap=el('swap629');
+        function clearSwap(){
+          if(!swap)return;
+          swap.replaceChildren();hide(swap);
+        }
+        clearSwap();
+        select.onchange=clearSwap;
         select.innerHTML=''; choices.innerHTML='';
         options.forEach(function(item){
           var option=document.createElement('option'); option.value=item.key; option.textContent=item.title; select.appendChild(option);
@@ -1816,7 +1821,28 @@
           checkbox.addEventListener('change',function(){
             var old=shortcutPreferences(), next=old.favorites.filter(function(key){ return key!==item.key; });
             if(this.checked) next.push(item.key);
-            if(next.length>3){ this.checked=false; toast('상단 메뉴는 최대 3개까지 고를 수 있어.'); return; }
+            clearSwap();
+            if(next.length>3){
+              this.checked=false;
+              toast('최대 3개야. 교체할 메뉴를 선택해 줘.');
+              if(!swap)return;
+              var title=document.createElement('strong');
+              title.textContent=item.title+'로 바꿀 메뉴';
+              swap.appendChild(title);
+              old.favorites.forEach(function(key,index){
+                var name=options.find(function(o){return o.key===key;}).title;
+                swap.appendChild(duoButton(name,function(){
+                  var fresh=shortcutPreferences();
+                  if(fresh.favorites.join()!==old.favorites.join()){renderShortcutSettings();return;}
+                  var keys=fresh.favorites.slice();keys[index]=item.key;
+                  if(!saveShortcutPreferences(fresh.home,keys))return;
+                  renderShortcutSettings();
+                  choices.querySelectorAll('input')[options.indexOf(item)].focus();
+                }));
+              });
+              swap.appendChild(duoButton('취소',function(){clearSwap();checkbox.focus();},'home-text-button'));
+              show(swap);swap.querySelector('button').focus();return;
+            }
             if(!saveShortcutPreferences(old.home,next)) this.checked=old.favorites.indexOf(item.key)>=0;
           });
           label.appendChild(checkbox); label.appendChild(document.createTextNode(item.title)); choices.appendChild(label);
@@ -2898,7 +2924,11 @@
       // ===== v3.5.0 탭 UI =====
       function activateTab(name){
         if(name==='guide'){ openGuidebook(); return; }
-        if(name==='more'){ renderShortcutSettings(); openOverlaySheet('moreSheet'); return; }
+        if(name==='more'){
+          state.moreChoice=null;renderShortcutSettings();openOverlaySheet('moreSheet');
+          state.moreOrigin=state.dialogReturnFocus;
+          return;
+        }
         if(name===state.activeTab){ scrollFeedTop(); return; }
         state.tabViews=state.tabViews||{};
         if(state.recordFilterDraft)closeLibraryDraft();
@@ -2908,7 +2938,7 @@
         for(var i=0;i<tabs.length;i++){
           var on=tabs[i].getAttribute('data-tab')===name;
           tabs[i].classList.toggle('active',on);
-          tabs[i].setAttribute('aria-selected',on?'true':'false');
+          if(['home','records','question'].includes(tabs[i].getAttribute('data-tab')))tabs[i].setAttribute('aria-selected',on?'true':'false');
         }
         var isHome=name==='home', isRecords=name==='records', isQuestion=name==='question';
         var order=el('feedOrder'); if(order) order.classList.toggle('hidden',!isHome);
@@ -3436,6 +3466,7 @@
 
       // @include modules/preparation.js
       // @include modules/home.js
+      // @include modules/draftstatus.js
       // @include modules/nursery.js
       // @include modules/carepanel.js
       // @include modules/growth.js
@@ -3545,13 +3576,8 @@
       function renderOfflineBanner(){
         var box=el('offlineBanner');
         if(!box) return;
-        var waiting=!state.offlineQueued&&typeof firstQueuedPost==='function'&&firstQueuedPost();
-        box.classList.toggle('hidden',!state.offlineQueued&&!waiting);
-        if(waiting){
-          text(el('offlineText'),waiting.error?'대기 글 확인 필요':state.careFlush?'보내는 중…':'대기 글 확인하기');
-          el('offlineOpen').disabled=!!state.careFlush||!!state.offlineFlushBusy;
-          el('offlineRetry').disabled=!!state.careFlush||navigator.onLine===false;
-        }
+        // Shared posts already have preview, retry and cancellation in the outbox.
+        box.classList.toggle('hidden',!state.offlineQueued);
         if(state.offlineQueued){
           hide(el('recoveryBanner'));
           var online=navigator.onLine!==false;
@@ -3811,7 +3837,7 @@
       function focusFirstInDialog(node){
         if(!node) return;
         setTimeout(function(){
-          if(node.classList.contains('hidden')) return;
+          if(node.classList.contains('hidden')||node.contains(document.activeElement)) return;
           var target=node.querySelector('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])');
           if(target){ try{ target.focus({preventScroll:true}); }catch(e){ try{ target.focus(); }catch(e2){} } }
         },0);
@@ -3837,7 +3863,11 @@
             if(previous.isConnected){previous.focus({preventScroll:true});return;}
           }
           // 되돌아간 패널 내부로 초점을 옮기고, 닫을 때는 원래 '더보기' 탭으로 복귀한다.
-          if(back==='moreSheet') state.dialogReturnFocus=document.querySelector('.tab[data-tab="more"]');
+          if(back==='moreSheet'){
+            state.dialogReturnFocus=state.moreOrigin||document.querySelector('.tab[data-tab="more"]');
+            var source=state.moreChoice;state.moreChoice=null;
+            if(source&&source.isConnected&&source.getClientRects().length&&!source.disabled){source.focus({preventScroll:true});return;}
+          }
           focusFirstInDialog(el(back));
           return;
         }
@@ -4225,6 +4255,7 @@
         configureComposerMode();
         state.dialogReturnFocus=document.activeElement;
         show(el('composer'));
+        if(state.draft629)state.draft629('open');
         syncComposerViewport();
         // 모바일 WebView에서는 표시와 같은 틱의 focus가 한글 IME 연결을 깨뜨릴 수 있다.
         syncAnswerField();
@@ -4310,7 +4341,7 @@
         var locked=composerDraftLocked(),controls=el('composer').querySelectorAll('input,textarea,select,button,summary');
         for(var i=0;i<controls.length;i++){
           var control=controls[i];
-          if(locked&&control.id!=='savePost'&&control.id!=='closeComposer'){if(typeof control.__ilkongDraftDisabled==='undefined')control.__ilkongDraftDisabled=!!control.disabled;control.disabled=true;control.setAttribute('aria-disabled','true');}
+          if(locked&&control.id!=='savePost'&&control.id!=='closeComposer'&&control.id!=='draftRetry629'){if(typeof control.__ilkongDraftDisabled==='undefined')control.__ilkongDraftDisabled=!!control.disabled;control.disabled=true;control.setAttribute('aria-disabled','true');}
           else if(typeof control.__ilkongDraftDisabled!=='undefined'){control.disabled=control.__ilkongDraftDisabled;delete control.__ilkongDraftDisabled;control.removeAttribute('aria-disabled');}
         }
         if(locked){show(el('editNote'));text(el('editNote'),'중단된 사진 저장을 먼저 완료하면 내용을 수정할 수 있어. 같은 저장 버튼으로 이어서 저장해 줘.');}
@@ -4338,7 +4369,7 @@
               if(state.saving) return;
               if(action[2]){var other=index+action[2],list=state.editExistingImages;list[index]=list[other];list[other]=item;}
               else state.editExistingImages=state.editExistingImages.filter(function(photo){return photo.id!==item.id;});
-              markComposerMutation();state.editAttempt=null;state.editExistingPhotoCount=state.editExistingImages.length;renderExistingPreviews();persistPendingSave();
+              markComposerMutation();state.editExistingPhotoCount=state.editExistingImages.length;renderExistingPreviews();persistPendingSave();
             });controls.appendChild(button);
           });
           box.appendChild(controls);wrap.appendChild(box);
@@ -4348,6 +4379,7 @@
         if(state.saving||state.composerClosing||state.offlineFlushBusy) return;
         var dialog=el('composerExit');
         if(dialog.open) return;
+        if(isImeComposing(state.compositionTarget)){scheduleDraftSave();return;}
         var edit=state.composerMode==='edit';
         if(edit&&typeof state.editStartGeneration==='number'&&state.editStartGeneration===state.composerMutationGeneration&&!state.editAttempt&&!state.images.length){
           return finishComposerExit(false,true);
@@ -4355,7 +4387,7 @@
         if(!edit&&state.offlineQueued&&state.queuedView&&state.queuedView.content===composerSignature())return keepQueuedPost();
         var emptyAnswer=state.answerPrompt&&!el('answerBody').value.trim()&&!el('postTitle').value.trim()
           &&!state.selectedMood&&!state.images.length&&!state.saveAttempt&&el('category').value==='일상';
-        if(!edit&&(!hasComposerContent()||emptyAnswer)&&!state.recordDateManual&&!state.pendingRestored&&!state.offlineQueued){
+        if(!edit&&(!hasComposerContent()||emptyAnswer)&&!state.recordDateManual&&!state.pendingRestored&&!state.pendingCleanup629&&!state.offlineQueued){
           clearComposer();hide(el('composer'));restoreDialogFocus();renderHomeRecord();return;
         }
         var attempted=state.saveAttempt||state.editAttempt||state.offlineQueued;
@@ -4386,7 +4418,7 @@
         var user=currentUserId(),token=state.session&&state.session.token;
         if(!user||!token) return;
         var editing=state.composerMode==='edit',dialog=el('composerExit');
-        var pending=!!(editing||state.images.length||state.saveAttempt||state.pendingRestored);
+        var pending=!!(editing||state.images.length||state.saveAttempt||state.pendingRestored||state.pendingCleanup629);
         state.composerClosing=true;
         cancelDraftSave(true);
         markComposerMutation();
@@ -4427,6 +4459,7 @@
             state.offlineQueued=false;state.editQueueTime=0;
           clearTimeout(state.offlineFlushTimer);
           state.editStartGeneration=null;
+          state.pendingCleanup629=false;
           state.pendingSaveStatus=snapshot?'draft':'';
           state.pendingRestored=!!snapshot;
           if(!keep){
@@ -4546,7 +4579,8 @@
             markComposerMutation();
             state.images=state.images.filter(function(x){ return x.id!==item.id; });
             invalidateSaveAttempt();
-            renderPreviews(); persistPendingSave();
+            renderPreviews();
+            if(!state.images.length&&state.composerMode==='create'){state.pendingCleanup629=true;saveDraft();}else persistPendingSave();
           });
           box.querySelector('.remove').setAttribute('aria-label','선택한 사진 삭제');box.querySelector('.remove').disabled=state.saving||composerDraftLocked();
           wrap.appendChild(box);
@@ -4612,7 +4646,7 @@
         if(state.images.some(function(item){return item.status==='error'||!isPersistentImageDataUrl(item.dataUrl);})){toast('변환에 실패한 사진을 빼고 다시 저장해 줘.');return;}
         var editing=state.composerMode==='edit',existing=editing?(state.editExistingImages||[]).length:0;
         if(!body&&!title&&!existing&&!state.images.length){toast('글이나 사진을 하나는 남겨 줘.');return;}
-        cancelDraftSave();
+        cancelDraftSave(true);
         syncComposerDate();
         var operation={mode:state.composerMode,postId:state.editingPostId,payload:{recordDate:el('recordDate').value,title:title,body:body,category:el('category').value,mood:state.selectedMood},images:state.images.map(function(item){return Object.assign({},item);})};
         state.images=operation.images;state.activeSaveOperation=operation;
@@ -4620,7 +4654,13 @@
         var work;
         if(editing){
           var editSignature=JSON.stringify({payload:operation.payload,images:operation.images.map(function(item){return item.id;}),existing:(state.editExistingImages||[]).map(function(item){return item.id;})});
-          if(!state.editAttempt||state.editAttempt.signature!==editSignature) state.editAttempt={signature:editSignature,id:uuid(),bodySaved:false,photosRequestId:uuid()};
+          if(!state.editAttempt||state.editAttempt.signature!==editSignature){
+            var sameBody=false;
+            if(state.editAttempt&&state.editAttempt.bodySaved){
+              try{sameBody=JSON.stringify(JSON.parse(state.editAttempt.signature).payload)===JSON.stringify(operation.payload);}catch(e){}
+            }
+            state.editAttempt={signature:editSignature,id:uuid(),bodySaved:sameBody,photosRequestId:uuid()};
+          }
           work=requirePendingSave('saving').then(function(){return addEditedPhotos(operation.postId,0,operation.images);}).then(function(){
             if(state.editAttempt.bodySaved) return;
             return callApi('apiUpdatePostV280',[state.session.token,operation.postId,operation.payload,state.editAttempt.id],20000).then(unwrap).then(function(){state.editAttempt.bodySaved=true;return requirePendingSave('saving');});
@@ -4635,7 +4675,7 @@
           var attempt=prepareCreateSaveAttempt(signature);operation.payload.requestId=attempt.requestId;
           work=requirePendingSave('saving').then(function(){
             if(typeof navigator!=='undefined'&&navigator.onLine===false)throw new Error('NETWORK');
-            return startPostSafely(operation.payload,signature,false);
+            return attempt.postId?{postId:attempt.postId}:startPostSafely(operation.payload,signature,false);
           }).then(function(result){
             if(!result||!result.postId)throw new Error('저장할 글 번호를 받지 못했어.');
             operation.postId=state.saveAttempt.postId=String(result.postId);return requirePendingSave('saving').then(function(){return uploadImagesSequential(result.postId,0,operation.images);}).then(function(){return callApi('apiFinishPostV221',state.pastPost?[state.session.token,result.postId,{pastPhotos:true}]:[state.session.token,result.postId],22000).then(unwrap);});
@@ -4659,6 +4699,7 @@
           var queued=!editing&&(!error||error.code!=='AUTH')&&looksOffline(error);
             state.pendingSaveStatus=queued?'queued':'failed';
             return persistPendingSave(state.pendingSaveStatus).then(function(stored){
+              if(state.draft629&&(!stored||!queued))state.draft629('failed',stored);
               if(editing){
                 var uploaded=operation.images.filter(function(item){return String(item.uploadedPostId||'')===String(operation.postId);}).length;
                 var partial=(state.editAttempt&&state.editAttempt.bodySaved?'글 저장 완료 · ':'')+(uploaded?'사진 '+uploaded+' / '+operation.images.length+'장 전송 완료. ':'');
@@ -4729,6 +4770,7 @@
         else { (state.composerControlState||[]).forEach(function(item){item.node.disabled=item.disabled;item.node.removeAttribute('aria-disabled');});state.composerControlState=null; }
         el('savePost').disabled=busy;text(el('savePost'),busy?'저장 중…':(state.composerMode==='edit'?'수정 저장':'저장'));
         renderOfflineBanner();
+        if(busy&&state.draft629)state.draft629('sending',message);
         if(busy){show(el('saveProgress'));text(el('saveMessage'),message);el('progressBar').style.width=percent+'%';el('saveProgressBar').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,Number(percent)||0))));}
         else {hide(el('saveProgress'));applyComposerDraftLock();}
       }
@@ -4907,7 +4949,7 @@
         });
       }
 
-      function clearComposer(){ state.pastPost=false;
+      function clearComposer(){ state.pastPost=false;state.pendingCleanup629=false;
         state.composerOriginDay='';
         markComposerMutation();
         cancelDraftSave(true);
@@ -4934,10 +4976,11 @@
 
       function scheduleDraftSave(){
         if(state.logoutBusy||state.saving||state.composerClosing||composerDraftLocked()) return;
-        if(state.composerMode==='edit'){ state.editAttempt=null; persistPendingSave(); return; }
         state.draftSavePending=true;
         cancelDraftSave();
+        if(state.draft629)state.draft629('typing');
         if(isImeComposing(state.compositionTarget)) return;
+        if(state.composerMode==='edit'){state.draftSavePending=false;state.editAttempt=null;persistPendingSave();return;}
         state.draftSaveTimer=setTimeout(function(){
           state.draftSaveTimer=null;
           if(isImeComposing(state.compositionTarget)) return;
@@ -4954,13 +4997,16 @@
 
       function saveDraft(force,preserveAttempt){
         if(state.saving||composerDraftLocked())return true;
-        if(state.composerMode==='edit'){ if(!state.saving&&preserveAttempt!==true) state.editAttempt=null; persistPendingSave(); return true; }
         if(force!==true&&isImeComposing(state.compositionTarget)){ state.draftSavePending=true; return false; }
         cancelDraftSave();
         state.draftSavePending=false;
+        if(state.composerMode==='edit'){ if(preserveAttempt!==true) state.editAttempt=null; persistPendingSave(); return true; }
         var userId=currentUserId();
         if(!userId) return false;
-        if(preserveAttempt!==true) invalidateSaveAttempt();
+        if(preserveAttempt!==true){
+          if(state.saveAttempt&&!state.images.length)state.pendingCleanup629=true;
+          invalidateSaveAttempt();
+        }
         var draft={
           title:el('postTitle').value,
           body:el('postBody').value,
@@ -4970,7 +5016,10 @@
           mood:state.selectedMood
         };
         var stored=storageSet(draftKey(userId),JSON.stringify(draft));
-        if(state.images.length||state.saveAttempt) persistPendingSave();
+        // Keep the last recoverable IDB copy until its text replacement has committed.
+        var media=state.images.length||state.saveAttempt||stored&&(state.pendingRestored||state.pendingCleanup629);
+        var work=media?persistPendingSave('draft'):true;
+        if(state.draft629)state.draft629('stored',stored&&work);
         renderHomeRecord();
         return stored;
       }
@@ -4997,8 +5046,7 @@
           el('category').value=d.category||'일상';
           state.selectedMood=d.mood||'';
           renderMoodChoices();
-          if(legacyKey){
-            storageSet(scopedKey,raw);
+          if(legacyKey&&storageSet(scopedKey,raw)){
             storageRemove(PREVIOUS_DRAFT_KEY);
             storageRemove(LEGACY_DRAFT_KEY);
             storageRemove(OLDER_DRAFT_KEY);
@@ -5021,7 +5069,13 @@
         state.pendingPersistChain=state.pendingPersistChain.catch(function(){}).then(function(){
           return snapshot?idbSet(key,snapshot):idbRemove(key);
         });
-        return state.pendingPersistChain.then(function(){return true;}).catch(function(){return false;});
+        var saved=state.pendingPersistChain.then(function(){return true;}).catch(function(){return false;});
+        if(!snapshot){
+          state.pendingCleanup629=saved;
+          saved.then(function(ok){if(ok&&state.pendingCleanup629===saved)state.pendingCleanup629=false;});
+        }
+        if(!status&&state.draft629)state.draft629('stored',saved);
+        return saved;
       }
       function restorePendingSave(userId){
         var expectedUser=String(userId||'').toUpperCase();
@@ -5083,7 +5137,7 @@
         }
       }
 
-      function resetComposerView(){ state.pastPost=false;
+      function resetComposerView(){ state.pastPost=false;state.pendingCleanup629=false;
         state.composerOriginDay='';
         markComposerMutation();
         cancelDraftSave(true);

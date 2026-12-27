@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import vm from 'node:vm';
-import {buildPage,compactScript,compactAttributes,packStyles} from './build-web.mjs';
+import {buildPage,compactScript,compactAttributes,packStyles,styleMatches} from './build-web.mjs';
 
 const readable=buildPage({compact:false}),shipped=readFileSync(new URL('../index.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const part=(html,tag)=>html.split('<'+tag+'>')[1].split('</'+tag+'>')[0];
@@ -43,7 +43,35 @@ test('style packing can reuse an older rule after a shorter prefix match',()=>{
   const page=packStyles(css);
   assert.equal(page,packStyles(css));
   assert.equal(restoreStyles(page),css);
-  assert.match(page,/margin:0}\\n~[A-Za-z0-9_-]{4}"/);
+  const body=css.slice(css.indexOf('\n.topbar')),at=body.lastIndexOf(rule);
+  const {lengths,distances}=styleMatches(body);
+  assert.equal(lengths[at],rule.length);
+  assert.equal(at-distances[at],body.indexOf(rule));
+});
+
+test('style dictionary round-trips all literal widths, overlapping runs and long-distance references',()=>{
+  const head='.hidden{display:none}.login-status{color:black}\n.topbar{position:sticky}';
+  const alphabet=Array.from({length:65536},(_,i)=>String.fromCharCode(i)).join('');
+  const body=alphabet+alphabet.slice(0,257)+'aaa'.repeat(90)+'😀'.repeat(400);
+  const packed=packStyles(head+body);
+  assert.equal(restoreStyles(packed),head+body);
+  const {lengths,distances}=styleMatches(body);
+  assert.equal(distances[alphabet.length],65536);
+  assert.equal(lengths[alphabet.length],257);
+  assert.ok(distances.some((d,i)=>d>0&&d<lengths[i]));
+});
+
+test('damaged or truncated style data fails before changing the login style',()=>{
+  const head='.hidden{display:none}.login-status{color:black}\n.topbar{position:sticky}';
+  const page=packStyles(head+'.card{margin:8px}'.repeat(260));
+  const code=page.split('<script data-css>')[1].split('</script>')[0];
+  const start=code.lastIndexOf('})("')+4;
+  assert.ok(start>4);
+  for(const bad of [code.slice(0,start)+'9'+code.slice(start+1),code.slice(0,start+1)+code.slice(start+6)]){
+    const style={textContent:'login'};
+    assert.throws(()=>vm.runInNewContext(bad,{document:{currentScript:{previousElementSibling:style}}},{timeout:2000}),/CSS/);
+    assert.equal(style.textContent,'login');
+  }
 });
 
 test('attribute compaction preserves every template attribute, quoted text and accessibility label',()=>{
