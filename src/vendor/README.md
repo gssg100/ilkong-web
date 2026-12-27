@@ -21,8 +21,15 @@ The v6.9.0 bundle uses Python zopfli 0.4.0 with
 in less space. Check the decompressed bytes against the SHA-256 above.
 Run `npm run build` and `npm run verify:release` from the web root.
 
-Since v6.18.0 the build embeds the same gzip bytes as five printable ASCII
-digits per four bytes. The leading digit indicates the number of padding
-bytes. scripts/build-web.mjs and src/modules/heif.js exclude the same HTML
-and JavaScript delimiters. verify-heif.mjs compares every restored byte to
-the vendor file before exercising photo decoding.
+Since v6.32.0 the build uses `pack90` for the same gzip bytes. The first
+character (0 through B in hexadecimal) counts zero padding bits at the end.
+Each following pair uses printable ASCII characters except apostrophe,
+slash, less-than, backslash and grave accent. Spaces are significant.
+The encoder reads the low 12 bits and consumes 12 bits for values below 92
+or 13 bits otherwise. It subtracts 92 from values of 4096 or more to fit
+all codes in 90 × 90 positions. The browser restores the original bytes
+before decompressing them. CSS continues to use `pack85`.
+
+`scripts/verify-heif.mjs` checks the gzip and decompressed SHA-256 hashes,
+compares every restored byte to the vendor file, and exercises decoding on
+the synthetic fixtures.

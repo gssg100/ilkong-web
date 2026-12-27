@@ -72,26 +72,30 @@
       // 여러 장을 연달아 고를 때 앱에 들어 있는 변환기 코드만 잠시 재사용한다.
       // 사진과 디코더 작업 공간은 각 파일의 Worker가 끝나면 함께 해제한다.
       var heifSourceJob=null,heifSourceTimer=null;
-      // The first digit counts the final padding bytes. Only the bundled decoder uses this alphabet.
-      function unpack85(s){
-        var size=s.length-1,pad=s.charCodeAt(0)-48;
-        if(size%5||!(pad>=0&&pad<=3)||!size&&pad)throw Error('Invalid bundle length');
-        var digits=new Int16Array(128).fill(-1),d=0,out=new Uint8Array(size/5*4);
-        for(var n=33;n<=126;n++)if([34,36,38,39,47,60,62,92,96].indexOf(n)<0)digits[n]=d++;
-        for(var i=1,k=0;i<s.length;i+=5,k+=4){
-          var value=0;
-          for(var j=0;j<5;j++){
-            var v=digits[s.charCodeAt(i+j)];
-            if(!(v>=0))throw Error('Invalid bundle digit');
-            value=value*85+v;
+      // Restore 12 or 13 low bits per pair. Only the bundled decoder uses this alphabet.
+      function unpack90(s){
+        var size=s.length-1,pad='0123456789AB'.indexOf(s[0]);
+        if(size%2||pad<0||!size&&pad)throw Error('Invalid bundle length');
+        var digits=new Int16Array(128).fill(-1),d=0,out=new Uint8Array(Math.ceil(size*13/16));
+        for(var n=32;n<=126;n++)if([39,47,60,92,96].indexOf(n)<0)digits[n]=d++;
+        var bits=0,held=0,k=0;
+        for(var i=1;i<s.length;i+=2){
+          var hi=digits[s.charCodeAt(i)],lo=digits[s.charCodeAt(i+1)];
+          if(!(hi>=0&&lo>=0))throw Error('Invalid bundle digit');
+          var code=hi*90+lo,width=code<92?12:13,value=code>=4096?code+92:code;
+          if(i+2===s.length){
+            width-=pad;
+            if(value>>>width)throw Error('Invalid bundle padding');
           }
-          if(value>4294967295)throw Error('Invalid bundle block');
-          out[k]=value>>>24;out[k+1]=value>>>16;out[k+2]=value>>>8;out[k+3]=value;
+          bits|=value<<held;
+          held+=width;
+          while(held>=8){out[k++]=bits&255;bits>>>=8;held-=8;}
         }
-        return out.subarray(0,out.length-pad);
+        if(held)throw Error('Incomplete bundle byte');
+        return out.subarray(0,k);
       }
       async function unpackHeifSource(){
-        var compressed=unpack85('__LIBHEIF_GZIP__');
+        var compressed=unpack90('__LIBHEIF_GZIP__');
         var stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
         return new Response(stream).text();
       }

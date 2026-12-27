@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import vm from 'node:vm';
-import {buildPage,pack85} from './build-web.mjs';
+import {buildPage,pack85,pack90} from './build-web.mjs';
 
 const html=buildPage({compact:false});
 const functions=html.slice(html.indexOf('      async function isHeifPhoto('),html.indexOf('      function renderPreviews('));
@@ -32,15 +34,68 @@ function screen(){
 test('packed vendor bytes match exactly, including padding and every byte value',()=>{
   const c=screen();
   const gz=readFileSync(new URL('../src/vendor/libheif-1.23.7.js.gz',import.meta.url));
-  const encoded=html.match(/var compressed=unpack85\('([^']+)'\)/)[1];
-  assert.equal(encoded,pack85(gz));
-  assert.deepEqual(Buffer.from(c.unpack85(encoded)),gz);
+  const extract=page=>page.match(/var compressed=unpack90\('([^']+)'\)/)[1];
+  const encoded=extract(html);
+  assert.equal(encoded,pack90(gz));
+  assert.equal(extract(buildPage()),encoded);
+  assert.ok(encoded.includes('$$')&&encoded.includes('$&'),'replacement patterns must remain literal');
+  assert.doesNotMatch(encoded,/[\x00-\x1f\x27\x2f\x3c\x5c\x60\x7f-\uffff]|-->/);
+  const restored=Buffer.from(c.unpack90(encoded));
+  assert.deepEqual(restored,gz);
+  const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+  assert.equal(sha(restored),'b9045dd7e1cba30de48b39db58b3f2493e204bd06dd99029ace1eb0dbbe66c6b');
+  assert.equal(sha(gunzipSync(restored)),'7fbdcc89c4cc527cb55e8befc9c5178fc5bef6500536dd9df7fcefa1b669663c');
   assert.ok(encoded.length < gz.toString('base64').length-60000);
+  assert.ok(encoded.length < pack85(gz).length-12000);
   for(const len of [0,1,2,3,4,257,1024]){
     const sample=Buffer.from(Array.from({length:len},(_,i)=>255-(i%256)));
-    assert.deepEqual(Buffer.from(c.unpack85(pack85(sample))),sample);
+    assert.deepEqual(Buffer.from(c.unpack90(pack90(sample))),sample);
   }
-  for(const broken of ['','1','0!','0!!!!!/','0abc<d','0~~~~~'])assert.throws(()=>c.unpack85(broken));
+});
+
+test('every first 13-bit pattern, including both edges of the short code range, round-trips',()=>{
+  const c=screen(),alphabet=Array.from({length:95},(_,i)=>String.fromCharCode(32+i))
+    .filter(ch=>!"'/<\x5c\x60".includes(ch)).join('');
+  assert.equal(alphabet.length,90);
+  const codes=new Set();
+  for(let value=0;value<8192;value++){
+    const sample=Buffer.from([value&255,value>>>8]),packed=pack90(sample);
+    const first=alphabet.indexOf(packed[1])*90+alphabet.indexOf(packed[2]);
+    const short=(value&4095)<92;
+    assert.equal(first,short?value&4095:value<4096?value:value-92);
+    assert.equal(packed[0],short?'8':'9');
+    assert.deepEqual(Buffer.from(c.unpack90(packed)),sample);
+    codes.add(first);
+  }
+  assert.equal(codes.size,8100);
+});
+
+test('seeded byte sequences exercise every final padding length',()=>{
+  const c=screen(),pads=new Set();
+  let seed=632;
+  for(let size=0;size<=512;size++){
+    const sample=Buffer.alloc(size);
+    for(let i=0;i<size;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      sample[i]=seed>>>24;
+    }
+    const encoded=pack90(sample);
+    pads.add(encoded[0]);
+    assert.deepEqual(Buffer.from(c.unpack90(encoded)),sample);
+  }
+  assert.deepEqual(pads,new Set('0123456789AB'));
+});
+
+test('truncated blocks, invalid digits, misaligned bytes and nonzero padding fail closed',()=>{
+  const c=screen();
+  for(const broken of ['','1','0!','0!!!!!/','0abc<d','0~~~~~','C  ','4 /','4< ','4 \t','4é ','4 가','0  ','5  ']){
+    assert.throws(()=>c.unpack90(broken));
+  }
+  const full=pack90(Buffer.from([255]));
+  assert.equal(full[0],'5');
+  assert.throws(()=>c.unpack90('5~~'),/padding/);
+  assert.throws(()=>c.unpack90('4'+full.slice(1)),/byte/);
+  assert.throws(()=>c.unpack90(full.slice(0,-1)),/length/);
 });
 
 test('HEIF picker and fallback detect extension, type and container brands without treating ordinary files as HEIF',async()=>{
@@ -56,8 +111,8 @@ test('HEIF picker and fallback detect extension, type and container brands witho
 test('a batch unpacks the bundled decoder once and releases it after inactivity',async()=>{
   const c=screen();
   let expires,attempts=0;
-  const decode=c.unpack85;
-  c.unpack85=s=>{attempts++;return decode(s);};
+  const decode=c.unpack90;
+  c.unpack90=s=>{attempts++;return decode(s);};
   c.setTimeout=(f,ms)=>{assert.equal(ms,30000);expires=f;return 1;};
   c.clearTimeout=()=>{};
   const first=c.heifSource();
@@ -75,8 +130,8 @@ test('a batch unpacks the bundled decoder once and releases it after inactivity'
 
 test('a failed decoder unpack can be retried immediately',async()=>{
   const c=screen();let calls=0;
-  const decode=c.unpack85;
-  c.unpack85=s=>{if(!calls++)throw new Error('test');return decode(s);};
+  const decode=c.unpack90;
+  c.unpack90=s=>{if(!calls++)throw new Error('test');return decode(s);};
   await assert.rejects(c.heifSource(),/test/);
   const img=await c.loadHeifPhoto(photo('rotated.heic'));
   assert.deepEqual([img.width,img.height],[64,96]);assert.equal(calls,2);

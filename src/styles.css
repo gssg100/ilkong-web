@@ -596,6 +596,53 @@
     .reaction-choice{font-size:29px;min-height:82px;display:grid;place-content:center;gap:4px;background:var(--bg);color:var(--ink);border-radius:16px;border:1px solid var(--line);padding:5px}
     .reaction-choice span{font-size:13px;font-weight:700}
     @media(max-width:370px){.comment-item.reply{margin-left:17px}.comment-actions{gap:1px}.comment-bubble{padding:8px}.comment-item.reply:before{left:-16px}.comment-toggle{padding:6px}.engagement-top{gap:3px}}
+    .bean{display:block;flex:none;width:1em;height:1em;background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none}
+    .reaction-btn .bean,#photoActions .bean{font-size:39px;margin:auto}
+    #photoActions button[data-mood]{padding:0}
+    .reaction-row .reaction-more{font-size:12px;letter-spacing:-.04em;font-weight:700;background:var(--bg)}
+    #reactionChoices .reaction-choice{justify-items:center;place-content:center;min-width:0;gap:1px;line-height:1.45;padding:6px 2px 8px}
+    .reaction-choice .bean{font-size:min(66px,18vw)}
+    #reactionChoices .reaction-choice[aria-pressed=true]{position:relative}
+    .reaction-choice[aria-pressed=true]::after{content:'✓';position:absolute;top:4px;right:4px;width:16px;height:16px;color:var(--on-accent);background:var(--accent);font-size:12px;font-weight:900;line-height:16px;border-radius:50%}
+    .bean-scene{max-width:100%;display:flex;align-items:center;text-align:left;gap:8px;border-radius:16px;color:var(--ink);border:none;background:transparent;padding:0 5px;min-height:44px}
+    .post-people .bean-scene{border:1px solid var(--line);padding:3px 11px 3px 5px;background:var(--card)}
+    button.bean-scene::after{content:'›';font-size:19px;color:var(--muted);margin-left:auto}
+    .bean-words{display:grid;gap:2px;font-size:12px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;color:var(--muted)}
+    .bean-words b{color:var(--ink);font-size:14px}
+    .comment-bubble .bean-words b{display:none}
+    .comment-bubble .bean-scene{gap:4px;padding:0}
+    .bean-pair{font-size:49px;display:flex;flex:none;justify-content:center;align-items:flex-end;position:relative;padding-top:.21em}
+    .bean-pair.solo{padding:0;font-size:40px}
+    .bean-pair:not(.solo) .bean{transform:rotate(6deg)}
+    .bean-pair .bean+.bean{margin-left:-.17em;transform:rotate(-6deg)}
+    .bean-pair.hug .bean+.bean{margin-left:-.27em}
+    .bean-pair::before{content:'';position:absolute;bottom:.035em;width:88%;border-radius:50%;height:.12em;background:#a57b5729}
+    .bean-pair:not(.solo)::after{content:'';position:absolute;top:0;width:.51em;height:.51em;background-size:contain}
+    .bean-pair.whole::after{top:auto;bottom:-.02em;width:.63em;height:.63em}
+    .bean-pair.whole{padding-top:.05em}
+    .bean-pair.hug .bean{position:relative}
+    .bean-pair.left-hug .sprout4{z-index:1}
+    .bean-pair.left-hug .sprout4::after,.bean-pair.right-hug .flower4::after{content:'';position:absolute;width:.45em;height:.45em;background-size:contain;bottom:.17em;left:.7em}
+    .bean-pair.right-hug .flower4::after{left:-.15em;transform:scaleX(-1)}
+    .bean-pair.left-hug.right-hug .flower4::after{display:none}
+    .bean-pair:not(.solo)::after{z-index:2}
+    .comment-bubble .bean-pair{font-size:36px}
+    #beanStage:not(:empty){text-align:center}
+    #beanStage .bean-pair{font-size:min(102px,26vw,14vh);margin:0 auto;width:max-content}
+    #beanStage .bean-words{padding:6px 6px 11px}
+    #beanStage .bean-words b{font-size:17px}
+    #beanStage:has(.bean-pair){position:relative;isolation:isolate}
+    #beanStage:has(.bean-pair)::before{content:"";position:absolute;inset:-4px 0 36px;z-index:-1;background:radial-gradient(ellipse at 48% 48%,#ffd6a640,transparent 76%),var(--bg);border-radius:18px}
+    .bean-tag{text-align:left;font-size:13px;font-weight:750;color:var(--accent);padding:13px 1px 8px}
+    #beanStage .bean-tag:first-child{padding-top:0}
+    @media(prefers-reduced-motion:no-preference){
+      .bean-join .bean{transform-origin:50% 85%;animation:beanHi .48s ease-out}
+      .bean-join .bean+.bean{animation-delay:.06s}
+      .bean-join::after{animation:beanGlow .65s ease-out}
+      @keyframes beanHi{0%{translate:0 0;scale:1}24%{translate:0 .02em;scale:1.04 .92}55%{translate:0 -.15em;scale:.97 1.04}100%{translate:0 0;scale:1}}
+      @keyframes beanGlow{0%,25%{scale:0}65%{scale:1.28}100%{scale:1}}
+    }
+    @media(max-height:570px){.reaction-choice .bean{font-size:42px}.reaction-sheet{padding-top:4px}#beanStage .bean-pair{font-size:54px}}
     /* Conversations and shared planning */
     .news-home{display:flex;gap:10px;align-items:center;width:100%;padding:12px 14px;min-height:46px;margin:0 0 10px;background:var(--accent2);color:var(--ink);border:0;border-radius:14px;text-align:left;overflow-wrap:anywhere;font-size:14px}
     #newsLabel{flex:1;text-align:left;font-size:15px}

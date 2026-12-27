@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.31.0';
+      var VERSION = '6.32.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-27',
         timezone: 'Asia/Seoul',
         notes: [
-          '사진을 다시 고르지 않고 한 글로 남기거나 촬영일별로 나누기',
-          '표시한 댓글에서 나중에 답할 댓글과 보관한 댓글 바로 찾기',
-          '이 기기의 알림과 앱 안의 소식을 나눠 설정하고 저장 상태 확인하기'
+          '새싹콩과 꽃콩이 고마워부터 힘내까지 여섯 가지 표정으로 공감해요',
+          '같은 기록이나 댓글에 둘이 공감하면 짝꿍 장면이 완성돼요',
+          '작은 캐릭터를 눌러 크게 보고 내 공감을 바꾸거나 취소할 수 있어요'
         ],
         history: [
+          {version:'6.31.0',date:'2026-12-27',notes:[
+            '사진을 다시 고르지 않고 한 글로 남기거나 촬영일별로 나누기',
+            '표시한 댓글에서 나중에 답할 댓글과 보관한 댓글 바로 찾기',
+            '이 기기의 알림과 앱 안의 소식을 나눠 설정하고 저장 상태 확인하기'
+          ]},
           {version:'6.30.0',date:'2026-12-27',notes:[
             '성장 리포트에서 두 측정 간격과 생활을 기록한 날, 비교를 보류한 이유 확인하기',
             '질문과 항목 1~2개를 골라 보낼 내용을 확인하고 AI 해설 보기',
@@ -588,7 +593,7 @@
         el('composerQueue').onclick=requeuePost;
         el('reactionClose').onclick=function(){el('reactionPicker').close();};
         el('reactionPicker').onclick=function(event){if(event.target===this) this.close();};
-        el('reactionPicker').onclose=function(){if(this.open)return;el('reactionChoices').replaceChildren();text(el('reactionContext'),'');};
+        el('reactionPicker').onclose=function(){if(this.open)return;el('reactionChoices').replaceChildren();el('beanStage').replaceChildren();text(el('reactionContext'),'');};
         window.addEventListener('hashchange',followReactionLink);
         el('composerContinue').onclick=function(){el('composerExit').close();};
         el('composerExit').addEventListener('cancel',function(event){if(state.composerClosing) event.preventDefault();});
@@ -2528,7 +2533,7 @@
         if(!comment.deleted){
           item.dataset.commentId=comment.id;
           var people=document.createElement('div');people.className='reaction-people';
-          paintPeople(people,comment.reactions);
+          paintPeople(people,comment.reactions,readOnly?null:post,comment);
           actions.before(people);
           if(isReply)quoteComment(item,post,comment,readOnly);
         }

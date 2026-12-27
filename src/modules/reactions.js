@@ -20,8 +20,67 @@
         });
         return people;
       }
-      function paintPeople(root,reactions){
+      // Slot 0 always belongs to the sprout, even when the flower opens the same post.
+      var beanTitles=[
+        ['두 손 모아 고마워','덕분에 웃었어','고마워서 뭉클','고맙고 사랑해','고마워, 꼬옥','함께라서 든든해'],
+        ['둘이 빵 터졌어','웃다가 눈물이 쏙','웃는 모습도 사랑해','방긋, 와락','웃으며 으쌰'],
+        ['둘 다 뭉클','마음이 몽글몽글','울컥할 땐 꼬옥','토닥토닥, 힘내'],
+        ['둘이 만든 하트','사랑을 담아 꼬옥','사랑으로 충전'],
+        ['서로 꼬옥','안아 주면 힘이 나'],
+        ['같이 힘내자']
+      ];
+      function beanSlot(){return currentUserId()==='HAKONG'?1:0;}
+      function beanIcon(slot,index){
+        var icon=document.createElement('i');
+        icon.className='bean '+(slot?'flower':'sprout')+index;
+        icon.setAttribute('aria-hidden','true');
+        return icon;
+      }
+      function beanScene(reactions){
+        var people=reactionPeople(reactions),mine=beanSlot(),slots=[null,null];
+        for(var person of people){
+          var slot=person.mine?mine:1-mine;
+          var index=reactionOptions.findIndex(function(o){return o[0]===person.emoji;});
+          if(index<0||slots[slot])return null;
+          slots[slot]={slot:slot,index:index,label:(person.mine?'나':person.name||'상대')+' '+reactionOptions[index][1]};
+        }
+        var beans=slots.filter(Boolean);
+        if(!beans.length)return null;
+        if(beans.length===1)return {beans:beans,kind:'solo',title:''};
+        var x=Math.min(slots[0].index,slots[1].index),y=Math.max(slots[0].index,slots[1].index);
+        var kind=x===3&&y===3?'love whole':x===4||y===4?'love hug':x===3||y===3?'love':'shine';
+        return {beans:beans,kind:kind+(slots[0].index===4?' left-hug':'')+(slots[1].index===4?' right-hug':''),title:beanTitles[x][y-x]};
+      }
+      function drawBeans(root,scene){
+        var art=document.createElement('span'),words=document.createElement('span');
+        art.className='bean-pair '+scene.kind;
+        words.className='bean-words';
+        scene.beans.forEach(function(b){art.appendChild(beanIcon(b.slot,b.index));});
+        if(scene.title){
+          var title=document.createElement('b');
+          title.textContent=scene.title;
+          words.appendChild(title);
+        }
+        var names=document.createElement('span');
+        names.textContent=scene.beans.map(function(b){return b.label;}).join(' · ');
+        words.appendChild(names);
+        root.append(art,words);
+      }
+      function paintPeople(root,reactions,post,comment){
         root.replaceChildren();
+        var scene=beanScene(reactions);
+        if(scene){
+          var badge=post?reactionButton('bean-scene','',function(){openReactionPicker(post,comment);}):document.createElement('span');
+          badge.className='bean-scene';
+          drawBeans(badge,scene);
+          if(post){
+            badge.setAttribute('aria-haspopup','dialog');
+            badge.setAttribute('aria-label',(scene.title?scene.title+' · ':'')+scene.beans.map(function(b){return b.label;}).join(', ')+' · 공감 크게 보기');
+          }
+          root.appendChild(badge);
+          return;
+        }
+        // Unknown icons from another version retain the original text presentation.
         reactionPeople(reactions).forEach(function(person){
           var label=document.createElement('span');
           label.className='reaction-person'+(person.mine?' mine':'');
@@ -57,24 +116,36 @@
         var dialog=el('reactionPicker'),grid=el('reactionChoices');
         var id=comment?String(comment.id):'',target=comment||post;
         var mine=!input&&target.reactions&&target.reactions.my;
+        var owner=state.session.token,slot=beanSlot(),stage=el('beanStage');
+        stage.replaceChildren();
+        var scene=!input&&beanScene(target.reactions);
+        if(scene)drawBeans(stage,scene);
         var kind=comment?(comment.parentId?'답글':'댓글'):'기록';
-        text(el('reactionTitle'),input?'이모티콘 넣기':kind+'에 공감하기');
+        text(el('reactionTitle'),input?'이모티콘 넣기':scene&&scene.title?'짝꿍 공감':kind+'에 공감하기');
         text(el('reactionContext'),input?'쓰던 글에 넣고 등록할 때 보낼 수 있어.':
           (target.authorName||'')+' · '+(comment?comment.content:post.title||post.body||'사진 기록'));
-        text(el('reactionHelp'),input?'':mine?'같은 반응을 누르면 취소되고 다른 반응을 누르면 바뀌어.':'하나를 고르면 바로 반응을 남겨.');
+        text(el('reactionHelp'),input?'':mine?'같은 공감을 누르면 취소되고 다른 공감을 누르면 바뀌어.':'고르면 바로 공감해. 둘이 누르면 짝꿍 장면이 완성돼.');
+        if(!input){
+          var tag=document.createElement('div');
+          tag.className='bean-tag';
+          tag.textContent=(slot?'꽃콩':'새싹콩')+'으로 공감하기';
+          stage.appendChild(tag);
+        }
         grid.replaceChildren();
-        reactionOptions.forEach(function(option){
-          var emoji=option[0],button=reactionButton('reaction-choice',emoji,function(){
+        reactionOptions.forEach(function(option,index){
+          var emoji=option[0],button=reactionButton('reaction-choice',input?emoji:'',function(){
+            if(!dialog.open||!state.session||state.session.token!==owner)return;
             dialog.close();
             if(input) insertReplyEmoji(input,emoji);
             else toggleReactionAction(post.id,emoji,id);
           });
+          if(!input)button.appendChild(beanIcon(slot,index));
           var caption=document.createElement('span');caption.textContent=option[1];button.appendChild(caption);
           button.setAttribute('aria-label',option[1]+(input?' 넣기':mine===emoji?' 반응 취소':' 반응'));
           if(!input) button.setAttribute('aria-pressed',String(mine===emoji));
           grid.appendChild(button);
         });
-        dialog.showModal();
+        dialog.showModal();dialog.scrollTop=0;
       }
       function insertButton(post,input){
         var button=reactionButton('insert-emoji','😊',function(){openReactionPicker(post,null,input);});
@@ -85,20 +156,22 @@
       function renderQuickReactions(engagement,post){
         var root=engagement.querySelector('.reaction-row'),reactions=post.reactions||{};
         root.replaceChildren();
-        reactionOptions.slice(0,3).forEach(function(option){
+        reactionOptions.slice(0,3).forEach(function(option,index){
           var emoji=option[0],mine=reactions.my===emoji;
-          var button=reactionButton('reaction-btn'+(mine?' active':''),emoji,function(){toggleReactionAction(post.id,emoji);});
+          var button=reactionButton('reaction-btn'+(mine?' active':''),'',function(){toggleReactionAction(post.id,emoji);});
+          button.appendChild(beanIcon(beanSlot(),index));
+          button.title=option[1];
           button.dataset.emoji=emoji;
           button.setAttribute('aria-label',option[1]+(mine?' 반응 취소':' 반응'));
           button.setAttribute('aria-pressed',String(mine));
           root.appendChild(button);
         });
-        var more=reactionButton('reaction-btn reaction-more','＋',function(){openReactionPicker(post);});
+        var more=reactionButton('reaction-btn reaction-more','더보기',function(){openReactionPicker(post);});
         more.setAttribute('aria-label','기록 반응 더 보기');
         more.setAttribute('aria-haspopup','dialog');
         more.setAttribute('aria-pressed',String(!!reactions.my&&!root.querySelector('.active')));
         root.appendChild(more);
-        paintPeople(engagement.querySelector('.post-people'),reactions);
+        paintPeople(engagement.querySelector('.post-people'),reactions,post);
         var summary=engagement.querySelector('.thread-reactions');
         summary.replaceChildren();
         var received=[];
@@ -166,6 +239,11 @@
             setEngagementBusy(postId,false);
             var focused=card&&card.contains(document.activeElement);
             updateEngagement(postId,data);
+            if(desired&&card&&card.isConnected){
+              var targetRow=commentId?card.querySelector('[data-comment-id="'+cssEscape(commentId)+'"]'):card;
+              var pair=targetRow&&targetRow.querySelector(commentId?'.bean-pair':'.post-people .bean-pair');
+              if(pair)pair.classList.add('bean-join');
+            }
             if(focused&&card.isConnected){
               var selector=commentId?'[data-comment-id="'+cssEscape(commentId)+'"] .comment-react':'.reaction-btn[data-emoji="'+emoji+'"]';
               var button=card.querySelector(selector)||card.querySelector('.reaction-more');

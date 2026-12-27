@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {buildPage} from './build-web.mjs';
 
@@ -7,7 +8,8 @@ const html=buildPage({compact:false});
 const names=['photosByRecordMonth','renderRecordPhotos','albumPhotoPost','photoTargetReady',
   'openPhotoViewer','closePhotoViewer','setViewerRecordMode','moveViewer',
   'paintPhotoReactions','togglePhotoWriting','bindPhotoReply'];
-const source=names.map(name=>{
+const art=readFileSync(new URL('../src/modules/reactions.js',import.meta.url),'utf8');
+const source=art.slice(0,art.indexOf('      function reactionButton('))+art.slice(art.indexOf('      function beanSlot('),art.indexOf('      function beanScene('))+names.map(name=>{
   const match=html.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'));
   assert.ok(match,name);
   return match[0];
@@ -21,7 +23,7 @@ function setup(){
       contains:k=>classes.has(k),toggle(k,v){if(v)classes.add(k);else classes.delete(k);},
       remove:k=>classes.delete(k)
     },setAttribute(k,v){this.attrs[k]=v;},append(...children){this.children.push(...children);},
-    appendChild(child){this.children.push(child);},addEventListener(k,f){this[k]=f;},
+    replaceChildren(...els){this.children=els;},appendChild(child){this.children.push(child);},addEventListener(k,f){this[k]=f;},
     querySelector:()=>el('status'),querySelectorAll:()=>[mood],
     getBoundingClientRect:()=>({top:800,bottom:880}),scrollIntoView(){scrolled.push(this);},
     blur(){},focus(){focused.push(this);c.document.activeElement=this;}};
@@ -36,7 +38,7 @@ function setup(){
   const cache={signature:'one',posts};
   const state={session:{},signature:'one',recordView:'photos',activeTab:'records',replyTargets:{},commentDrafts:{},engagementBusy:{}};
   const c=vm.createContext({
-    state,el,window:{innerHeight:720,addEventListener(){}},document:{createElement:node},
+    state,el,currentUserId:()=>"JISU",window:{innerHeight:720,addEventListener(){}},document:{createElement:node},
     requestAnimationFrame:f=>timers.push(f),
     pagedCache:()=>cache,pagedSignature:()=>state.signature,titleForDisplay:t=>t,
     observeImage(){},cssEscape:x=>x,viewerZoom:{},zoomReset(){},focusFirstInDialog(){},
@@ -62,6 +64,7 @@ test('album follows displayed month order and deduplicated photo ids; wrap updat
   assert.equal(el('viewerTitle').textContent,'2026.12.02 · A');
   assert.equal(el('viewerCaption').textContent,'first');
   assert.equal(mood.attrs['aria-pressed'],'true');
+  assert.equal(mood.children[0].className,'bean sprout3');
   c.moveViewer(1);
   assert.equal(state.viewerPost.id,'b');
   assert.equal(el('viewerTitle').textContent,'2026.11.14 · B');

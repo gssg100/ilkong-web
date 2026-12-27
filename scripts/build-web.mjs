@@ -1,6 +1,7 @@
 // Keep one self-contained HTML delivery for GitHub Pages, PWA and Android OTA.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
+import { beanStyles } from './bean-art.mjs';
 import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf8').replace(/\r\n/g, '\n');
@@ -162,19 +163,43 @@ export function pack85(bytes) {
   return packed.toString('ascii');
 }
 
+// HEIF only. 90^2 pairs hold 92 short codes and 4004 pairs of long codes.
+// The low 12 bits determine the code width, so no bit is lost at the split.
+const heifDigits=Array.from({length:95},(_,i)=>i+32)
+  .filter(n=>![39,47,60,92,96].includes(n));
+export function pack90(bytes) {
+  const packed=Buffer.alloc(1+2*Math.ceil(bytes.length*8/12));
+  let i=0,p=1,bits=0,held=0;
+  while(i<bytes.length||held>0){
+    while(i<bytes.length&&held<13){
+      bits|=bytes[i++]<<held;
+      held+=8;
+    }
+    const width=(bits&4095)<92?12:13;
+    const value=bits&((1<<width)-1),code=value>=4096?value-92:value;
+    packed[p++]=heifDigits[Math.floor(code/90)];
+    packed[p++]=heifDigits[code%90];
+    bits>>>=width;
+    held-=width;
+  }
+  // The last word may contain up to eleven zero bits beyond the payload.
+  packed[0]='0123456789AB'.charCodeAt(-held);
+  return packed.toString('ascii',0,p);
+}
+
 // compact:false는 검사에서 기능 단위로 코드를 꺼낼 때 쓴다. 두 결과가 같은 코드인지는 verify-build.mjs가 확인한다.
 export function buildPage({ compact = true } = {}) {
-  const heif = pack85(readFileSync(resolve(root, 'src/vendor/libheif-1.23.7.js.gz')));
+  const heif = pack90(readFileSync(resolve(root, 'src/vendor/libheif-1.23.7.js.gz')));
   let app = read('src/app.js').replace(/^      \/\/ @include (modules\/[a-z]+\.js)\n/gm, (_, file) => read('src/' + file));
   if (app.includes('// @include ')) throw new Error('Unresolved source module');
-  let styles = read('src/styles.css'), page = read('src/index.template.html');
+  let styles = read('src/styles.css') + '\n' + beanStyles(), page = read('src/index.template.html');
   if (compact) {
     if (/<(pre|textarea)\b[^>]*>[^<]*\n/.test(page)) throw new Error('Preformatted HTML is not supported by the compact build.');
     app = compactScript(app); styles = compactLines(styles); page = compactAttributes(compactLines(page));
   }
   return page
     .replace(/<style>[\s\S]*?<\/style>/, () => compact ? packStyles(styles) : '<style>' + styles + '</style>')
-    .replace(/<script>[\s\S]*?<\/script>/, () => '<script>' + (compact ? '\n' : '') + app.trimEnd().replace('__LIBHEIF_GZIP__', heif) + '\n</script>');
+    .replace(/<script>[\s\S]*?<\/script>/, () => '<script>' + (compact ? '\n' : '') + app.trimEnd().replace('__LIBHEIF_GZIP__', () => heif) + '\n</script>');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1,6 +1,8 @@
       function paintPhotoReactions(){
         var post=state.viewerPost,busy=!!(post&&state.engagementBusy[post.id]);
         el('photoActions').querySelectorAll('[data-mood]').forEach(function(button){
+          var index=reactionOptions.findIndex(function(option){return option[0]===button.dataset.mood;});
+          if(index>=0)button.replaceChildren(beanIcon(beanSlot(),index));
           button.disabled=busy;
           button.setAttribute('aria-pressed',post&&post.reactions&&post.reactions.my===button.dataset.mood?'true':'false');
         });
