@@ -218,7 +218,7 @@
           fillNoteForm(noteForDate(targetDate),targetDate);
           noteState.requestedDate=targetDate;
         }else if(!el('noteDate').value) fillNoteForm(null,date||today());
-        hide(el('weightChartBox')); loadCheckupNotes();
+        hide(el('weightChartBox')); return loadCheckupNotes();
       }
       function renderNoteFormState(message){
         var rescue=el('noteRescue');
@@ -257,6 +257,7 @@
       }
       function loadCheckupNotes(){
         if(!state.session||noteState.busy||state.checkupBusy) return Promise.resolve(false);
+        if(typeof updateCheckHint626==='function')updateCheckHint626(false);
         var token=state.session.token,seq=++noteState.seq,hadLoaded=noteState.loaded,scheduleInput=el('noteScheduleDate').value;
         noteState.loading=true;noteState.error='';renderNoteFormState();
         if(typeof renderFetalReport==='function')renderFetalReport(null);
@@ -302,6 +303,7 @@
       function renderNoteList(notes){
         var list=el('noteList');list.innerHTML='';
         if(typeof renderFetalReport==='function')renderFetalReport(notes);
+        if(typeof updateCheckHint626==='function')updateCheckHint626(!!notes);
         if(notes===null){list.innerHTML='<div class="comment-empty">지난 검진노트를 불러오는 중…</div>';return;}
         if(!notes.length){list.innerHTML='<div class="comment-empty">저장한 노트가 여기에 모여. 질문만 먼저 남겨도 좋아 🏥</div>';return;}
         notes.forEach(function(note){

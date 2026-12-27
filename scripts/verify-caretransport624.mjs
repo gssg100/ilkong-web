@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const read=name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8');
 const api=read('api');
 const direct=api.slice(api.indexOf('      var SUPABASE_DIRECT_FUNCTIONS='),api.indexOf('      function callLegacyApi('));
-const generation='apiCareExplainV624',status='apiCareAIStatusV624';
+const generation='apiCareExplainV626',status='apiCareAIStatusV626';
 function setup(){
   const sent=[];
   const c=vm.createContext({Promise,setTimeout,clearTimeout,window:{crypto:{randomUUID:()=> 'fake-action'}},SUPABASE_READ_ROLLOUT:true,SUPABASE_PRIMARY_WRITE_CUTOVER:true,SUPABASE_DIRECT_ROLLOUT:true,
@@ -41,11 +41,11 @@ test('no outbound request on unsupported release or disabled direct connection',
 });
 test('only the dedicated consent view may request postnatal explanations',()=>{
   for(const mod of ['nursery','carepanel','growth','life','duo','fetalreport','year','outbox']){
-    assert.doesNotMatch(read(mod),/apiCareExplainV624|apiCareAIStatusV624|api\.openai\.com/);
+    assert.doesNotMatch(read(mod),/apiCareExplainV626|apiCareAIStatusV626|api\.openai\.com/);
   }
   const ui=read('careai');
   assert.doesNotMatch(ui,/api\.openai|localStorage|sessionStorage|innerHTML|console\.|\.insertAdjacentHTML|\.submit\(/);
-  assert.equal(ui.split("callApi('apiCareExplainV624'").length,2);
+  assert.equal(ui.split("callApi('apiCareExplainV626'").length,2);
 });
 test('revision supplied to consent is from the completed page set, including restart',async()=>{
   const page=(id,revision,more,total=1)=>({posts:[{id,body:'08:00 · 5kg',recordDate:'2025-03-01',title:'[육아] 성장'}],total,hasMore:more,nextOffset:1,revision});

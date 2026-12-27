@@ -6,8 +6,8 @@ const moduleText=name=>readFileSync(new URL('../src/modules/'+name+'.js',import.
 const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 const code=app.match(/function calendarDay\(value\)\{[\s\S]+?\n      \}/)[0]+'\n'+['life','growth','careai'].map(moduleText).join('\n');
 const later=()=>new Promise(done=>setImmediate(done));
-const status={enabled:true,remaining:3};
-const result={remaining:2,explanation:'기록한 두 번의 값이 달라.',questions:['언제 다시 잴까요?','어떤 기준을 쓰나요?']};
+const status={enabled:true,limit:10,remaining:10};
+const result={limit:10,remaining:2,explanation:'기록한 두 번의 값이 달라.',questions:['언제 다시 잴까요?','어떤 기준을 쓰나요?']};
 const rows=[
   {age:18,day:'2024-03-09',value:3.51,place:'집',note:'do not send this'},
   {age:6,day:'2024-02-26',value:3.3,place:'병원',photo:'omit-photos'},
@@ -53,7 +53,7 @@ function fixture(mode='growth',index=mode==='growth'?0:-1,inputs=mode==='growth'
   function toggle(open){const box=get('AI');box.open=open;box.ontoggle();}
   async function ready(value=status){
     toggle(true);
-    const pending=calls.at(-1);assert.equal(pending.name,'apiCareAIStatusV624');
+    const pending=calls.at(-1);assert.equal(pending.name,'apiCareAIStatusV626');
     assert.deepEqual(pending.args,['session']);assert.equal(pending.timeout,9000);
     pending.resolve(value);await later();
   }
@@ -77,7 +77,7 @@ test('growth sends only the visible series and two previewed points, after conse
     assert.doesNotMatch(preview,/2024|do not|photos|2\.7/);
     await f.ready();assert.ok(f.get('Send').disabled);
     f.get('Send').click();assert.equal(f.calls.length,1);
-    const call=f.send();assert.equal(call.name,'apiCareExplainV624');assert.equal(call.timeout,30000);
+    const call=f.send();assert.equal(call.name,'apiCareExplainV626');assert.equal(call.timeout,30000);
     assert.deepEqual(call.args,['session',{id:'request-1',revision:'test-revision',asOf:'2024-03-10',confirmed:true,metric,period:-1,
       values:[[6,3.3,'병원'],[18,3.51,'집']]}]);
     f.send();f.get('Retry').click();assert.equal(f.calls.length,2);
@@ -110,12 +110,12 @@ test('same-day-of-week comparison distinguishes zero mL, unmeasured milk and mea
   const call=f.send();assert.deepEqual(call.args[1].values,[[1,1,1,0,1,0],[1,1,1,0,0,1]]);assert.equal(call.args[1].period,13);
   call.resolve(result);await later();f.change('food');assert.equal(f.get('Confirm').checked,false);
   assert.equal(f.get('Output').children.length,0);assert.match(f.get('Preview').textContent,/16 g/);
-  assert.equal(f.calls[2].name,'apiCareAIStatusV624');f.calls[2].resolve(status);await later();
+  assert.equal(f.calls[2].name,'apiCareAIStatusV626');f.calls[2].resolve(status);await later();
   const next=f.send();assert.equal(next.args[1].metric,'food');
   assert.deepEqual(next.args[1].values,[[1,1,1,0,1,0],[1,1,1,16,1,0]]);next.resolve(result);await later();
 });
 test('unavailable status, exhausted balance and invalid responses disable sending',async()=>{
-  for(const value of [{enabled:false,remaining:1},{enabled:true,remaining:0},null,{enabled:true,remaining:4},{enabled:1,remaining:2},{enabled:true,remaining:1.5}]){
+  for(const value of [{enabled:false,limit:10,remaining:1},{enabled:true,limit:10,remaining:0},null,{enabled:true,limit:10,remaining:11},{enabled:true,remaining:1},{enabled:true,limit:1.2,remaining:1},{enabled:1,limit:10,remaining:2},{enabled:true,limit:10,remaining:1.5}]){
     const f=fixture();await f.ready(value);assert.equal(f.get('Send').disabled,true);
     f.send();assert.equal(f.calls.length,1);assert.equal(f.get('Retry').hidden,false);
   }
@@ -125,7 +125,7 @@ test('closing invalidates status and consent; explicit retry only checks availab
   assert.equal(f.get('Send').disabled,true);await f.ready();f.confirm();assert.equal(f.get('Send').disabled,false);
   f.toggle(false);assert.ok(!f.get('Confirm').checked);f.toggle(true);f.calls.at(-1).reject(Error('offline'));await later();
   assert.equal(f.get('Retry').hidden,false);f.get('Retry').click();f.calls.at(-1).resolve(status);await later();
-  assert.ok(!f.get('Confirm').checked);assert.equal(f.calls.filter(x=>x.name==='apiCareExplainV624').length,0);
+  assert.ok(!f.get('Confirm').checked);assert.equal(f.calls.filter(x=>x.name==='apiCareExplainV626').length,0);
 });
 test('cancelling does not submit again, even if the user opens the same report while waiting',async()=>{
   const f=fixture();await f.ready();const req=f.send();f.get('Cancel').click();f.get('Retry').click();
@@ -145,7 +145,7 @@ test('changing the account, overlay, revision, birth date or period prevents old
   }
 });
 test('provider rejection, malformed replies and stale data keep the original report and clear confirmation',async()=>{
-  for(const bad of [null,{},...['stale','limit','capacity','duplicate','busy','timeout','provider','disabled'].map(reason=>({unavailable:true,remaining:1,reason})),
+  for(const bad of [null,{},...['stale','limit','budget','billing','capacity','duplicate','busy','timeout','provider','disabled'].map(reason=>({unavailable:true,limit:10,remaining:1,reason})),
     {...result,remaining:-1},{...result,questions:['a',' a ']},{...result,questions:['a']},{...result,explanation:' '.repeat(10)},
     {...result,explanation:'a'.repeat(361)},{...result,questions:['a','b\nc']},'network']){
     const f=fixture();await f.ready();const txt=f.get('Preview').textContent,req=f.send();

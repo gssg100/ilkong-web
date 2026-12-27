@@ -9,7 +9,7 @@
         var metric,values,choices={},picker=node('select'),preview=node('p'),out=node('div'),status=node('p','','upload-note');
         var box=node('details'),label=node('label'),agree=node('input'),send=duoButton('이 수치만 보내고 해설 보기',generate,'save');
         var retry=duoButton('연결 상태 확인',check,'home-text-button'),cancel=duoButton('기다리기 취소',stop,'home-text-button');
-        var checking=null,pending=null,left=0,enabled=false,answered=false;
+        var checking=null,pending=null,left=0,limit=0,enabled=false,answered=false;
         function note(s){return node('p',s,'upload-note');}
         function skip(s){var reason=note(s);reason.id='careReason624';body.append(reason);}
         if(!revision)return skip('새로고침으로 기록을 다시 확인하면 AI 해설을 볼 수 있어.');
@@ -58,7 +58,7 @@
         box.append(node('summary','AI로 변화 이해하기'),note('AI가 이 기록에 맞는 설명과 진료 질문 두 가지를 골라 줘. 건강 상태는 진료 때 확인해 줘.'));
         if(!growth)box.append(picker);
         box.append(preview,note('날짜·이름·메모·사진은 보내지 않아. 보낸 정보와 답변은 안전 점검 기록에 통상 최대 30일 남을 수 있어.'),
-          note('검진 AI와 합쳐 1인당 월 3회야. 전송 후 취소·실패해도 차감될 수 있고, 크레딧 소진 후에는 요금이 발생할 수 있어.'),
+          note('검진·성장·생활 해설은 한 사람의 월 횟수를 함께 써. 전송 후 취소·실패해도 차감될 수 있고, 크레딧 소진 후에는 요금이 발생할 수 있어.'),
           status,retry,label,send,cancel,out);
         body.append(box);
         function current(){
@@ -66,8 +66,8 @@
             job.end===asOf&&today()===asOf&&job.revision===revision&&careBirth623()===job.birth&&!el('nursery').classList.contains('hidden');
         }
         function waiting(){return careRequest624&&careRequest624.token===token;}
-        function valid(n){return Number.isInteger(n)&&n>=0&&n<=3;}
-        function balance(){return left?'이번 달 '+left+'회 남았어.':'이번 달 횟수를 모두 썼어.';}
+        function valid(n,max){return Number.isSafeInteger(max)&&max>0&&Number.isSafeInteger(n)&&n>=0&&n<=max;}
+        function balance(){return left?'이번 달 앱에서 '+limit+'회 중 '+left+'회 남았어.':'이번 달 '+limit+'회를 모두 썼어. 다음 달에 다시 쓸 수 있어.';}
         function sync(){
           var ready=enabled&&left&&!pending&&!answered&&!checking;
           if(!ready)agree.checked=false;
@@ -84,10 +84,10 @@
           if(waiting())return reset('이전 요청이 끝난 뒤 다시 확인해 줘.');
           reset('남은 횟수를 확인하고 있어.');
           var tag=checking={};sync();
-          callApi('apiCareAIStatusV624',[token],9000).then(unwrap).then(function(r){
+          callApi('apiCareAIStatusV626',[token],9000).then(unwrap).then(function(r){
             if(!current()||tag!==checking)return;
-            if(!r||!valid(r.remaining)||typeof r.enabled!=='boolean')throw Error();
-            checking=null;enabled=r.enabled;left=r.remaining;
+            if(!r||!valid(r.remaining,r.limit)||typeof r.enabled!=='boolean')throw Error();
+            checking=null;enabled=r.enabled;left=r.remaining;limit=r.limit;
             status.textContent=enabled?balance():'지금은 AI에 연결할 수 없어. 기록은 계속 볼 수 있어.';sync();
           }).catch(function(){if(current()&&checking===tag)reset('연결 상태를 확인하지 못했어.');});
         }
@@ -99,12 +99,12 @@
           var tag=pending=careRequest624={token:token};
           var payload={id:uuid(),confirmed:true,revision:revision,asOf:asOf,metric:metric,period:growth?-1:index,values:values};
           status.textContent='해설을 준비하고 있어.';sync();
-          callApi('apiCareExplainV624',[token,payload],30000).then(unwrap).then(function(r){
+          callApi('apiCareExplainV626',[token,payload],30000).then(unwrap).then(function(r){
             if(!current()||pending!==tag)return;
-            if(!r||!valid(r.remaining))throw Error();
+            if(!r||r.limit!==limit||!valid(r.remaining,limit))throw Error();
             left=r.remaining;
             if(r.unavailable){
-              var messages={stale:'기록이 달라졌어. 새로고침 후 다시 확인해 줘.',limit:'이번 달 횟수를 모두 썼어.',busy:'잠시 뒤 다시 확인해 줘.',duplicate:'이미 보낸 요청이야.',capacity:'API 사용 한도를 확인해 줘.',timeout:'응답 시간이 초과됐어.'};
+              var messages={stale:'기록이 달라졌어. 새로고침 후 다시 확인해 줘.',limit:'이번 달 횟수를 모두 썼어.',busy:'마지막 요청에서 20초가 지난 뒤 다시 확인해 줘.',duplicate:'이미 보낸 요청이야.',budget:'일콩 전용 키의 월 예산을 모두 썼어.',billing:'OpenAI 결제 한도나 크레딧을 확인해 줘.',capacity:'지금은 요청이 제한돼 있어. 잠시 뒤 다시 확인해 줘.',setup:'연결 설정과 모델 권한을 확인해 줘.',timeout:'응답 시간이 초과됐어.'};
               return reset((messages[r.reason]||'해설을 받을 수 없어. 기록은 그대로야.')+(['stale','disabled','limit'].includes(r.reason)?'':' '+balance()));
             }
             if(typeof r.explanation!=='string'||!r.explanation.trim()||r.explanation.length>360||!Array.isArray(r.questions)||

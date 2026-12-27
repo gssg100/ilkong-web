@@ -60,18 +60,25 @@
         }else label(178,132,last.day);
         dots.reverse().forEach(function(n){graph.append(n);});return graph;
       }
-      function renderGrowth623(root,posts,birthDay){
+      function growthPair626(rows,index){
+        return index!==3&&rows.length>1&&!rows[0].duplicate&&!rows[1].duplicate&&rows[0].day!==rows[1].day;
+      }
+      function renderGrowth623(root,posts,birthDay,verified,preview){
         var data=growthReadings623(posts,birthDay),sets=data.sets,labels=['몸무게','누운 키','선 키','키 (방식 미상)','머리둘레'];
         var head=duoNode('div','','gr-head'),select=duoNode('select'),body=duoNode('div'),chosen=-1;
         head.append(duoNode('h3','성장곡선'));root.replaceChildren(head,body);
         function note(s){return duoNode('p',s,'upload-note');}
         if(data.ignored)root.append(note('날짜·시각이나 측정값을 확인할 수 없는 기록 '+data.ignored+'건은 제외했어.'));
+        var preferred=-1;
         sets.forEach(function(rows,i){
           if(!rows.length)return;
-          var option=duoNode('option',labels[i]);option.value=String(i);select.append(option);
+          var valid=verified&&growthPair626(rows,i);
+          var option=duoNode('option',labels[i]+(valid?' · AI 가능':''));option.value=String(i);select.append(option);
+          if(valid&&(preferred<0||sets[preferred][0].at<rows[0].at))preferred=i;
           if(chosen<0||sets[chosen][0].at<rows[0].at)chosen=i;
         });
-        if(chosen<0){body.append(note('성장에서 몸무게, 키, 머리둘레 중 잰 것만 기록해 줘. 첫 측정부터 여기에 표시돼.'));return;}
+        if(preview&&preferred>=0)chosen=preferred;
+        if(chosen<0){body.append(note('아래 새 기록에서 성장을 골라 잰 항목만 적어 줘. 첫 측정부터 여기에 표시돼. 다른 날에 같은 항목을 한 번 더 기록하면 AI 해설을 볼 수 있어.'));return;}
         select.setAttribute('aria-label','성장곡선 항목');select.value=String(chosen);head.append(select);
         function draw(){
           var i=Number(select.value),unit=i?'cm':'kg',rows=sets[i],last=rows[0],prev=rows[1];

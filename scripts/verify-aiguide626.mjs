@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const source=name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8');
+const guide=source('aiguide');
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const good={enabled:true,remaining:9,limit:10,model:'gpt-6.3-astra'};
+function setup(born=false){
+  const nodes={},requests=[],opens=[],state={session:{token:'local'},sheetReturn:{}};
+  function el(id){
+    return nodes[id]??={id,off:true,value:'',open:false,scrollTop:40,
+      classList:{toggle(_,v){nodes[id].off=v;},contains(){return nodes[id].off;}},
+      querySelector:selector=>el(selector),contains:()=>false,
+      scrollIntoView(){this.scrolled=true;},focus(){this.focused=true;}};
+  }
+  const hide=n=>n.off=true,show=n=>n.off=false;
+  const ctx=vm.createContext({state,el,hide,show,text:(n,value)=>n.value=value,
+    navigator:{onLine:true},document:{activeElement:null},noteState:{seq:0},unwrap:x=>x,
+    careBirth623:()=>born?'2026-01-01':'',
+    openOverlaySheet(id,back){show(el(id));state.sheetReturn[id]=back;},
+    closeOverlaySheet(id){hide(el(id));if(state.sheetReturn[id])show(el(state.sheetReturn[id]));},
+    openCheckupNotes(){
+      opens.push('check');show(el('checkupNotes'));ctx.noteState.seq++;return Promise.resolve(true);
+    },
+    openNursery(filter,preview){
+      assert.equal(filter,'');assert.equal(preview,true);state.nursery={};show(el('nursery'));
+    },
+    careOpen623(mode,refresh,preview){
+      assert.ok(refresh&&preview);opens.push(mode);state.nursery.comparison={};return Promise.resolve();
+    },
+    callApi:(fn,args,timeout)=>new Promise((resolve,reject)=>requests.push({fn,args,timeout,resolve,reject}))});
+  vm.runInContext(guide,ctx);
+  ctx.bindAIGuide626();ctx.renderAIEntry626({phase:born?'BORN':'PREGNANCY'});
+  return {el,ctx,state,requests,opens};
+}
+test('entry has no background query, example sends no data and reads no family records',async()=>{
+  const {el,requests,opens}=setup();
+  assert.equal(requests.length,0);
+  el('aiHome626').onclick();
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].fn,'apiCareAIStatusV626');
+  assert.deepEqual(Array.from(requests[0].args),['local']);
+  assert.equal(requests[0].timeout,9000);
+  requests[0].resolve(good);await tick();
+  el('aiDemo626').open=true;
+  assert.match(el('aiSample626').value,/가상 추정 체중/);
+  assert.ok(el('aiAskOne626').value!==el('aiAskTwo626').value);
+  assert.match(el('aiStatus626').value,/GPT-6.3 Astra.*10회 중 9회/);
+  assert.equal(requests.length,1);assert.deepEqual(opens,[]);
+  assert.doesNotMatch(guide,/api\w*Explain|\.click\(|\.checked\s*=|localStorage|api\.openai|innerHTML/);
+});
+test('late counts never appear after close, reopen, logout or account switch',async()=>{
+  const {ctx,state,el,requests}=setup(true);
+  el('aiMore626').onclick();el('aiDemo626').open=true;
+  el('aiClose626').onclick();
+  assert.equal(el('moreSheet').off,false);assert.equal(el('aiDemo626').open,false);
+  el('aiMore626').onclick();requests[0].resolve(good);await tick();
+  assert.doesNotMatch(el('aiStatus626').value,/9회/);
+  state.session.token='second';requests[1].resolve(good);await tick();
+  assert.doesNotMatch(el('aiStatus626').value,/9회/);
+  ctx.resetAIGuide626(true);assert.equal(el('aiStatus626').value,'');assert.equal(el('aiSheet626').off,true);
+  for(const id of ['aiSample626','aiPhase626','aiHomeHint626','aiExplain626'])assert.equal(el(id).value,'');
+  for(const id of ['aiCheck626','aiGrowth626','aiLife626'])assert.ok(el(id).off);
+  assert.equal(state.sheetReturn.aiSheet626,undefined);
+});
+test('status handles missing or invalid quota, network interruptions, disabled and exhausted keys',async()=>{
+  const {ctx,el,requests}=setup();
+  ctx.navigator.onLine=false;
+  el('aiHome626').onclick();
+  assert.equal(requests.length,0);assert.equal(el('aiRetry626').off,false);
+  ctx.navigator.onLine=true;
+  for(const change of [{limit:0},{remaining:2.5},{remaining:-1},{remaining:11},{enabled:'yes'},{limit:undefined}]){
+    const before=requests.length;
+    el('aiRetry626').onclick();el('aiRetry626').onclick();
+    assert.equal(requests.length,before+1);
+    requests.at(-1).resolve({...good,...change});await tick();
+    assert.match(el('aiStatus626').value,/확인하지 못/);
+    assert.equal(el('aiRetry626').off,false);
+  }
+  el('aiRetry626').onclick();requests.at(-1).reject(Error('synthetic'));await tick();
+  assert.equal(el('aiRetry626').off,false);
+  el('aiRetry626').onclick();requests.at(-1).resolve({...good,enabled:false});await tick();
+  assert.match(el('aiStatus626').value,/꺼져/);assert.doesNotMatch(el('aiStatus626').value,/Astra/);
+  el('aiRetry626').onclick();requests.at(-1).resolve({...good,remaining:0,model:'other'});await tick();
+  assert.match(el('aiStatus626').value,/10회를 모두/);assert.doesNotMatch(el('aiStatus626').value,/Astra/);
+});
+test('pregnancy and after-birth routes open only the requested preview and preserve return to More',async()=>{
+  for(const [born,button,mode] of [[false,'aiCheck626','check'],[true,'aiGrowth626','growth'],[true,'aiLife626','life']]){
+    const {el,opens,state,requests}=setup(born);
+    el('aiMore626').onclick();
+    assert.equal(el('aiCheck626').off,born);
+    assert.equal(el('aiGrowth626').off,!born);assert.equal(el('aiLife626').off,!born);
+    el(born?'aiCheck626':'aiLife626').onclick();assert.deepEqual(opens,[]);
+    el(button).onclick();await tick();
+    assert.deepEqual(opens,[mode]);assert.equal(el('aiSheet626').off,true);
+    assert.equal(state.sheetReturn[born?'nursery':'checkupNotes'],'moreSheet');
+    assert.equal(el(born?'#careAI624':'#fetalAI').open,true);
+    assert.equal(el('summary').focused,true);
+    requests[0].resolve(good);await tick();assert.equal(el('aiStatus626').value,'');
+  }
+});
+test('routing ignores a stale note fetch or comparison switch and respects active form input',async()=>{
+  for(const born of [false,true]){
+    const {el,state,ctx}=setup(born);
+    el('aiHome626').onclick();el(born?'aiLife626':'aiCheck626').onclick();
+    if(born)state.nursery.comparison=null;else ctx.noteState.seq++;
+    await tick();assert.equal(el('summary').focused,undefined);
+    const parent=el(born?'nursery':'checkupNotes');
+    parent.contains=()=>true;ctx.document.activeElement=el('typing');
+    el('aiHome626').onclick();el(born?'aiLife626':'aiCheck626').onclick();await tick();
+    assert.equal(el('summary').focused,undefined);
+  }
+});
+test('first visit shows a usable hint only after the notes actually load',()=>{
+  const {ctx,el}=setup();
+  el('fetalReport').hidden=true;
+  ctx.updateCheckHint626(false);assert.ok(el('aiCheckHint626').off);
+  ctx.updateCheckHint626(true);assert.equal(el('aiCheckHint626').off,false);
+  assert.match(el('aiCheckHint626').value,/3주.*주수/);
+  el('fetalReport').hidden=false;
+  ctx.updateCheckHint626(true);assert.ok(el('aiCheckHint626').off);
+});
+test('growth AI options require distinct days without duplicates and separate height methods',()=>{
+  const c=vm.createContext({});
+  vm.runInContext(source('growth'),c);
+  const a={day:'2025-03-05'},b={day:'2025-03-04'};
+  for(const i of [0,1,2,4]){
+    assert.ok(c.growthPair626([a,b],i));
+    for(const items of [[],[a],[a,a],[a,{...b,duplicate:true}],[{...a,duplicate:true},b]])assert.ok(!c.growthPair626(items,i));
+  }
+  assert.ok(!c.growthPair626([a,b],3));
+});

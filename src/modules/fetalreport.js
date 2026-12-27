@@ -63,9 +63,9 @@
         picker.id='fetalMetric';picker.setAttribute('aria-label','비교할 검진 항목');
         var newest=fields.map(function(f){return f.series.rows[0].date;}).sort().pop();
         fields.forEach(function(f){
-          var opt=duoNode('option',f.title);opt.value=f.key;picker.appendChild(opt);
+          var opt=duoNode('option',f.title+(f.series.reason?'':' · AI 가능'));opt.value=f.key;picker.appendChild(opt);
         });
-        var chosen=fields.find(function(f){return f.key===metric;})||fields.find(function(f){return f.series.rows[0].date===newest;});
+        var chosen=fields.find(function(f){return f.key===metric;})||fields.find(function(f){return !f.series.reason&&f.series.rows[0].date===newest;})||fields.find(function(f){return !f.series.reason;})||fields.find(function(f){return f.series.rows[0].date===newest;});
         picker.value=chosen.key;
         var job=fetalReportJob={token:token,metric:chosen.key,close:function(){},sync:function(){}};
         head.append(duoNode('h3','일콩이 검진 변화'),picker);
@@ -102,7 +102,7 @@
         picker.onchange=draw;draw();
       }
       function fetalExplainPanel(body,job,f,token,seq){
-        var s=f.series,pair=s.rows.slice(0,2).reverse(),left=0,enabled=false,checking=null,pending=null,alive=true;
+        var s=f.series,pair=s.rows.slice(0,2).reverse(),left=0,limit=0,enabled=false,checking=null,pending=null,alive=true;
         var box=duoNode('details'),status=duoNode('p','','upload-note'),preview=duoNode('p'),out=duoNode('div');
         var retry=duoButton('연결 상태 확인',check,'home-text-button'),confirm=duoNode('input'),label=duoNode('label');
         var send=duoButton('이 수치만 보내고 설명 보기',generate,'save'),cancel=duoButton('기다리기 취소',stop,'home-text-button');
@@ -117,7 +117,7 @@
         box.append(duoNode('summary','AI로 수치 이해하기 · 진료 질문'),
           duoNode('p','미리 준비한 내용 중에서 AI가 이 수치에 맞는 설명과 진료 질문 두 개를 골라 줘.','upload-note'),preview,
           duoNode('p','날짜·이름·메모·사진은 보내지 않아. 보낸 정보와 답변이 안전 점검 기록에 통상 최대 30일 남을 수 있어.','upload-note'),
-          duoNode('p','1인당 매월 3회야. 전송 후 실패·취소해도 횟수가 차감될 수 있어. 크레딧 소진 후에는 요금이 발생할 수 있어.','upload-note'),
+          duoNode('p','검진·성장·생활 해설은 한 사람의 월 횟수를 함께 써. 전송 후 실패·취소해도 횟수가 차감될 수 있어. 크레딧 소진 후에는 요금이 발생할 수 있어.','upload-note'),
           status,retry,label,send,cancel,out);
         body.appendChild(box);
         function current(){
@@ -129,8 +129,8 @@
           if(!pair.some(function(item){return item.id===noteState.editingId;}))return false;
           try{return (noteFormData().fetal||'')!==(JSON.parse(noteState.baseline).fetal||'');}catch(e){return true;}
         }
-        function balance(){return '이번 달 '+left+'회 남았어.';}
-        function remaining(n){return Number.isInteger(n)&&n>=0&&n<=3;}
+        function balance(){return left?'이번 달 앱에서 '+limit+'회 중 '+left+'회 남았어.':'이번 달 '+limit+'회를 모두 썼어. 다음 달에 다시 쓸 수 있어.';}
+        function remaining(n,max){return Number.isSafeInteger(max)&&max>0&&Number.isSafeInteger(n)&&n>=0&&n<=max;}
         function sync(){
           var other=fetalReportRequest&&fetalReportRequest.token===token&&fetalReportRequest!==pending;
           var blocked=locked()||changed(),ok=enabled&&left&&!answer&&!checking&&!other;
@@ -164,10 +164,10 @@
           reset();
           if(fetalReportRequest&&fetalReportRequest.token===token){text(status,'이전 요청이 끝나면 다시 확인해 줘.');return;}
           var tag=checking={};sync();text(status,'남은 횟수를 확인하고 있어.');
-          callApi('apiFetalAIStatusV622',[token],9000).then(unwrap).then(function(r){
+          callApi('apiFetalAIStatusV626',[token],9000).then(unwrap).then(function(r){
             if(!current()||checking!==tag)return;
-            if(!r||typeof r.enabled!=='boolean'||!remaining(r.remaining))throw Error();
-            checking=null;enabled=r.enabled;left=r.remaining;
+            if(!r||typeof r.enabled!=='boolean'||!remaining(r.remaining,r.limit))throw Error();
+            checking=null;enabled=r.enabled;left=r.remaining;limit=r.limit;
             text(status,enabled?balance():'지금은 AI에 연결할 수 없어. 수치는 계속 볼 수 있어.');sync();
           }).catch(function(){if(current()&&checking===tag){reset();text(status,'연결 상태를 확인하지 못했어.');}});
         }
@@ -185,14 +185,14 @@
           var tag=pending=fetalReportRequest={token:token};
           confirm.checked=false;sync();text(status,'선택한 항목의 설명을 준비하고 있어.');
           var payload={id:uuid(),metric:f.key,pair:pair.map(function(r){return {id:r.id,version:r.version};}),confirmed:true};
-          callApi('apiFetalExplainV622',[token,payload],27000).then(unwrap).then(function(r){
+          callApi('apiFetalExplainV626',[token,payload],27000).then(unwrap).then(function(r){
             if(!current()||pending!==tag)return;
-            if(!r||!remaining(r.remaining))throw Error();
+            if(!r||r.limit!==limit||!remaining(r.remaining,limit))throw Error();
             if(r.unavailable||changed()||locked()){
               var reason=r.unavailable?r.reason:'stale';
               reset();left=r.remaining;
-              var messages={stale:'검진 기록을 다시 확인해 줘. 노트를 닫았다 열면 최신 내용을 볼 수 있어.',limit:'이번 달 횟수를 모두 썼어.',busy:'잠시 뒤 다시 확인해 줘.',duplicate:'이미 보낸 요청이야.',capacity:'API 사용 한도를 확인해 줘.',timeout:'응답을 기다리다 시간이 지났어.'};
-              var suffix=reason==='stale'||reason==='disabled'?'':' '+balance();
+              var messages={stale:'검진 기록을 다시 확인해 줘. 노트를 닫았다 열면 최신 내용을 볼 수 있어.',limit:'이번 달 횟수를 모두 썼어.',busy:'마지막 요청에서 20초가 지난 뒤 다시 확인해 줘.',duplicate:'이미 보낸 요청이야.',budget:'일콩 전용 키의 월 예산을 모두 썼어.',billing:'OpenAI 결제 한도나 크레딧을 확인해 줘.',capacity:'지금은 요청이 제한돼 있어. 잠시 뒤 다시 확인해 줘.',setup:'연결 설정과 모델 권한을 확인해 줘.',timeout:'응답을 기다리다 시간이 지났어.'};
+              var suffix=reason==='stale'||reason==='disabled'||reason==='limit'?'':' '+balance();
               text(status,(messages[reason]||'설명을 받을 수 없어. 검진 수치는 그대로야.')+suffix);return;
             }
             if(typeof r.explanation!=='string'||!r.explanation.trim()||r.explanation.length>240||!Array.isArray(r.questions)||

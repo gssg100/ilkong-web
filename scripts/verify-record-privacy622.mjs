@@ -66,12 +66,12 @@ test('manual scenes and old captions cannot reach any provider route',()=>{
   const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
   const api=readFileSync(new URL('../src/modules/api.js',import.meta.url),'utf8');
   assert.doesNotMatch(app+src+api,/monthAIEditor|apiPolishMonthV619|apiMonthAIStatusV619|include modules\/monthai/);
-  assert.doesNotMatch(src,/apiFetalExplainV622|apiFetalAIStatusV622/);
+  assert.doesNotMatch(src,/apiFetalExplainV626|apiFetalAIStatusV626/);
 });
 test('prenatal AI generation is direct-only, never read fallback or automatic retries',()=>{
   const api=readFileSync(new URL('../src/modules/api.js',import.meta.url),'utf8');
-  for(const f of ['apiFetalExplainV622','apiFetalAIStatusV622'])assert.ok(api.includes(f+':true'));
-  assert.ok(api.includes("if(name==='apiFetalExplainV622') return send();"));
-  const start=api.indexOf("if(name==='apiFetalExplainV622'||");
+  for(const f of ['apiFetalExplainV626','apiFetalAIStatusV626'])assert.ok(api.includes(f+':true'));
+  assert.ok(api.includes("if(name==='apiFetalExplainV626') return send();"));
+  const start=api.indexOf("if(name==='apiFetalExplainV626'||");
   assert.ok(start>0);assert.match(api.slice(start,start+380),/return callSupabaseDirect\(name,args,timeout\);/);
 });

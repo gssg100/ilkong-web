@@ -22,7 +22,7 @@ function note(id,checkupDate,values){
 }
 const a=note('a','2026-03-01',{week:'24',day:'1',efw:'655',efwP:'<50',ref:'WHO',fl:'43.09',fhr:'141'});
 const b=note('b','2026-03-29',{week:'28',day:'1',efw:'1101',efwP:'46.5',ref:'WHO',fl:'50.98',fhr:'151'});
-const answer={explanation:'두 시점의 추정값이야.',questions:['배둘레도 확인할까요?','다음에 무엇을 확인하면 될까요?'],remaining:2};
+const answer={explanation:'두 시점의 추정값이야.',questions:['배둘레도 확인할까요?','다음에 무엇을 확인하면 될까요?'],limit:10,remaining:2};
 function setup(notes=[a,b]){
   const state={session:{token:'demo'}},noteState={notes,seq:1,owner:'demo',loaded:true},calls=[],toasts=[],root=node('div');
   const base={fetalReport:root,checkupNotes:node('div'),noteQuestions:node('textarea'),noteDate:node('input'),noteHistory:node('details'),noteList:node('div')};
@@ -35,7 +35,7 @@ function setup(notes=[a,b]){
     callApi:(name,args)=>new Promise((resolve,reject)=>calls.push({name,args,resolve,reject}))});
   vm.runInContext(src,ctx);ctx.renderFetalReport(notes);
   const buttons=()=>get('fetalOutput').all().filter(n=>n.tag==='button');
-  async function ready(status={enabled:true,remaining:3}){
+  async function ready(status={enabled:true,limit:10,remaining:10}){
     get('fetalAI').toggle();calls.at(-1).resolve(status);await flush();
   }
   function send(){get('fetalConfirm').choose();get('fetalSend').onclick();return calls.at(-1);}
@@ -86,10 +86,10 @@ test('saved source navigation does not overwrite the current unsaved note',()=>{
 });
 test('explicit consent and single flight, transport contains only metric, references and request metadata',async()=>{
   const {ready,send,get,calls}=setup();assert.equal(calls.length,0);
-  await ready();assert.equal(calls[0].name,'apiFetalAIStatusV622');assert.equal(calls[0].args.length,1);
+  await ready();assert.equal(calls[0].name,'apiFetalAIStatusV626');assert.equal(calls[0].args.length,1);
   assert(!get('fetalConfirm').checked&&get('fetalSend').disabled);
   get('fetalSend').onclick();assert.equal(calls.length,1);
-  const job=send();send();assert.equal(calls.length,2);assert.equal(job.name,'apiFetalExplainV622');
+  const job=send();send();assert.equal(calls.length,2);assert.equal(job.name,'apiFetalExplainV626');
   assert.deepEqual(JSON.parse(JSON.stringify(job.args)),['demo',{id:'synthetic',metric:'efw',pair:[{id:'a',version:'va'},{id:'b',version:'vb'}],confirmed:true}]);
   job.resolve(answer);await flush();assert.equal(get('noteQuestions').value,'가상 질문');
 });
@@ -108,13 +108,13 @@ test('closing panel or sheet, reloading, changing user, metric or sequence suppr
   }
 });
 test('no retry or question copying after malformed result, stale revision, unavailable or busy provider',async()=>{
-  for(const reply of [null,{...answer,remaining:5},{...answer,questions:['x\ny']},{...answer,questions:[]},{...answer,explanation:''},{unavailable:true,remaining:2,reason:'stale'},{unavailable:true,remaining:2,reason:'busy'}]){
+  for(const reply of [null,{...answer,remaining:11},{...answer,questions:['x\ny']},{...answer,questions:[]},{...answer,explanation:''},{unavailable:true,limit:10,remaining:2,reason:'stale'},{unavailable:true,limit:10,remaining:2,reason:'busy'}]){
     const o=setup();await o.ready();o.send().resolve(reply);await flush();
     assert(o.get('fetalOutput').hidden);assert.equal(o.calls.length,2);assert(!o.get('fetalConfirm').checked);
   }
 });
 test('disabled or exhausted AI, edited measurements and a conflict still preserve the local comparison',async()=>{
-  for(const status of [{enabled:false,remaining:0},{enabled:true,remaining:0},{enabled:true,remaining:null}]){
+  for(const status of [{enabled:false,limit:10,remaining:0},{enabled:true,limit:10,remaining:0},{enabled:true,limit:10,remaining:null}]){
     const o=setup();await o.ready(status);o.send();assert.equal(o.calls.length,1);assert.match(o.root.content(),/446 g/);
   }
   const o=setup();await o.ready();o.noteState.conflict=true;o.send();assert.equal(o.calls.length,1);
@@ -127,7 +127,7 @@ test('returning from another sheet clears AI text but a fresh explicit request s
   o.send().resolve(answer);await flush();assert.equal(o.calls.length,4);assert.equal(o.buttons().length,2);
 });
 test('stale measurement responses do not report a false zero quota or overwrite drafts',async()=>{
-  const o=setup();await o.ready();o.send().resolve({unavailable:true,reason:'stale',remaining:0});await flush();
+  const o=setup();await o.ready();o.send().resolve({unavailable:true,reason:'stale',limit:10,remaining:0});await flush();
   assert.match(o.get('fetalStatus').content(),/최신 내용/);assert(!o.get('fetalStatus').content().includes('0회'));
   assert.equal(o.get('noteQuestions').value,'가상 질문');
 });
@@ -135,6 +135,6 @@ test('cancelling in flight prevents a second automatic attempt when changing met
   const o=setup();await o.ready();const first=o.send();
   o.get('fetalCancel').onclick();o.get('fetalMetric').select('fl');o.get('fetalAI').toggle();
   assert.equal(o.calls.length,2);first.resolve(answer);await flush();assert(o.get('fetalOutput').hidden);
-  o.get('fetalRetry').onclick();assert.equal(o.calls.at(-1).name,'apiFetalAIStatusV622');
-  o.calls.at(-1).resolve({enabled:true,remaining:2});await flush();assert(!o.get('fetalConfirm').checked);
+  o.get('fetalRetry').onclick();assert.equal(o.calls.at(-1).name,'apiFetalAIStatusV626');
+  o.calls.at(-1).resolve({enabled:true,limit:10,remaining:2});await flush();assert(!o.get('fetalConfirm').checked);
 });

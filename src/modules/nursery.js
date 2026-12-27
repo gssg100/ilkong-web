@@ -28,6 +28,7 @@
       }
       function renderFamilyActions(p){
         var born=!!(p&&p.phase==='BORN');
+        if(typeof renderAIEntry626==='function')renderAIEntry626(p);
         el('pregActions').classList.toggle('hidden',!p||born);
         updateCareHome(born,false);
         if(typeof careSync623==='function'&&state.nursery)careSync623(false);
@@ -62,6 +63,7 @@
         text(el('moreGroup0'),born?'돌봄 · 건강':'검진 · 출산 준비');
       }
       function resetNursery(){
+        if(typeof resetAIGuide626==='function')resetAIGuide626(true);
         if(typeof careHide623==='function')careHide623();
         el('moreSheet').querySelectorAll('details[open]').forEach(function(panel){panel.open=false;});
         renderPhaseMenus({phase:'PREGNANCY'});
@@ -154,7 +156,7 @@
         text(el('careStatus'),c.dirty?'이 기기에 있는 초안을 열었어.':'공유하면 두 사람의 기록에 글로 남아.');
         syncCareControls(c);
       }
-      function openNursery(filter){
+      function openNursery(filter,preview){
         if(!state.session||state.logoutBusy)return;
         moveOldCare();
         var c=state.nursery;
@@ -177,7 +179,7 @@
         if(typeof careSync623==='function')careSync623(true);
         loadCare(c,false);
         loadCareDay(c,today());
-        renderCareQueue();flushCareQueue();
+        renderCareQueue();if(!preview)flushCareQueue();
       }
       function closeNursery(){
         var c=state.nursery;
