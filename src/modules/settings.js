@@ -264,6 +264,7 @@
         if(typeof resetOutbox==='function')resetOutbox();
         resetConversations();
         state.pushIssue='';pushBusy(false);
+        if(typeof resetPush631==='function')resetPush631();
         state.loginAttemptGeneration++;
         state.loginBusy=false;
         resetFamilyInterface();state.lastGuide=null;

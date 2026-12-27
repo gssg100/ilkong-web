@@ -105,20 +105,20 @@
         text(button,hand&&enabled?'인수인계 · '+hand.preview.replace(/^\d\d:\d\d\s*/, '').slice(0,40)+'  ›':'');
       }
       // Keep each successful page separate. The first page of all news is not a comment list.
-      function refreshNews(force,more,reset){
+      function refreshNews(force,more,reset,autoMarks){
         if(!state.session||state.logoutBusy)return;
         var owner=state.session.token,stamp=Date.now();
         var viewing=state.discussion&&state.discussion.back==='newsSheet'||!el('newsSheet').classList.contains('hidden');
         var filter=viewing?state.newsFilter||'all':'all';
         if(!state.newsPages||state.newsOwner!==owner){
-          state.newsPages=new Map();state.newsOwner=owner;state.newsJob=null;state.newsAt=0;
+          state.newsPages=new Map();state.newsOwner=owner;state.newsSummary=null;state.lastMark631='';state.newsJob=null;state.newsAt=0;
         }
         var previous=state.newsPages.get(filter),active=state.newsJob;
         if(more&&(!previous||!previous.cursor||active&&active.filter===filter&&active.loading))return;
         // Background checks, replies and pin changes must not replace a longer list with page one.
         if(viewing&&previous&&previous.depth>1&&!more&&!reset)return;
         if(!force&&active&&active.filter===filter&&state.newsAt&&stamp-state.newsAt<25000)return;
-        var job=state.newsJob={filter:filter,more:!!more,loading:true},pinsVersion=state.pinsVersion;
+        var job=state.newsJob={filter:filter,more:!!more,loading:true,autoMarks:autoMarks},pinsVersion=state.pinsVersion;
         state.newsAt=stamp;state.newsPaging=!!more;
         function current(){
           return state.session&&state.session.token===owner&&!state.logoutBusy&&state.newsJob===job;
@@ -164,13 +164,29 @@
           state.newsPages.set(filter,{news:data.events,pins:marked?data.pins:[],depth:state.newsDepth,cursor:state.newsCursor});
           state.newsPaging=false;job.loading=false;
           paintNewsSummary();
-          if(!el('newsSheet').classList.contains('hidden'))renderNews();
+          if(!el('newsSheet').classList.contains('hidden')){
+            if(marked&&state.newsFilter===filter){
+              var preferred=markFilter631();
+              if(autoMarks&&preferred!==filter){chooseNews(preferred);return;}
+              if(data.pins.some(function(x){return x.kind===filter;}))state.lastMark631=filter;
+            }
+            renderNews();
+          }
         }).catch(failed);
       }
       function newsPage(){
         if(state.session&&state.newsOwner===state.session.token&&state.newsPages)return state.newsPages.get(state.newsFilter);
       }
+      function markFilter631(){
+        if(!state.session||state.newsOwner!==state.session.token)return 'later';
+        var s=state.newsSummary;
+        if(s&&s.keep>0&&s.later===0)return 'keep';
+        if(s&&s.later>0&&s.keep===0)return 'later';
+        return state.lastMark631||'later';
+      }
       function chooseNews(filter,reopen){
+        var auto=filter==='marked';
+        if(auto)filter=markFilter631();
         var sheet=el('newsSheet').querySelector('.sheet'),last=newsPage();
         if(last&&!reopen)last.top=sheet.scrollTop;
         state.newsFilter=filter==='unread'?'comment':filter||'all';
@@ -190,7 +206,8 @@
         if(!reopen&&page&&page.depth>1){
           state.newsJob={filter:kind,failed:navigator.onLine===false};state.newsPaging=false;
           renderNews();
-        }else refreshNews(true,false,true);
+          if(marked&&page.pins.length)state.lastMark631=kind;
+        }else refreshNews(true,false,true,auto);
         sheet.scrollTop=reopen?0:page&&page.top||0;
       }
       function openNews(filter){
@@ -211,6 +228,9 @@
         var root=el('newsList'),sheet=root.closest('.sheet'),top=sheet.scrollTop;
         var page=newsPage(),items=page?newsGroups(page):[];
         var job=state.newsJob&&state.newsJob.filter===state.newsFilter?state.newsJob:{};
+        var s=state.newsSummary,counts=s&&state.session&&state.newsOwner===state.session.token&&Number.isSafeInteger(s.keep)&&Number.isSafeInteger(s.later);
+        text(el('newsLater'),'나중에 답하기'+(counts?' '+s.later:''));
+        text(el('newsKeep'),'보관'+(counts?' '+s.keep:''));
         var focus=document.activeElement,focused=focus&&root.contains(focus);
         var focusId=focused&&focus.dataset.newsId;
         var anchor=top>0&&root.dataset.filter===state.newsFilter&&Array.from(root.querySelectorAll('[data-news-id]')).find(function(row){
@@ -258,13 +278,14 @@
           root.appendChild(row);
         });
         if(job.failed){
-          var retry=reactionButton('secondary',job.more?'이전 소식 다시 시도':'다시 시도',function(){refreshNews(true,job.more,true);});
+          var retry=reactionButton('secondary',job.more?'이전 소식 다시 시도':'다시 시도',function(){refreshNews(true,job.more,true,job.autoMarks);});
           retry.id='newsRetry';
           if(job.more)root.appendChild(retry);else root.prepend(retry);
         }else if(!items.length&&page&&!job.loading&&!page.cursor){
           var empty={fresh:'안 본 새 글이 없어.',comment:'아직 받은 댓글이나 답글이 없어.',later:'댓글의 ‘더보기 → 나중에 답하기’를 누르면 여기에서 이어서 답할 수 있어.',keep:'댓글에서 ‘더보기 → 이 댓글 보관’을 눌러 봐.'};
           var note=document.createElement('p');note.className='news-empty';note.setAttribute('role','status');
-          note.textContent=empty[state.newsFilter]||'이곳에 표시할 소식이 없어.';
+          var none=counts&&!s.keep&&!s.later&&(state.newsFilter==='later'||state.newsFilter==='keep');
+          note.textContent=none?'댓글의 더보기에서 ‘나중에 답하기’나 ‘이 댓글 보관’을 골라 줘. 표시는 나만 볼 수 있어.':empty[state.newsFilter]||'이곳에 표시할 소식이 없어.';
           root.appendChild(note);
           if(state.newsFilter==='later'||state.newsFilter==='keep'){
             root.appendChild(reactionButton('secondary','댓글 보기',function(){
@@ -404,7 +425,8 @@
         ['threadImage','momentPhotos','pairBody'].forEach(function(id){el(id).replaceChildren();});
         hide(el('pairSheet'));
         state.news=null;state.newsAt=0;state.newsJob=null;state.threadStore=null;state.discussion=null;
-        state.newsPages=null;state.newsOwner=null;state.newsFilter='all';
+        state.newsPages=null;state.newsOwner=null;state.newsFilter='all';state.lastMark631='';
+        text(el('newsLater'),'나중에 답하기');text(el('newsKeep'),'보관');
         state.newsSummary=null;state.visibleMarks=null;state.markRequest=null;state.featuredNews=[];state.newsCursor=null;state.newsPageFilter='';state.newsDepth=0;state.newsPaging=false;
         ['newsSheet','discussion','homeHandover'].forEach(function(id){hide(el(id));});
         ['discussionBody','newsList','homeHandover','newsState'].forEach(function(id){el(id).replaceChildren();});
@@ -431,12 +453,17 @@
         el('newsFilter').onchange=function(){chooseNews(this.value);};
         el('newsAll').onclick=function(){chooseNews('all');};
         el('newsComments').onclick=function(){chooseNews('comment');};
-        el('newsMarked').onclick=function(){chooseNews('later');};
+        el('newsMarked').onclick=function(){chooseNews('marked');};
         el('newsLater').onclick=function(){chooseNews('later');};
         el('newsKeep').onclick=function(){chooseNews('keep');};
         el('closeDiscussion').onclick=closeDiscussion;
         el('viewerReply').onclick=function(){if(state.viewerPost)openDiscussion(state.viewerPost.id,'',{back:'photoViewer',write:true});};
-        el('showHandover').onchange=function(){storageSet('ilkong_hide_handover_'+currentUserId(),this.checked?'0':'1');paintNewsSummary();};
+        el('showHandover').onchange=function(){
+          if(!storageSet('ilkong_hide_handover_'+currentUserId(),this.checked?'0':'1')){
+            this.checked=!this.checked;toast('기기에 선택을 저장하지 못했어.');return;
+          }
+          paintNewsSummary();
+        };
         if(navigator.serviceWorker&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener('message',function(event){
           var data=event.data;
           if(data&&data.kind==='ilkong-shell'&&window.__ilkongScreenUpdated)return window.__ilkongScreenUpdated(data.version);

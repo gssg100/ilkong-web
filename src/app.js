@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.30.0';
+      var VERSION = '6.31.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-27',
         timezone: 'Asia/Seoul',
         notes: [
-          '성장 리포트에서 두 측정 간격과 생활을 기록한 날, 비교를 보류한 이유 확인하기',
-          '질문과 항목 1~2개를 골라 보낼 내용을 확인하고 AI 해설 보기',
-          '같은 탭에서 해설 다시 보고 필요한 질문만 검진노트 초안에 담기'
+          '사진을 다시 고르지 않고 한 글로 남기거나 촬영일별로 나누기',
+          '표시한 댓글에서 나중에 답할 댓글과 보관한 댓글 바로 찾기',
+          '이 기기의 알림과 앱 안의 소식을 나눠 설정하고 저장 상태 확인하기'
         ],
         history: [
+          {version:'6.30.0',date:'2026-12-27',notes:[
+            '성장 리포트에서 두 측정 간격과 생활을 기록한 날, 비교를 보류한 이유 확인하기',
+            '질문과 항목 1~2개를 골라 보낼 내용을 확인하고 AI 해설 보기',
+            '같은 탭에서 해설 다시 보고 필요한 질문만 검진노트 초안에 담기'
+          ]},
           {version:'6.29.0',date:'2026-12-27',notes:[
             '기기에 초안이 보관됐는지 확인하고 실패한 저장 이어서 하기',
             '홈에서 소식 옆에 내 바로가기를 두고 더보기에서 바로 교체하기',
@@ -3748,15 +3753,7 @@
         try{
           if(window.IlkongNotify&&typeof window.IlkongNotify.setPrefs==='function') window.IlkongNotify.setPrefs(JSON.stringify(pref));
         }catch(bridgeError){}
-        var parts=[];
-        if(pref.post) parts.push('새 기록');
-        if(pref.care)parts.push('돌봄');if(pref.handover)parts.push('인수인계');
-        if(pref.comment) parts.push('댓글·답글');
-        if(pref.reaction) parts.push('공감');
-        var label=parts.length?'선택 항목 · '+parts.join(' · '):'알림을 모두 꺼둔 상태';
-        if(pref.hidePreview) label+=' · 내용 숨김';
-        if(pref.quiet) label+=' · 밤에는 조용히';
-        if(el('notifyStatus')) text(el('notifyStatus'),label+(kept?'':' · 기기 저장 공간을 확인해 줘.'));
+        state.pushLocalError=!kept;return kept;
       }
 
       function urlBase64ToUint8Array(base64String) {
@@ -4503,6 +4500,7 @@
         if(composerDraftLocked()){toast('중단된 사진 저장을 먼저 완료하면 내용을 수정할 수 있어.');return;}
         var used=state.composerMode==='edit'?(state.editExistingImages||[]).length:0;
         var files=Array.prototype.slice.call(fileList||[]), room=Math.max(0,MAX_IMAGES-used-state.images.length); files=files.slice(0,room);
+        if(typeof photoOverflow631==='function')photoOverflow631(fileList&&fileList.length||0,files.length);
         if(!files.length&&fileList&&fileList.length){ toast('최대 '+MAX_IMAGES+'장 · 추가한 사진 없음 · '+fileList.length+'장 제외'); return; }
         if(files.length) markComposerMutation();
         files.forEach(function(file){
@@ -4518,7 +4516,7 @@
         var item=null; for(var i=0;i<state.images.length;i++) if(state.images[i].status==='queued'){item=state.images[i];break;}
         if(!item){ persistPendingSave(); return; }
         state.imageQueueRunning=true; item.status='processing'; renderPreviews();
-        var date=state.composerMode==='create'&&!state.recordDateManual&&typeof readPhotoDay==='function'?readPhotoDay(item.file):Promise.resolve('');
+        var date=state.composerMode==='create'&&typeof readPhotoDay==='function'?readPhotoDay(item.file):Promise.resolve('');
         Promise.all([compressImageAdaptive(item.file),date]).then(function(pair){
           var result=pair[0];item.shotDay=pair[1];item.dataUrl=result.dataUrl;item.thumbnailDataUrl=result.thumbnailDataUrl;
           item.width=result.width;item.height=result.height;item.status='ready';item.file=null;

@@ -115,3 +115,38 @@ test('offline tabs invalidate in-flight responses and do not mix private marks',
   f.c.chooseNews('keep');assert.deepEqual(f.rows(),['keep:a']);
   f.c.reconcileThread({id:'p',comments:[{id:'a',deleted:true}]});f.c.renderNews();assert.deepEqual(f.rows(),[]);
 });
+
+const summary=(later,keep,filter)=>({...data([],null,filter&&({later,keep})[filter]?[mark('fixture',filter)]:[]),summary:{later,keep,fresh:0}});
+test('marked entry opens the populated shelf without an empty request and remembers the last shelf',async()=>{
+  for(const counts of [[0,1],[2,0],[1,1]]){
+    const f=fixture(),first=counts[0]?'later':'keep';
+    f.c.chooseNews('all');f.request().resolve(summary(...counts));await tick();
+    f.c.chooseNews('marked');assert.equal(f.request().filter,first);
+    f.request().resolve(summary(...counts,first));await tick();assert.equal(f.empty(),false);
+    assert.equal(f.requests.length,2);
+    assert.equal(f.el('newsKeep').textContent,'보관 '+counts[1]);
+    f.c.chooseNews('keep');f.request().resolve(summary(1,1,'keep'));await tick();
+    f.c.chooseNews('comment');f.request().resolve(summary(1,1));await tick();
+    f.c.chooseNews('marked');assert.equal(f.request().filter,'keep');
+    f.request().resolve(summary(1,1,'keep'));await tick();assert.deepEqual(f.rows(),['keep:fixture']);
+  }
+});
+test('stale counts allow only one correction and explicit shelf navigation always wins',async()=>{
+  const f=fixture();f.c.chooseNews('marked');const initial=f.request();
+  assert.equal(initial.filter,'later');initial.resolve(summary(0,2,'later'));await tick();
+  assert.equal(f.request().filter,'keep');assert.equal(f.empty(),false);
+  f.request().resolve(summary(2,0,'keep'));await tick();assert.equal(f.requests.length,2);
+  f.c.chooseNews('keep');f.request().resolve(summary(1,0,'keep'));await tick();
+  assert.equal(f.state.newsFilter,'keep');assert.equal(f.empty(),true);assert.equal(f.requests.length,3);
+  f.c.chooseNews('marked');const pending=f.request();f.c.chooseNews('comment');
+  pending.resolve(summary(0,1));await tick();assert.equal(f.request().filter,'comment');
+  assert.equal(f.requests.length,5);
+});
+test('empty marks explain both private actions, offline and switched users never inherit a shelf',async()=>{
+  const f=fixture();f.c.chooseNews('marked');f.request().resolve(summary(0,0));await tick();
+  assert.ok(f.el('newsList').children.some(n=>n.className==='news-empty'&&/나중에 답하기.*이 댓글 보관.*나만/.test(n.textContent)));
+  f.c.chooseNews('keep');f.request().resolve(summary(1,1,'keep'));await tick();
+  f.c.navigator.onLine=false;f.c.chooseNews('marked');assert.deepEqual(f.rows(),['keep:fixture']);
+  f.state.session={token:2};f.c.chooseNews('marked');assert.equal(f.state.newsFilter,'later');
+  assert.deepEqual(f.rows(),[]);assert.equal(f.el('newsKeep').textContent,'보관');
+});

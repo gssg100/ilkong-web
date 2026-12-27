@@ -25,7 +25,7 @@
           if(state.saving||state.composerClosing||state.checkinBusy||state.pastPhotos&&state.pastPhotos.saving){setTimeout(expire,60);return;}
           function visible(id){return !el(id).classList.contains('hidden');}
           var resume={user:currentUserId()},d=state.discussion;
-          if(state.pastPhotos){
+          if(state.pastPhotos&&!state.pastPhotos.split){
             resume.screen='past';resume.photos=state.pastPhotos.rows.map(function(row){
               return {image:row.image,failed:!row.image,day:row.day,shot:row.shot};
             });

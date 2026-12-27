@@ -135,24 +135,54 @@
           return originalPhotoDay(new Uint8Array(await file.slice(0,1048576).arrayBuffer()),limit);
         }catch(error){return '';}
       }
+      function photoOverflow631(count,added){
+        var notice=el('photoOverflow631');
+        text(notice,count>added?'최대 '+MAX_IMAGES+'장 · '+added+'장 추가 · '+(count-added)+'장 제외. 남길 사진을 확인해 줘.':'');
+        notice.classList.toggle('hidden',count<=added);
+      }
       function paintPhotoDay(){
         var panel=el('photoDay'),list=el('photoDayChoices');
         if(!panel||!list)return;
         list.replaceChildren();hide(panel);
-        if(state.recordDateManual||state.composerMode!=='create'||state.saveAttempt||state.answerPrompt||state.saving||state.offlineQueued)return;
+        var old=panel.querySelector&&panel.querySelector('#oneDay631');
+        if(old&&old.remove)old.remove();
+        if(!state.images.length){photoOverflow631(0,0);return;}
+        if(state.composerMode!=='create'||state.saveAttempt||state.answerPrompt||state.saving||state.offlineQueued||state.pastPost)return;
         var days=[],missing=0,limit=today();
-        if(state.images.some(function(x){return x.status==='queued'||x.status==='processing';}))return;
+        if(state.images.some(function(x){return x.status!=='ready'||x.uploadedPostId||x.uploadedImageId;}))return;
         state.images.forEach(function(item){
-          if(item.status!=='ready')return;
-          if(!item.shotDay||!isPhotoDay(item.shotDay,limit)){missing++;return;}
+          if(!isPhotoDay(item.shotDay,limit)){missing++;return;}
           if(!days.includes(item.shotDay))days.push(item.shotDay);
         });
-        if(!days.some(function(day){return day<limit;}))return;
+        var split=state.images.length>1&&(days.length>1||missing>0);
+        if(!split&&(state.recordDateManual||!missing&&days[0]===limit))return;
         var key=state.images.map(function(x){return x.id;}).join('/');
         if(state.dismissedPhotoDay===key)return;
-        text(el('photoDayNote'),days.length===1&&!missing?'이 사진을 찍은 날로 기록할까?':'촬영일이 서로 다르거나 없는 사진이 있어. 이 글 전체에 쓸 날짜를 골라 줘.');
-        days.sort().forEach(function(day){
-          list.appendChild(reactionButton('secondary',day.replace(/-/g,'. ')+'로 남기기',function(){
+        var note=missing?'날짜 확인 필요 · '+missing+'장':'사진 '+state.images.length+'장 · 촬영일 '+days.length+'개';
+        text(el('photoDayNote'),split?note+' 어떻게 남길까?':missing?note:'이 사진을 찍은 날로 기록할까?');
+        if(split){
+          var button=reactionButton('secondary','날짜별로 나누기',function(){
+            if(state.composerClosing||state.saving||state.saveAttempt||state.answerPrompt||state.offlineQueued||state.composerMode!=='create')return;
+            if(state.images.some(function(x){return !isPersistentImageDataUrl(x.dataUrl);})){toast('열리지 않는 사진은 다시 골라 줘.');return;}
+            if(isImeComposing(state.compositionTarget)){toast('입력 중인 글자를 먼저 완성해 줘.');return;}
+            var rows=state.images.map(function(image){
+              var day=isPhotoDay(image.shotDay,today())?image.shotDay:'';
+              return {image:image,day:day,shot:day};
+            });
+            openPastPhotos(rows,composerSignature());
+          });
+          button.id='splitPhotos631';button.setAttribute('aria-haspopup','dialog');list.appendChild(button);
+        }else if(missing)list.appendChild(reactionButton('secondary','기록 날짜 확인하기',function(){
+          el('advancedFields').open=true;el('recordDate').focus();
+        }));
+        var choices=list;
+        if(split&&!state.recordDateManual&&days.length){
+          var more=document.createElement('details'),summary=document.createElement('summary');
+          more.id='oneDay631';text(summary,'다른 날짜로 한 글');choices=document.createElement('div');
+          more.append(summary,choices);panel.appendChild(more);
+        }
+        if(!state.recordDateManual)days.sort().forEach(function(day){
+          choices.appendChild(reactionButton('secondary',day.replace(/-/g,'. ')+(split?'로 한 글':'로 남기기'),function(){
             if(state.saving||state.composerMode!=='create'||state.recordDateManual||state.saveAttempt)return;
             el('recordDate').value=day;
             el('recordDate').dispatchEvent(new Event('change',{bubbles:true}));
@@ -160,6 +190,8 @@
             hide(panel);
           }));
         });
-        el('keepPhotoDay').onclick=function(){state.dismissedPhotoDay=key;hide(panel);};
+        var keep=el('keepPhotoDay');
+        text(keep,split?'한 글로 남기기 · '+el('recordDate').value:'기록 날짜 그대로 두기');
+        keep.onclick=function(){state.dismissedPhotoDay=key;hide(panel);};
         show(panel);
       }
