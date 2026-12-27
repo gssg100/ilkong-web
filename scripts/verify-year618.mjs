@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const code=['duo','library','nursery','reactions','year'].map(name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8')).join('\n');
+const code=['duo','library','nursery','reactions','stickers','year'].map(name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8')).join('\n');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function node(tag){
   const names=new Set();
@@ -126,4 +126,23 @@ test('query edit invalidates an outstanding response and only opens live matchin
   assert.ok(row.children[1].innerHTML.includes('&lt;img&gt;'));row.click();
   assert.equal(discussions[0][1],'new');assert.equal(discussions[0][2].back,'yearSheet');
   get('yearQuery').oninput();row.click();assert.equal(discussions.length,1);
+});
+
+test('year search skips a storage-only hit but keeps its page offset and shows the visible sticker name',async()=>{
+  const {get,open,pages,submit,discussions}=fixture();
+  await open();get('yearFind').click();get('yearQuery').value='일콩';submit();
+  const fake=page('first');
+  fake.posts[0].comments=[{id:'hidden',content:'〔일콩·푹 자〕'}];
+  pages[0].resolve(fake);await flush();
+  assert.equal(get('yearResults').childElementCount,0);
+  assert.match(get('yearSearchStatus').words,/지금까지 찾은 기록 0개/);
+  get('yearMore').click();assert.equal(pages[1].args.offset,1);
+  const hit=page('second',1);
+  hit.posts[0].comments=[{id:'real',content:'일콩아 〔일콩·푹 자〕'}];
+  pages[1].resolve(hit);await flush();
+  const row=get('yearResults').children[0];
+  assert.equal(get('yearResults').childElementCount,1);
+  assert.match(row.children[1].innerHTML,/일콩<\/mark>아 \[푹 자\]/);
+  assert.match(get('yearSearchStatus').words,/전체 1개 중 1개/);
+  row.click();assert.equal(discussions[0][1],'real');
 });

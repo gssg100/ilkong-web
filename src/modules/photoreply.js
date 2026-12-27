@@ -2,9 +2,14 @@
         var post=state.viewerPost,busy=!!(post&&state.engagementBusy[post.id]);
         el('photoActions').querySelectorAll('[data-mood]').forEach(function(button){
           var index=reactionOptions.findIndex(function(option){return option[0]===button.dataset.mood;});
-          if(index>=0)button.replaceChildren(beanIcon(beanSlot(),index));
+          var selected=!!(post&&post.reactions&&post.reactions.my===button.dataset.mood);
+          if(index>=0){
+            button.replaceChildren(beanIcon(beanSlot(),index));
+            button.title=reactionActionLabel(button.dataset.mood,selected);
+            button.setAttribute('aria-label',button.title);
+          }
           button.disabled=busy;
-          button.setAttribute('aria-pressed',post&&post.reactions&&post.reactions.my===button.dataset.mood?'true':'false');
+          button.setAttribute('aria-pressed',String(selected));
         });
         el('photoSend').disabled=busy;
       }

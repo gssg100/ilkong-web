@@ -64,12 +64,14 @@ test('album follows displayed month order and deduplicated photo ids; wrap updat
   assert.equal(el('viewerTitle').textContent,'2026.12.02 · A');
   assert.equal(el('viewerCaption').textContent,'first');
   assert.equal(mood.attrs['aria-pressed'],'true');
+  assert.equal(mood.attrs['aria-label'],'“사랑해” 공감 취소하기');
   assert.equal(mood.children[0].className,'bean sprout3');
   c.moveViewer(1);
   assert.equal(state.viewerPost.id,'b');
   assert.equal(el('viewerTitle').textContent,'2026.11.14 · B');
   assert.equal(el('viewerCaption').textContent,'second');
   assert.equal(mood.attrs['aria-pressed'],'false');
+  assert.equal(mood.attrs['aria-label'],'“사랑해”로 공감하기');
   c.moveViewer(1);c.moveViewer(1);
   assert.equal(state.viewerPost.id,'c');
   c.moveViewer(1);

@@ -26,7 +26,7 @@
         label.textContent=(n.type==='care'?'돌봄 기록':'같은 글의 공감')+' '+(group.length-1)+'개 더 보기';
         details.appendChild(label);
         group.slice(1).forEach(function(item){
-          details.appendChild(reactionButton('news-jump',item.title+' · '+String(item.preview||'').slice(0,70)+' ›',function(){
+          details.appendChild(reactionButton('news-jump',newsReactionTitle(item)+' · '+newsPreview(item).slice(0,70)+' ›',function(){
             openDiscussion(item.postId,item.commentId,{back:'newsSheet'});
           }));
         });
@@ -201,7 +201,7 @@
             if(row){row.focus({preventScroll:true});row.scrollIntoView({block:'center'});}
             toast(existing.done?'이 댓글로 만든 할 일은 이미 완료했어.':'이 댓글로 만든 할 일이 있어. 필요하면 내용을 수정해 줘.');return;
           }
-          var content=String(comment.content||''),id=uuid();
+          var content=stickerText(comment.content),id=uuid();
           editPreparationTask({id:id,title:content.slice(0,200).replace(/[\uD800-\uDBFF]$/,'').replace(/\s+/g,' '),note:content.length>200?content:'',sourceUrl:source});
           if(!preparationState.taskDraft||preparationState.taskDraft.id!==id)return;
           var input=el('prepTaskEditor').querySelector('input[name=title]');

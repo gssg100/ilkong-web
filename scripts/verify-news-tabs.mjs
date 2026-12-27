@@ -4,19 +4,19 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 const read=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8');
-const scripts=['conversation','together','pwa','stickers'].map(name=>read('modules/'+name+'.js')).join('\n');
+const scripts=['reactions','conversation','together','pwa','stickers'].map(name=>read('modules/'+name+'.js')).join('\n');
 const row=(id,type='comment')=>({id,type,postId:'p',commentId:id,preview:id,title:'example'});
 const mark=(id,kind)=>({...row(id,kind),id:kind+':'+id,kind});
 const tick=()=>new Promise(done=>setImmediate(done));
 const data=(events=[],nextCursor=null,pins=[])=>({events,nextCursor,pins,summary:{fresh:0}});
-function fixture(){
+function fixture(full=false){
   const sheet={scrollTop:0},nodes={},requests=[];
   function node(){
     const flags=new Set();
     return {attributes:{},textContent:'',dataset:{},children:[],
       closest:()=>sheet,querySelector:()=>sheet,querySelectorAll:()=>[],contains:()=>false,
       classList:{contains:k=>flags.has(k),toggle:(k,v)=>v?flags.add(k):flags.delete(k)},
-      setAttribute(k,v){this.attributes[k]=v;},
+      setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,f){this[k]=f;},
       append(...parts){this.children.push(...parts);},appendChild(n){this.append(n);},
       prepend(n){this.children.unshift(n);},replaceChildren(...parts){this.children=parts;}
     };
@@ -25,18 +25,54 @@ function fixture(){
   const state={session:{token:1},pins:[],pinsVersion:{},newsFilter:'all'};
   const c=vm.createContext({state,el,text:(n,v)=>{n.textContent=v;},document:{createElement:node},
     navigator:{onLine:true},openOverlaySheet(){},loadSharedChanges(){},applySeenPosts(){},
-    reactionButton:(className,textContent,click)=>Object.assign(node(),{className,textContent,click}),
     unwrap:x=>x,callApi(name,args){
       assert.equal(name,'apiFamilyActivityV630');
       return new Promise((resolve,reject)=>requests.push({...args[2],resolve,reject}));
     }});
   vm.runInContext(scripts,c);
-  c.paintNewsSummary=()=>{};c.appendNewsActions=()=>{};
+  c.paintNewsSummary=()=>{};if(!full)c.appendNewsActions=()=>{};
   const list=()=>el('newsList').children;
   return {c,el,state,requests,sheet,request:()=>requests.at(-1),status:()=>el('newsState').textContent,
     empty:()=>list().some(n=>n.className==='news-empty'),retry:()=>list().find(n=>n.id==='newsRetry'),
     rows:()=>list().filter(n=>n.className==='news-entry').map(n=>n.children[0].dataset.newsId)};
 }
+
+test('reply context and grouped reactions use sticker labels without changing post titles or drafts',async()=>{
+  const f=fixture(true),t=f.c.stickerToken(1),r={...row('reply'),title:'답글',context:t,preview:t};
+  const events=[r,{...row('a','reaction'),preview:t},{...row('b','reaction'),preview:t},{...row('post','post'),commentId:'',preview:t}];
+  f.c.chooseNews('all');f.request().resolve(data(events));await tick();
+  const list=f.el('newsList').children;
+  assert.deepEqual(list[0].children[0].children.slice(-2).map(x=>x.textContent),['“[푹 자]”','[푹 자]']);
+  assert.equal(list[1].children[1].children[1].textContent,'example · [푹 자] ›');
+  assert.equal(list[2].children[0].children.at(-1).textContent,t);
+  assert.equal(r.preview,t);
+  assert.equal(f.c.stickerPreview('ㄱ'.repeat(44)+'〔일콩·',48),'ㄱ'.repeat(44)+'…');
+});
+
+test('draft list uses a readable reply label, confirms dismissal, and keeps original retry data',()=>{
+  const f=fixture(),r={postId:'p',parent:'c',name:'별',value:f.c.stickerToken(1)};
+  const before=JSON.stringify(r),list=f.el('drafts');
+  let asked='';
+  f.c.threadDrafts=()=>[r];
+  f.c.confirm=value=>{asked=value;return false;};
+  f.c.showThreadDrafts(list);
+  const [open,discard]=list.children[0].children;
+  assert.equal(open.textContent,'별에게 쓸 답글 · [푹 자]  ›');
+  discard.click();
+  assert.match(asked,/별에게 쓸 답글 초안을 버릴까/);
+  assert.equal(JSON.stringify(r),before);
+});
+
+test('news strips clipped sticker codes at server and local limits only from comment previews',()=>{
+  const {c}=fixture();
+  for(const limit of [80,140,160]){
+    const type=limit===80?'reaction':'comment',prefix='가'.repeat(limit-6);
+    const preview=prefix+'〔일콩·푹 ';
+    assert.equal(c.newsPreview({type,commentId:'c',preview}),prefix+'…');
+    assert.equal(c.newsPreview({type,preview}),preview);
+    assert.equal(c.newsPreview({type,commentId:'c',preview:'〔일콩·알 수 없음〕'}),'〔일콩·알 수 없음〕');
+  }
+});
 
 test('direct news choices keep every old route except automatic comment reminders',()=>{
   const html=read('index.template.html');
@@ -157,4 +193,16 @@ test('a marked comment uses a concise label, without replacing the original or u
   const item=f.el('newsList').children.find(n=>n.className==='news-entry');
   assert.equal(item.children[0].children.at(-1).textContent,'식사 [내가 할게]');
   assert.equal(source.preview,raw);
+});
+
+test('all reaction news headings distinguish the target and the quoted expression without guessing new formats',()=>{
+  const {c}=fixture();
+  for(const [emoji,label] of c.reactionOptions)for(const kind of ['기록','댓글','답글']){
+    const title=emoji+' 내 '+kind+'에 공감';
+    assert.equal(c.newsReactionTitle({type:'reaction',title}),'내 '+kind+'에 남긴 반응 “'+label+'”');
+    assert.equal(c.newsReactionTitle({type:'post',title}),title);
+  }
+  for(const title of ['🌙 내 기록에 공감','🫶 다른 알림','새 기록']){
+    assert.equal(c.newsReactionTitle({type:'reaction',title}),title);
+  }
 });

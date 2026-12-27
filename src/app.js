@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.33.0';
+      var VERSION = '6.33.1';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-27',
         timezone: 'Asia/Seoul',
         notes: [
-          '댓글 옆 스티커를 누르면 새싹콩과 꽃콩이 그림으로 마음을 전해요.',
-          '성장 탭에서 임신부터 첫돌까지 아기콩 스티커 12개를 만나 보세요.',
-          '입력창에 담긴 그림은 ×로 뺄 수 있어요. 등록을 누르면 보내요.'
+          '내 반응과 상대의 반응을 한 줄씩 나눠서 보여 줘요.',
+          '같은 표정을 한 번 더 누르면 내 반응만 취소돼요.',
+          '댓글 검색 결과와 소식에서 스티커를 [푹 자]처럼 짧게 표시해요.'
         ],
         history: [
+          {version:'6.33.0',date:'2026-12-27',notes:[
+            '댓글 옆 스티커를 누르면 새싹콩과 꽃콩이 그림으로 마음을 전해요.',
+            '성장 탭에서 임신부터 첫돌까지 아기콩 스티커 12개를 만나 보세요.',
+            '입력창에 담긴 그림은 ×로 뺄 수 있어요. 등록을 누르면 보내요.'
+          ]},
           {version:'6.32.0',date:'2026-12-27',notes:[
             '새싹콩과 꽃콩이 고마워부터 힘내까지 여섯 가지 표정으로 공감해요',
             '같은 기록이나 댓글에 둘이 공감하면 짝꿍 장면이 완성돼요',
@@ -2015,7 +2020,7 @@
           if(libraryActive&&state.rangeTo&&String(post.recordDate||'')>state.rangeTo) return false;
           if(libraryActive&&state.searchQuery){
             var commentText='';
-            if(Array.isArray(post.comments)) for(var ci=0;ci<post.comments.length;ci++) commentText+=' '+String(post.comments[ci]&&post.comments[ci].content||'');
+            if(Array.isArray(post.comments)) for(var ci=0;ci<post.comments.length;ci++) if(post.comments[ci]&&!post.comments[ci].deleted)commentText+=' '+stickerText(post.comments[ci].content);
             var hay=[post.title,post.body,post.category,post.authorName,post.recordDate,commentText].join(' ').toLowerCase();
             if(hay.indexOf(state.searchQuery)<0) return false;
           }
@@ -2548,7 +2553,7 @@
         }
         if(!comment.deleted&&!readOnly){
           var react=reactionButton('comment-action comment-react','공감',function(){openReactionPicker(post,comment);});
-          react.setAttribute('aria-label',(comment.authorName||'')+(isReply?' 답글':' 댓글')+'에 공감하기');
+          react.setAttribute('aria-label',(comment.mine?'내 ':(comment.authorName||'상대')+'의 ')+(isReply?'답글':'댓글')+'에 공감하기');
           react.setAttribute('aria-haspopup','dialog');
           react.setAttribute('aria-pressed',String(!!(comment.reactions&&comment.reactions.my)));
           actions.appendChild(react);

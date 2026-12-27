@@ -26,7 +26,7 @@ test('six reactions, including fallback names for legacy count-only pages',()=>{
   assert.equal(both.filter(p=>p.mine).length,1);
 });
 test('post and reply scopes remain distinct and a second tap in flight is ignored',async()=>{
-  const {ctx,calls,updates}=fixture();
+  const {ctx,calls,updates,notices}=fixture();
   ctx.toggleReactionAction('p','🤗','r');
   ctx.toggleReactionAction('p','❤️','r');
   await settled();
@@ -42,6 +42,7 @@ test('post and reply scopes remain distinct and a second tap in flight is ignore
     ['apiSetCommentReactionV620','A','p','❤️','request','r']
   ]);
   assert.equal(updates.length,3);
+  assert.deepEqual(notices.slice(0,3),['내 반응을 취소했어.','내 반응을 “힘내”로 바꿨어.','내 반응을 “사랑해”로 바꿨어.']);
 });
 test('an account switch drops a late response and a failed request unlocks without claiming success',async()=>{
   const {ctx,state,updates,notices}=fixture();
@@ -65,4 +66,33 @@ test('emoji insertion replaces only the selection and rejects a partial emoji at
   input.value='가'.repeat(299);input.selectionStart=input.selectionEnd=299;
   ctx.insertReplyEmoji(input,'🤗');
   assert.equal(input.value.length,299);assert.equal(events,1);assert.equal(calls.length,0);
+});
+
+test('adding a first reaction quotes the expression and leaves its stored emoji untouched',async()=>{
+  const {ctx,calls,notices}=fixture();
+  ctx.findPost('p').reactions={my:''};
+  ctx.toggleReactionAction('p','🫶');
+  await settled();
+  assert.equal(calls[0][3],'🫶');
+  assert.deepEqual(notices,['“고마워”로 공감했어.']);
+});
+
+test('queued stickers have a readable preview without changing queued text or ordinary posts',()=>{
+  const raw='어서 와 〔일콩·내가 할게〕';
+  const waiting=[{kind:'comment',parent:'c',content:raw},{kind:'post',payload:{body:raw}}];
+  function node(){
+    return {children:[],classList:{toggle(){}},replaceChildren(){},appendChild(n){this.children.push(n);},append(...ns){this.children.push(...ns);}};
+  }
+  const list=node(),nodes={queueList:list,sharedQueue:node(),queueTitle:node()};
+  const ctx=vm.createContext({document:{createElement:node},el:id=>nodes[id],state:{},
+    currentUserId:()=>1,sharedWaiting:()=>waiting,careQueueLabels:()=>new Map(),renderOfflineBanner(){},
+    text:(el,s)=>{el.textContent=s;},navigator:{onLine:false},reactionButton:()=>node()});
+  const read=name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8');
+  const outbox=read('outbox').match(/^      function renderOutbox\(\)\{[^]*?^      }/m);
+  assert.ok(outbox);
+  vm.runInContext(read('stickers')+outbox[0],ctx);
+  ctx.renderOutbox();
+  assert.equal(list.children[0].children[0].textContent,'답글 · 어서 와 [내가 할게]');
+  assert.equal(list.children[1].children[0].textContent,'기록 · '+raw);
+  assert.equal(waiting[0].content,raw);
 });

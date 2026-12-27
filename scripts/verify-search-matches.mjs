@@ -7,13 +7,14 @@ import {buildPage} from './build-web.mjs';
 const html=buildPage({compact:false});
 function run(names,deps={}){
   const context=vm.createContext({String,Array,RegExp,...deps});
+  vm.runInContext(readFileSync(new URL('../src/modules/stickers.js',import.meta.url),'utf8'),context);
   for(const name of names){
     const source=html.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'))?.[0];
     assert.ok(source,'missing '+name);vm.runInContext(source,context);
   }
   return context;
 }
-const helpers=['escapeHtml','recordSearchQuery','searchHighlightedHtml','searchCommentMatches','searchSnippet','searchCommentSummaryHtml'];
+const helpers=['searchVisiblePosts','escapeHtml','recordSearchQuery','searchHighlightedHtml','searchCommentMatches','searchSnippet','searchCommentSummaryHtml'];
 
 test('search highlights literal Korean/English and regexp punctuation while escaping all HTML',()=>{
   const c=run(helpers,{state:{activeTab:'records',searchQuery:'별빛'}});
@@ -47,6 +48,18 @@ test('comment match summaries exclude deleted comments, count replies, and do no
   assert.equal(c.searchCommentSummaryHtml(post,'없는 말'),'');
   assert.equal(c.searchCommentSummaryHtml(post,''),'');
   assert.equal(JSON.stringify(post),before);
+});
+
+test('sticker names are searchable without leaking storage markers or masking ordinary content',()=>{
+  const c=run(helpers.concat('filteredPosts'),{state:{activeTab:'records',searchQuery:'일콩'}});
+  const t=c.stickerToken(1);
+  const a={id:1,comments:[{content:t}]},b={id:2,title:'일콩',comments:a.comments},d={id:3,comments:[{content:t+' 일콩'}]};
+  const rows=[a,b,d],raw=JSON.stringify(rows);
+  assert.deepEqual(c.searchVisiblePosts(rows,'일콩'),[b,d]);
+  assert.deepEqual(c.filteredPosts(rows).map(x=>x.id),[2,3]);
+  assert.equal(c.searchCommentSummaryHtml(a,'일콩'),'');
+  assert.match(c.searchCommentSummaryHtml(a,'푹 자'),/\[<mark class="search-hit">푹 자<\/mark>\]/);
+  assert.equal(JSON.stringify(rows),raw);
 });
 
 test('long comment snippets keep a late match visible and preserve emoji at the boundaries',()=>{

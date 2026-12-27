@@ -245,17 +245,18 @@
         var refresh=el('loadAllRecords'); refresh.disabled=cache.loading; text(refresh,cache.loading?'검색 중…':'결과 새로고침');
         if(kind==='records'){
           syncLibraryView();
-          var photos=state.recordView==='photos';
+          var photos=state.recordView==='photos',visible=searchVisiblePosts(cache.posts,recordSearchQuery());
+          var shown=visible.length===cache.posts.length?cache:Object.assign({},cache,{posts:visible,total:visible.length,filtered:true});
           if(photos){
-            var months=photosByRecordMonth(cache.posts);
+            var months=photosByRecordMonth(visible);
             var visiblePhotos=0;
             months.forEach(function(items){ visiblePhotos+=items.length; });
-            text(el('libraryCount'),libraryResultText(cache,visiblePhotos));
+            text(el('libraryCount'),libraryResultText(shown,visiblePhotos));
             renderRecordPhotos(feed,months);
           }else{
-            text(el('libraryCount'),libraryResultText(cache));
+            text(el('libraryCount'),libraryResultText(shown));
             var lastGroup=null;
-            cache.posts.forEach(function(post){
+            visible.forEach(function(post){
               var group=feedGroupLabel(post.recordDate);
               if(group&&group!==lastGroup){var head=document.createElement('div');head.className='feed-daygroup';head.textContent=group;feed.appendChild(head);lastGroup=group;}
               feed.appendChild(postCard(post));
@@ -279,7 +280,9 @@
           retry.addEventListener('click',function(){ if(cache.offset&&!cache.refreshing&&!cache.retryRange) fetchPagedFeed(kind,true); else refreshPagedFeed(); });message.appendChild(retry);feed.appendChild(message);
         }else if(!feed.children.length){
           if(cache.loading) { var loading=document.createElement('p');loading.className='status-card';loading.textContent=kind==='question'?'질문과 두 사람의 답변을 불러오는 중…':'검색 결과를 불러오는 중…';feed.appendChild(loading); }
-          else if(kind==='records'&&state.recordView==='photos'&&!cache.hasMore){
+          else if(kind==='records'&&cache.hasMore&&shown.filtered){
+            feed.innerHTML='<div class="status-card">여기까지는 일치하는 기록이 없어. 아래에서 더 불러올 수 있어.</div>';
+          }else if(kind==='records'&&state.recordView==='photos'&&!cache.hasMore){
             feed.innerHTML='<div class="status-card"><p>조건에 맞는 사진이 없어.</p><button id="resetEmptyFilters" class="secondary" type="button">검색·필터 초기화</button></div>';
           }else feed.innerHTML=emptyStateHtml();
         }
@@ -292,6 +295,7 @@
         var photos=typeof photoCount==='number';
         if(cache.loading&&!cache.posts.length) return photos?'사진이 있는 기록을 찾는 중…':'전체 기록에서 검색 중…';
         if(cache.error&&!cache.posts.length&&!cache.revision) return '검색 결과를 확인하지 못했어. 다시 불러와 줘.';
+        if(cache.filtered&&cache.hasMore)return (photos?'지금까지 찾은 사진 '+photoCount+'장':'지금까지 찾은 기록 '+cache.posts.length+'개')+(cache.loading?' · 더 불러오는 중…':'');
         var count=photos?'사진 기록 '+cache.total+'개 · 불러온 사진 '+photoCount+'장':'전체 '+cache.total+'개 중 '+cache.posts.length+'개 표시';
         return count+(cache.loading?' · 더 불러오는 중…':'');
       }
@@ -309,11 +313,23 @@
         }
         return output+escapeHtml(source.slice(cursor));
       }
+      // Skip records matched only by a sticker's storage prefix, keeping server paging intact.
+      function searchVisiblePosts(posts,query){
+        if(!query||!/[〔〕일콩·]/.test(query))return posts;
+        var needle=query.toLowerCase();
+        return posts.filter(function(post){
+          if(!(post.comments||[]).some(function(c){
+            var raw=String(c.content||'');
+            return raw.includes('〔일콩·')&&raw.toLowerCase().includes(needle)&&!stickerText(raw).toLowerCase().includes(needle);
+          }))return true;
+          return [post.title,post.body,post.category,post.authorName,post.recordDate].join(' ').toLowerCase().includes(needle)||searchCommentMatches(post,query).length>0;
+        });
+      }
       function searchCommentMatches(post,query){
         var needle=String(query||'').trim().toLowerCase();
         if(!needle) return [];
         return (Array.isArray(post.comments)?post.comments:[]).filter(function(comment){
-          return !comment.deleted&&String(comment.content||'').toLowerCase().indexOf(needle)!==-1;
+          return !comment.deleted&&stickerText(comment.content).toLowerCase().indexOf(needle)!==-1;
         });
       }
       function searchSnippet(value,query){
@@ -330,7 +346,7 @@
         var matches=searchCommentMatches(post,query);
         if(!matches.length) return '';
         var first=matches[0];
-        return '<button class="search-comment-jump" type="button" aria-label="검색어와 일치하는 댓글 '+matches.length+'개 보기"><span class="search-match-label">댓글 '+matches.length+'개에서 찾았어 <span aria-hidden="true">↗</span></span><span class="search-match-snippet">'+escapeHtml(first.authorName||'댓글')+' · '+searchHighlightedHtml(searchSnippet(first.content,query),query)+'</span></button>';
+        return '<button class="search-comment-jump" type="button" aria-label="검색어와 일치하는 댓글 '+matches.length+'개 보기"><span class="search-match-label">댓글 '+matches.length+'개에서 찾았어 <span aria-hidden="true">↗</span></span><span class="search-match-snippet">'+escapeHtml(first.authorName||'댓글')+' · '+searchHighlightedHtml(searchSnippet(stickerText(first.content),query),query)+'</span></button>';
       }
       function revealSearchComments(card){
         var toggle=card.querySelector('.comment-toggle');

@@ -22,6 +22,21 @@
         });
         return s;
       }
+      // Activity pages can end in the middle of a known sticker. Keep typed text literal elsewhere.
+      function stickerPreview(value,limit){
+        var s=String(value||''),i=s.lastIndexOf('〔');
+        if(i>=0&&(Array.from(s).length===limit||s.length===limit)){
+          var tail=s.slice(i);
+          if(stickerLabels.some(function(label,n){return stickerToken(n)!==tail&&stickerToken(n).startsWith(tail);}))s=s.slice(0,i)+'…';
+        }
+        return stickerText(s);
+      }
+      function newsPreview(item){
+        var s=String(item.preview||'');
+        if(!item.commentId)return s;
+        // Locally reconciled comment previews may still carry the previous 140-unit limit.
+        return stickerPreview(s,item.type==='reaction'?80:s.length===140?140:160);
+      }
       function stickerClass(i,flower){
         return 'bean sticker'+i+(i>=6?' baby':flower?' flower':' sprout');
       }

@@ -16,6 +16,7 @@ function source(name) {
 
 function run(names, dependencies = {}) {
   const context = vm.createContext({ ...dependencies });
+  vm.runInContext(readFileSync(new URL('../src/modules/stickers.js',import.meta.url),'utf8'),context);
   for (const name of names) vm.runInContext(source(name), context);
   return context;
 }

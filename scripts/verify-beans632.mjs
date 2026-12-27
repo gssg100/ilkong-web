@@ -36,7 +36,13 @@ test('all 36 pairs look the same to either viewer, in either server order',()=>{
       assert.deepEqual(art.children.map(x=>x.className),['bean sprout'+i,'bean flower'+j]);
       assert.ok(art.children.every(x=>x.attrs['aria-hidden']==='true'));
       assert.equal(words.children[0].textContent,scene.title);
-      assert.equal(words.children[1].textContent,(ctx===a?'나 ':'B ')+labels[i]+' · '+(ctx===b?'나 ':'B ')+labels[j]);
+      const lines=words.children.slice(1);
+      assert.equal(lines.length,2);
+      for(const [n,line] of lines.entries()){
+        assert.equal(line.className,'bean-line');
+        assert.equal(line.children[0].textContent,n===ctx.beanSlot()?'내 반응 ':'B의 반응 ');
+        assert.equal(line.children[1].textContent,'“'+labels[n===0?i:j]+'”');
+      }
       const actual=[scene.title,scene.kind,art.children.map(x=>x.className)];
       if(reference)assert.deepEqual(actual,reference);
       reference=actual;
@@ -60,7 +66,11 @@ test('solo and blank scenes never manufacture the other person or imply a read',
       assert.equal(scene.beans.length,1);
       assert.equal(scene.beans[0].slot,mine?ctx.beanSlot():1-ctx.beanSlot());
       assert.equal(scene.title,'');
-      assert.equal(scene.beans[0].label,(mine?'나':'B')+' '+labels[i]);
+      assert.equal(scene.beans[0].owner,mine?'내 반응':'B의 반응');
+      assert.equal(scene.beans[0].quote,'“'+labels[i]+'”');
+      const root=ctx.document.createElement('div');
+      ctx.paintPeople(root,{people:[person]},{id:'p'});
+      assert.equal(root.children[0].attrs['aria-label'],(mine?'내 반응':'B의 반응')+' “'+labels[i]+'” · 공감 크게 보기');
       assert.equal(ctx.beanScene({people:[person,person]}),null);
     }
   }
@@ -80,13 +90,13 @@ test('unknown reactions render plain text only and read-only records have no cli
   const ctx=boot(),root=ctx.document.createElement('div');
   const bad='<img src=x>';
   ctx.paintPeople(root,{people:[{mine:false,emoji:bad,name:bad}]},{id:'p'});
-  assert.equal(root.children[0].textContent,bad+' '+bad);
+  assert.equal(root.children[0].textContent,bad+'의 반응 '+bad);
   assert.equal(root.children[0].children.length,0);
   ctx.paintPeople(root,{people:[{mine:false,emoji:keys[3],name:bad}]});
   const chip=root.children[0];
   assert.equal(chip.tag,'span');
   assert.equal(chip.click,undefined);
-  assert.equal(chip.children[1].children[0].textContent,bad+' 사랑해');
+  assert.deepEqual(chip.children[1].children[0].children.map(c=>c.textContent),[bad+'의 반응 ','“사랑해”']);
   ctx.paintPeople(root,{people:[]});
   assert.equal(root.children.length,0);
 });
@@ -101,7 +111,7 @@ test('viewing an existing scene opens its own picker and performs no write',()=>
     const chip=root.children[0];
     assert.equal(chip.tag,'button');
     assert.equal(chip.attrs['aria-haspopup'],'dialog');
-    assert.match(chip.attrs['aria-label'],/둘이 만든 하트.*나 사랑해.*B 사랑해.*크게 보기/);
+    assert.match(chip.attrs['aria-label'],/둘이 만든 하트.*내 반응 “사랑해”.*B의 반응 “사랑해”.*크게 보기/);
     chip.click();
   }
   assert.deepEqual(calls,[['a',undefined],['a','b']]);
@@ -119,5 +129,23 @@ test('every expression has distinct self-contained vector art, including the joi
   for(const name of ['sprout','flower'])for(let i=0;i<6;i++){
     assert.ok(css.includes('.bean.'+name+i+'{'));
     assert.ok(css.includes('.bean-pair:not(.solo) .bean.'+name+i+'{'));
+  }
+});
+
+test('a missing name never changes whose reaction it is, including cached counts',()=>{
+  const ctx=boot();
+  for(const name of ['',null,undefined,'   ']){
+    assert.equal(ctx.reactionOwner({mine:false,name}),'상대의 반응');
+    assert.equal(ctx.reactionOwner({mine:true,name}),'내 반응');
+  }
+  assert.equal(ctx.beanScene({counts:{'🫶':1}}).beans[0].owner,'상대의 반응');
+  assert.equal(ctx.reactionQuote('🌙'),'🌙');
+});
+
+test('picker, quick reactions and photo actions give a quoted action or cancellation',()=>{
+  const ctx=boot();
+  for(const [i,key] of keys.entries()){
+    assert.equal(ctx.reactionActionLabel(key,false),'“'+labels[i]+'”로 공감하기');
+    assert.equal(ctx.reactionActionLabel(key,true),'“'+labels[i]+'” 공감 취소하기');
   }
 });

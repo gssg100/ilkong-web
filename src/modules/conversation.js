@@ -57,12 +57,12 @@
       function showThreadDrafts(root){
         threadDrafts().slice().forEach(function(row){
           var line=document.createElement('div');line.className='local-discussion';
-          var label=row.edit?'수정 중인 댓글':row.parent?'답글 · '+(row.name||'상대'):'댓글';
-          var open=reactionButton('secondary family-option',label+' · '+row.value.slice(0,32)+'  ›',function(){
+          var label=row.edit?'수정 중인 댓글':row.parent?(row.name||'상대')+'에게 쓸 답글':'댓글';
+          var open=reactionButton('secondary family-option',label+' · '+stickerText(row.value).slice(0,32)+'  ›',function(){
             closeSettingsInner();openDiscussion(row.postId,row.parent,{draft:row});
           });
           var discard=reactionButton('comment-action','버리기',function(){
-            if(!confirm('이 기기에만 남은 '+label+' 초안을 버릴까?'))return;
+            if(!confirm(label+' 초안을 버릴까? 이 기기에 보관한 내용만 지워져.'))return;
             writeThreadDraft(row.postId,row.parent,'',row.edit);
             if(row.edit){
               var edit=el('feed').querySelector('[data-comment-id="'+cssEscape(row.parent)+'"] .comment-edit-input');
@@ -258,10 +258,10 @@
           jump.dataset.newsId=n.id||'';
           var meta=document.createElement('small'),title=document.createElement('strong'),snippet=document.createElement('span');
           meta.textContent=(n.isNew?'● 새 소식 · ':'')+(n.mine?'나':n.authorName||'상대')+(n.createdAt?' · '+shortDateTime(n.createdAt):'');
-          title.textContent=n.title+'  ›';
-          snippet.textContent=(n.commentId?stickerText(n.preview):n.preview)||'기록 보기';
+          title.textContent=newsReactionTitle(n)+'  ›';
+          snippet.textContent=newsPreview(n)||'기록 보기';
           jump.append(meta,title);
-          if(n.context){var context=document.createElement('small');context.textContent='“'+n.context+'”';jump.appendChild(context);}
+          if(n.context){var context=document.createElement('small');context.textContent='“'+(n.commentId&&(n.title==='답글'||n.kind)?stickerPreview(n.context,48):n.context)+'”';jump.appendChild(context);}
           jump.appendChild(snippet);row.appendChild(jump);
           if(n.type==='handover'&&!n.mine&&!n.confirmed){
             var ack=reactionButton('secondary','확인했어',function(){
