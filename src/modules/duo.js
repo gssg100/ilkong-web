@@ -528,7 +528,11 @@
         openOverlaySheet('monthSheet',back);root.closest('.sheet').scrollTop=0;
         var nav=monthNavigation(key,now,function(value){if(active())openMonth(value,back);});
         var status=duoNode('p','두 사람의 한 달을 확인하는 중…','upload-note');status.setAttribute('role','status');
-        root.replaceChildren(nav,status);
+        var report=duoButton('이달의 성장 리포트 ›',function(){
+          if(active()&&monthCanLeave())openReport628('month',key,report);
+        },'rp-month-link');
+        report.id='monthReport628';report.setAttribute('aria-haspopup','dialog');
+        root.replaceChildren(nav,report,status);
         callApi('apiMonthV670',[token,key],16000).then(unwrap).then(function(data){
           if(!active())return;
           if(!Array.isArray(data.entries))throw Error();

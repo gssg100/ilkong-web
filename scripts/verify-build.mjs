@@ -36,6 +36,16 @@ test('CSS references round-trip repeated Unicode, escaped delimiters, literal ti
   assert.throws(()=>packStyles(head+'a'.repeat(262144)),/full/);
 });
 
+test('style packing can reuse an older rule after a shorter prefix match',()=>{
+  const head='.hidden{display:none}.login-status{color:black}\n.topbar{position:sticky}';
+  const rule='.card{border-color:var(--text);padding:12px 14px 16px}';
+  const css=head+rule+'.card{margin:0}\n'+rule;
+  const page=packStyles(css);
+  assert.equal(page,packStyles(css));
+  assert.equal(restoreStyles(page),css);
+  assert.match(page,/margin:0}\\n~[A-Za-z0-9_-]{4}"/);
+});
+
 test('attribute compaction preserves every template attribute, quoted text and accessibility label',()=>{
   const tags=page=>page.replace(/<(style|script)>[\s\S]*?<\/\1>/g,'')
     .split('\n').map(l=>l.trimStart()).filter(Boolean).join('\n');

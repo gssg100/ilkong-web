@@ -33,18 +33,30 @@ export function packStyles(css) {
   const prefix=css.slice(0,split), body=css.slice(split), seen=new Map();
   const digits='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   if(body.length>=262144)throw new Error('Style dictionary is full');
+  // Follow earlier occurrences of the same six characters. Prefer the nearest
+  // longest match and bound work even on highly repetitive input.
+  const previous=new Int32Array(body.length);
   let encoded='';
   for(let i=0;i<body.length;){
-    let at=seen.get(body.slice(i,i+6)),n=0;
-    if(at!==undefined){
-      while(n<69&&i+n<body.length&&at+n<i&&body[at+n]===body[i+n])n++;
+    let at=0,n=0,depth=128;
+    const limit=Math.min(69,body.length-i);
+    for(let j=seen.get(body.slice(i,i+6));j>=0&&depth--&&n<limit;j=previous[j]){
+      const available=Math.min(limit,i-j);
+      if(available<=n||available<6)continue;
+      let length=6;
+      while(length<available&&body[j+length]===body[i+length])length++;
+      if(length>n){at=j;n=length;}
     }
     if(n>=6){
       encoded+='~'+digits[at>>12]+digits[at>>6&63]+digits[at&63]+digits[n-6];
     }else{
       encoded+=body[i]==='~'?'~~':body[i]; n=1;
     }
-    for(let k=0;k<n;k++)seen.set(body.slice(i+k,i+k+6),i+k);
+    for(let k=i;k<i+n;k++){
+      const key=body.slice(k,k+6);
+      previous[k]=seen.get(key)??-1;
+      seen.set(key,k);
+    }
     i+=n;
   }
   const data=JSON.stringify(encoded).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');

@@ -15,6 +15,7 @@
         el('aiDemo626').open=false;
         ['aiStatus626','aiPhase626','aiSample626','aiExplain626','aiAskOne626','aiAskTwo626'].forEach(function(id){text(el(id),'');});
         if(logout){
+          if(typeof resetReport628==='function')resetReport628();
           delete state.sheetReturn.aiSheet626;
           text(el('aiHomeHint626'),'');
           ['aiCheck626','aiGrowth626','aiLife626','aiPhase626'].forEach(function(id){hide(el(id));});
