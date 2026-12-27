@@ -1,0 +1,70 @@
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {stickerStyles} from './sticker-art.mjs';
+
+const read=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8');
+const testCtx=vm.createContext({});
+const esc=read('app.js').match(/^      function escapeHtml\([^]*?^      }/m)[0];
+const mark=read('modules/library.js').match(/^      function searchHighlightedHtml\([^]*?^      }/m)[0];
+vm.runInContext([esc,mark,read('modules/stickers.js')].join('\n'),testCtx);
+const {stickerLabels:labels,stickerMatches:find,stickerMarkup:render,stickerStage:stage,stickerToken:token,stickerText:preview}=testCtx;
+
+test('the sticker sheet contains only local reusable shapes and 24 distinct cells',()=>{
+  const css=stickerStyles();
+  const svg=decodeURIComponent(css.match(/url\("data:image\/svg\+xml,([^"]+)"\)/)[1]);
+  assert.doesNotMatch(svg,/<(?:image|foreignObject|animate|script)|\son\w+=|href="(?!#)|url\(/i);
+  assert.match(svg,/viewBox="0 0 720 480"/);
+  const ids=new Set(Array.from(svg.matchAll(/id="([^"]+)"/g),x=>x[1]));
+  for(const x of svg.matchAll(/href="#([^"]+)"/g))assert.ok(ids.has(x[1]));
+  for(let i=0;i<24;i++)assert.ok(svg.includes('translate('+(i%6*120)+' '+(Math.floor(i/6)*120)+')'));
+  assert.equal(css.match(/\.bean\.sticker\d+\{/g).length,18);
+  assert.match(css,/\.bean\.flower\{background-position-y:33.333333%/);
+});
+
+test('all stickers survive editing through a plain Korean comment and keep the author’s art',()=>{
+  assert.equal(new Set(labels).size,18);
+  for(let i=0;i<18;i++){
+    const text='앞🐣'+token(i)+'끝';
+    const [row]=find(text);
+    assert.equal(text.slice(row.start,row.end),token(i));
+    assert.equal(row.i,i);
+    assert.equal(preview(text),'앞🐣['+labels[i]+']끝');
+    for(const role of ['JISU','HAKONG']){
+      const s=render({content:text,authorId:role},'');
+      assert.ok(s.startsWith('앞🐣')&&s.endsWith('끝'));
+      assert.ok(s.includes('bean sticker'+i+' '+(i>=6?'baby':role==='JISU'?'sprout':'flower')));
+      assert.equal(s.includes('〔일콩·'),false);
+      assert.ok(s.includes(labels[i]));
+    }
+  }
+});
+
+test('unmarked words, unrecognized or unfinished labels and ordinary emoji remain literal',()=>{
+  for(const raw of [...labels,'내가 할게 ❤️','〔일콩·내가 할게','〔일콩·우리끼리〕','〔일콩·고생했어 〕']){
+    assert.equal(find(raw).length,0);
+    assert.equal(render({content:raw},''),raw);
+    assert.equal(preview(raw),raw);
+  }
+});
+test('each match keeps its raw range and does not displace text in between',()=>{
+  const raw=token(4)+token(4)+'우리'+token(13);
+  const hits=find(raw);
+  assert.deepEqual(Array.from(hits,x=>x.i),[4,4,13]);
+  assert.equal(raw.slice(0,hits[1].start)+raw.slice(hits[1].end),token(4)+'우리'+token(13));
+  assert.equal(preview(raw),'[출동할게][출동할게]우리[방긋방긋]');
+  assert.equal((render({content:raw},'').match(/reply-sticker/g)||[]).length,3);
+});
+test('search highlights the label while the surrounding text and unknown labels remain escaped',()=>{
+  const rendered=render({content:'<u>백일</u>'+token(12)+'〔일콩·<b>〕',authorId:'HAKONG'},'백일');
+  assert.doesNotMatch(rendered,/<u>|<b>/);
+  assert.equal((rendered.match(/<mark class="search-hit">백일<\/mark>/g)||[]).length,2);
+  assert.ok(rendered.includes('〔일콩·&lt;b&gt;〕'));
+});
+test('the shelf is only a suggestion based on the existing home age milestones',()=>{
+  for(const [age,n] of [[0,1],[99,1],[100,2],[364,2],[365,3],[920,3]])assert.equal(stage({phase:'BORN',ageDays:age}),n);
+  for(const p of [null,{}, {phase:'PREGNANT',ageDays:500},{phase:'BORN',valid:false,ageDays:300},
+    {phase:'BORN',ageDays:-1},{phase:'BORN',ageDays:null},{phase:'BORN',ageDays:'?'}])assert.equal(stage(p),0);
+  assert.equal(render({content:token(6)},''),render({content:token(6),ageDays:500},''));
+});

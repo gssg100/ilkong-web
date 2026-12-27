@@ -1,7 +1,8 @@
 // Keep one self-contained HTML delivery for GitHub Pages, PWA and Android OTA.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
-import { beanStyles } from './bean-art.mjs';
+import { beanStyles, stickerStyles } from './bean-art.mjs';
+import { packGuides } from './pack-guides.mjs';
 import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf8').replace(/\r\n/g, '\n');
@@ -192,7 +193,8 @@ export function buildPage({ compact = true } = {}) {
   const heif = pack90(readFileSync(resolve(root, 'src/vendor/libheif-1.23.7.js.gz')));
   let app = read('src/app.js').replace(/^      \/\/ @include (modules\/[a-z]+\.js)\n/gm, (_, file) => read('src/' + file));
   if (app.includes('// @include ')) throw new Error('Unresolved source module');
-  let styles = read('src/styles.css') + '\n' + beanStyles(), page = read('src/index.template.html');
+  app = packGuides(app, pack85, alphabet);
+  let styles = read('src/styles.css') + '\n' + beanStyles() + '\n' + stickerStyles(), page = read('src/index.template.html');
   if (compact) {
     if (/<(pre|textarea)\b[^>]*>[^<]*\n/.test(page)) throw new Error('Preformatted HTML is not supported by the compact build.');
     app = compactScript(app); styles = compactLines(styles); page = compactAttributes(compactLines(page));

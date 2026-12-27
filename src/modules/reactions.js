@@ -113,43 +113,41 @@
       }
       function openReactionPicker(post,comment,input){
         if(!state.session||state.engagementBusy[post.id]) return;
+        if(input)return openStickerPicker(post,input);
         var dialog=el('reactionPicker'),grid=el('reactionChoices');
         var id=comment?String(comment.id):'',target=comment||post;
-        var mine=!input&&target.reactions&&target.reactions.my;
+        var mine=target.reactions&&target.reactions.my;
         var owner=state.session.token,slot=beanSlot(),stage=el('beanStage');
         stage.replaceChildren();
-        var scene=!input&&beanScene(target.reactions);
+        var scene=beanScene(target.reactions);
         if(scene)drawBeans(stage,scene);
         var kind=comment?(comment.parentId?'답글':'댓글'):'기록';
-        text(el('reactionTitle'),input?'이모티콘 넣기':scene&&scene.title?'짝꿍 공감':kind+'에 공감하기');
-        text(el('reactionContext'),input?'쓰던 글에 넣고 등록할 때 보낼 수 있어.':
-          (target.authorName||'')+' · '+(comment?comment.content:post.title||post.body||'사진 기록'));
-        text(el('reactionHelp'),input?'':mine?'같은 공감을 누르면 취소되고 다른 공감을 누르면 바뀌어.':'고르면 바로 공감해. 둘이 누르면 짝꿍 장면이 완성돼.');
-        if(!input){
-          var tag=document.createElement('div');
-          tag.className='bean-tag';
-          tag.textContent=(slot?'꽃콩':'새싹콩')+'으로 공감하기';
-          stage.appendChild(tag);
-        }
+        text(el('reactionTitle'),scene&&scene.title?'짝꿍 공감':kind+'에 공감하기');
+        text(el('reactionContext'),(target.authorName||'')+' · '+(comment?stickerText(comment.content):post.title||post.body||'사진 기록'));
+        text(el('reactionHelp'),mine?'같은 공감을 누르면 취소되고 다른 공감을 누르면 바뀌어.':'고르면 바로 공감해. 둘이 누르면 짝꿍 장면이 완성돼.');
+        var tag=document.createElement('div');
+        tag.className='bean-tag';
+        tag.textContent=(slot?'꽃콩':'새싹콩')+'으로 공감하기';
+        stage.appendChild(tag);
         grid.replaceChildren();
         reactionOptions.forEach(function(option,index){
-          var emoji=option[0],button=reactionButton('reaction-choice',input?emoji:'',function(){
+          var emoji=option[0],button=reactionButton('reaction-choice','',function(){
             if(!dialog.open||!state.session||state.session.token!==owner)return;
             dialog.close();
-            if(input) insertReplyEmoji(input,emoji);
-            else toggleReactionAction(post.id,emoji,id);
+            toggleReactionAction(post.id,emoji,id);
           });
-          if(!input)button.appendChild(beanIcon(slot,index));
+          button.appendChild(beanIcon(slot,index));
           var caption=document.createElement('span');caption.textContent=option[1];button.appendChild(caption);
-          button.setAttribute('aria-label',option[1]+(input?' 넣기':mine===emoji?' 반응 취소':' 반응'));
-          if(!input) button.setAttribute('aria-pressed',String(mine===emoji));
+          button.setAttribute('aria-label',option[1]+(mine===emoji?' 반응 취소':' 반응'));
+          button.setAttribute('aria-pressed',String(mine===emoji));
           grid.appendChild(button);
         });
         dialog.showModal();dialog.scrollTop=0;
       }
       function insertButton(post,input){
-        var button=reactionButton('insert-emoji','😊',function(){openReactionPicker(post,null,input);});
-        button.setAttribute('aria-label','이모티콘 넣기');
+        var button=reactionButton('insert-emoji','스티커',function(){openReactionPicker(post,null,input);});
+        button.prepend(stickerIcon(3));
+        button.setAttribute('aria-label','스티커와 이모티콘 넣기');
         button.setAttribute('aria-haspopup','dialog');
         return button;
       }
@@ -192,7 +190,7 @@
             var more=document.createElement('details'),labelAll=document.createElement('summary');
             labelAll.textContent='공감 '+received.length+'개 모두 보기';more.appendChild(labelAll);
             received.forEach(function(pair){
-              more.appendChild(reactionButton('reaction-jump',pair.person.emoji+' '+pair.comment.content.slice(0,55)+' ›',function(){revealConversation(post.id,pair.comment.id);}));
+              more.appendChild(reactionButton('reaction-jump',pair.person.emoji+' '+stickerText(pair.comment.content).slice(0,55)+' ›',function(){revealConversation(post.id,pair.comment.id);}));
             });
             summary.appendChild(more);
           }

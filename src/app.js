@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.32.0';
+      var VERSION = '6.33.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-27',
         timezone: 'Asia/Seoul',
         notes: [
-          '새싹콩과 꽃콩이 고마워부터 힘내까지 여섯 가지 표정으로 공감해요',
-          '같은 기록이나 댓글에 둘이 공감하면 짝꿍 장면이 완성돼요',
-          '작은 캐릭터를 눌러 크게 보고 내 공감을 바꾸거나 취소할 수 있어요'
+          '댓글 옆 스티커를 누르면 새싹콩과 꽃콩이 그림으로 마음을 전해요.',
+          '성장 탭에서 임신부터 첫돌까지 아기콩 스티커 12개를 만나 보세요.',
+          '입력창에 담긴 그림은 ×로 뺄 수 있어요. 등록을 누르면 보내요.'
         ],
         history: [
+          {version:'6.32.0',date:'2026-12-27',notes:[
+            '새싹콩과 꽃콩이 고마워부터 힘내까지 여섯 가지 표정으로 공감해요',
+            '같은 기록이나 댓글에 둘이 공감하면 짝꿍 장면이 완성돼요',
+            '작은 캐릭터를 눌러 크게 보고 내 공감을 바꾸거나 취소할 수 있어요'
+          ]},
           {version:'6.31.0',date:'2026-12-27',notes:[
             '사진을 다시 고르지 않고 한 글로 남기거나 촬영일별로 나누기',
             '표시한 댓글에서 나중에 답할 댓글과 보관한 댓글 바로 찾기',
@@ -493,6 +498,7 @@
         var owner=state.session.token;
         restorePendingSave(userId).then(function(restored){
           if(!state.session||state.session.token!==owner)return;
+          if(!restored&&!state.resumeWriting)offerWhatsNew633(userId);
           resumeWriting(userId);
           renderOutbox();scheduleCareFlush(1200);
           if(restored&&state.composerMode==='create'&&state.saveAttempt&&['saving','queued'].indexOf(state.pendingSaveStatus)>=0){
@@ -512,6 +518,7 @@
       }
 
       function bind(){
+        bindWhatsNew633();
         bindPastPhotos();
         bindConversations();
         bindPhotoReply();
@@ -1720,6 +1727,7 @@
         renderLoadMore();
         syncRecords();
         if(!options.fromSnapshot) followReactionLink();
+        if(!options.fromSnapshot&&!options.dateOnly)offerWhatsNew633();
         return changed;
       }
 
@@ -2274,6 +2282,7 @@
       }
 
       function overlayOpen(){
+        if(state.whatsNew633&&state.whatsNew633.open)return true;
         if(!el('reportSheet628').classList.contains('hidden'))return true;
         if(!el('aiSheet626').classList.contains('hidden'))return true;
         return !!state.discussion||!el('shiftSheet').classList.contains('hidden')||!el('monthSheet').classList.contains('hidden')||!el('yearSheet').classList.contains('hidden')||!el('expenseSheet').classList.contains('hidden')||!el('pairSheet').classList.contains('hidden')||!el('newsSheet').classList.contains('hidden')||el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
@@ -2527,7 +2536,7 @@
         }
         var emoji=comment.authorId==='HAKONG'?'🌼':'🌿';
         var mention=isReply&&comment.replyToName?'<span class="reply-mention">@'+escapeHtml(comment.replyToName)+'</span>':'';
-        var content=comment.deleted?'<div class="comment-deleted">삭제된 댓글이야.</div>':'<div class="comment-text">'+mention+searchHighlightedHtml(comment.content||'',searchQuery)+'</div>';
+        var content=comment.deleted?'<div class="comment-deleted">삭제된 댓글이야.</div>':'<div class="comment-text">'+mention+(String(comment.content||'').includes('〔일콩·')?stickerMarkup(comment,searchQuery):searchHighlightedHtml(comment.content||'',searchQuery))+'</div>';
         item.innerHTML='<div class="comment-avatar" aria-hidden="true">'+emoji+'</div><div class="comment-bubble"><div class="comment-meta"><strong>'+escapeHtml(comment.authorName||'')+'</strong><span>'+escapeHtml(shortDateTime(comment.createdAt))+'</span></div>'+content+'<div class="comment-actions"></div></div>';
         var actions=item.querySelector('.comment-actions');
         if(!comment.deleted){
@@ -2577,6 +2586,7 @@
         var cancel=document.createElement('button'); cancel.type='button'; cancel.className='comment-action cancel-comment-edit'; cancel.textContent='취소';
         function close(){
           writeThreadDraft(postId,comment.id,'',true);
+          if(input.stickerBox)input.stickerBox.remove();
           if(input.parentNode) input.parentNode.removeChild(input);
           if(row.parentNode) row.parentNode.removeChild(row);
           if(textBox) textBox.classList.remove('hidden');
@@ -2599,6 +2609,7 @@
         });
         row.appendChild(insertButton({id:postId},input)); row.appendChild(save); row.appendChild(cancel);
         bubble.appendChild(input); bubble.appendChild(row);
+        attachStickerDraft(input,input);
         if(!resume)setTimeout(function(){ try{ input.focus(); }catch(focusError){} },60);
       }
 
@@ -2686,6 +2697,7 @@
         form.appendChild(input);
         form.appendChild(send);
         panel.appendChild(form);
+        attachStickerDraft(input,form);
         var status=document.createElement('div');status.className='reply-status';status.setAttribute('role','status');panel.appendChild(status);
         renderReplyTarget(postId,replyTarget,input);
         engagement.appendChild(panel);
@@ -2714,7 +2726,7 @@
         if(!info){ target.classList.add('hidden'); target.innerHTML=''; return; }
         var post=findPost(postId);
         var original=post&&(post.comments||[]).find(function(c){return c.id===info.id&&!c.deleted;});
-        if(original){info.quote=String(original.content||'').slice(0,55);info.name=original.authorName||info.name;}
+        if(original){info.quote=stickerText(original.content).slice(0,55);info.name=original.authorName||info.name;}
         else if(post)info.quote='';
         target.classList.remove('hidden'); target.innerHTML='<span><strong>@'+escapeHtml(info.name)+'</strong>에게 답글 · '+escapeHtml(info.quote||'')+'</span><button type="button" aria-label="답글 취소">✕</button>';
         target.querySelector('button').addEventListener('click',function(){ selectReply(postId,null,input); });
@@ -2862,6 +2874,8 @@
       // @include modules/photoreply.js
       // @include modules/outbox.js
       // @include modules/reactions.js
+      // @include modules/stickers.js
+      // @include modules/whatsnew.js
 
       function addCommentAction(postId,content,input){
         content=String(content||'').trim();

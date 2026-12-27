@@ -34,6 +34,7 @@
       }
       function threadRoot(){return state.discussion?el('discussionBody'):el('feed');}
       function replyStatus(input){
+        if(input.stickerBox)stickerDraft(input);
         var id=input.dataset.postId,info=state.replyTargets[id],row=draftFor(id,info&&info.id);
         var box=input.closest('.comments-panel').querySelector('.reply-status');
         if(!box)return;
@@ -45,7 +46,7 @@
       function selectReply(postId,comment,input){
         if(!input||state.engagementBusy[postId])return;
         rememberCommentDraft(input);
-        if(comment)state.replyTargets[postId]={id:comment.id,name:comment.authorName||'상대',quote:String(comment.content||'').slice(0,55)};
+        if(comment)state.replyTargets[postId]={id:comment.id,name:comment.authorName||'상대',quote:stickerText(comment.content).slice(0,55)};
         else delete state.replyTargets[postId];
         var d=draftFor(postId,comment&&comment.id),value=d?d.value:'';
         state.commentDrafts[postId]=value;
@@ -258,7 +259,7 @@
           var meta=document.createElement('small'),title=document.createElement('strong'),snippet=document.createElement('span');
           meta.textContent=(n.isNew?'● 새 소식 · ':'')+(n.mine?'나':n.authorName||'상대')+(n.createdAt?' · '+shortDateTime(n.createdAt):'');
           title.textContent=n.title+'  ›';
-          snippet.textContent=n.preview||'기록 보기';
+          snippet.textContent=(n.commentId?stickerText(n.preview):n.preview)||'기록 보기';
           jump.append(meta,title);
           if(n.context){var context=document.createElement('small');context.textContent='“'+n.context+'”';jump.appendChild(context);}
           jump.appendChild(snippet);row.appendChild(jump);

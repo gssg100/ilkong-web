@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 const read=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8');
-const scripts=['conversation','together','pwa'].map(name=>read('modules/'+name+'.js')).join('\n');
+const scripts=['conversation','together','pwa','stickers'].map(name=>read('modules/'+name+'.js')).join('\n');
 const row=(id,type='comment')=>({id,type,postId:'p',commentId:id,preview:id,title:'example'});
 const mark=(id,kind)=>({...row(id,kind),id:kind+':'+id,kind});
 const tick=()=>new Promise(done=>setImmediate(done));
@@ -149,4 +149,12 @@ test('empty marks explain both private actions, offline and switched users never
   f.c.navigator.onLine=false;f.c.chooseNews('marked');assert.deepEqual(f.rows(),['keep:fixture']);
   f.state.session={token:2};f.c.chooseNews('marked');assert.equal(f.state.newsFilter,'later');
   assert.deepEqual(f.rows(),[]);assert.equal(f.el('newsKeep').textContent,'보관');
+});
+test('a marked comment uses a concise label, without replacing the original or unrelated post text',async()=>{
+  const f=fixture(),raw='식사 〔일콩·내가 할게〕';
+  const source={...row('a'),preview:raw};
+  f.c.chooseNews('comment');f.request().resolve(data([source]));await tick();
+  const item=f.el('newsList').children.find(n=>n.className==='news-entry');
+  assert.equal(item.children[0].children.at(-1).textContent,'식사 [내가 할게]');
+  assert.equal(source.preview,raw);
 });

@@ -130,7 +130,7 @@
       }
       function quoteComment(item,post,comment,readOnly){
         var id=comment.replyToId||comment.parentId,target=(post.comments||[]).find(function(c){return c.id===id&&!c.deleted;});
-        var label=target?(target.authorName||'상대')+' · '+String(target.content||'').slice(0,80):'삭제된 댓글';
+        var label=target?(target.authorName||'상대')+' · '+stickerText(target.content).slice(0,80):'삭제된 댓글';
         var quote=document.createElement('div');quote.className='reply-quote';text(quote,label);
         if(!readOnly&&target)quote=reactionButton('reply-quote',label,function(){
           var card=item.closest('.post'),original=card.querySelector('.comment-item[data-comment-id="'+cssEscape(id)+'"]');

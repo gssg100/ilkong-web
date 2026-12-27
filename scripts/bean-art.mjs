@@ -71,7 +71,7 @@ function bean(flower,i,together=false) {
 }
 function art(body){
   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" stroke="'+ink+'" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" fill="none">'+body+'</svg>';
-  return 'background-image:url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+  return 'background-image:url("data:image/svg+xml,'+encodeURIComponent(svg).replaceAll('%20',' ')+'")';
 }
 export function beanStyles(){
   const rows=[];
@@ -95,3 +95,5 @@ export function beanStyles(){
     shape('M101 49C89 47 79 57 83 66C86 74 98 71 103 64Q107 58 101 49Z','#ffceb9','stroke-width="5"'))+'}');
   return rows.join('\n');
 }
+
+export { stickerStyles } from './sticker-art.mjs';

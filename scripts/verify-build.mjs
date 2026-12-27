@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import vm from 'node:vm';
+import {guideLiteral} from './pack-guides.mjs';
 import {buildPage,compactScript,compactAttributes,packStyles,styleMatches} from './build-web.mjs';
 
 const readable=buildPage({compact:false}),shipped=readFileSync(new URL('../index.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
@@ -185,4 +186,52 @@ test('being offline does not turn the region off, and a timeout waits only once'
   await assert.rejects(slow.c.supabaseRequest({op:'home'},20));
   await slow.c.supabaseRequest({op:'home'});
   assert.deepEqual(slow.urls(),['tokyo','auto']);
+});
+
+const guideNames=[
+  'PREGNANCY_GUIDE','PRENATAL_TESTS','NUTRITION_GUIDE','FOOD_SAFETY',
+  'DANGER_SIGNS','PARTNER_TIPS','DAILY_TIPS','WAITING_QUESTIONS',
+  'BABY_QUESTIONS','FAMILY_QUESTIONS'
+];
+const guideReader=part(readable,'script').match(/^      function guideBook633\(\)\{[^]*?^      \}/m)[0];
+
+test('packed guide and question tables exactly match every original literal, in order',()=>{
+  const original=['app.js','modules/questions.js'].map(name=>
+    readFileSync(new URL('../src/'+name,import.meta.url),'utf8').replace(/\r\n/g,'\n')
+  ).join('\n');
+  const declarations=guideNames.map(name=>{
+    const match=original.match(new RegExp('^      var '+name+'=[^]*?^      [\\]}];','m'));
+    assert.ok(match,name);
+    return match[0];
+  });
+  // Evaluate the trusted, checked-in literal declarations independently of
+  // the build parser. Run with the reader at the end to exercise hoisting.
+  const expected=vm.runInNewContext(declarations.join('\n')+'\nJSON.stringify(['+guideNames.join(',')+']);');
+  const calls=guideNames.map(name=>{
+    const match=part(readable,'script').match(new RegExp('^      var '+name+'=guideBook633\\(\\)\\[\\d+\\];','m'));
+    assert.ok(match,name);
+    return match[0];
+  });
+  const context=vm.createContext({});
+  vm.runInContext(calls.join('\n')+'\n'+guideReader,context);
+  const actual=JSON.stringify(guideNames.map(name=>context[name]));
+  assert.equal(actual,expected);
+  assert.equal(context.guideBook633(),context.guideBook633());
+  assert.ok(Buffer.byteLength(declarations.join('\n'))-Buffer.byteLength(calls.join('\n')+guideReader)>15000);
+});
+
+test('the data parser accepts plain literal tables and rejects executable syntax',()=>{
+  assert.deepEqual(guideLiteral("{4:{test:'두 단어',rows:[1,2,],},}"),{'4':{test:'두 단어',rows:[1,2]}});
+  assert.deepEqual(guideLiteral("[\n // local label\n '한 줄 🌱', 'a,b:c[]',]"),['한 줄 🌱','a,b:c[]']);
+  for(const bad of ["[fn()]","[1+1]","[name]","{get foo(){}}","['a' + 'b']","[...items]","[String(2)]","['bad\\n']"]){
+    assert.throws(()=>guideLiteral(bad));
+  }
+});
+
+test('truncated, invalid and altered guide payloads fail before a table can be used',()=>{
+  const packed=guideReader.match(/\}\)\("([^"]+)",/)[1];
+  for(const bad of [packed.slice(5),'/'+packed.slice(1),(packed[0]==='!'?'#':'!')+packed.slice(1)]){
+    const changed=guideReader.replace(packed,()=>bad);
+    assert.throws(()=>vm.runInNewContext(changed+'\nguideBook633();'),/Guide/);
+  }
 });
