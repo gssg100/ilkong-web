@@ -71,7 +71,7 @@
         head.append(duoNode('h3','일콩이 검진 변화'),picker);
         root.append(head,body);root.hidden=false;
         function draw(){
-          job.close(true);job.close=function(){};job.sync=function(){};
+          job.close(true);job.close=function(){};job.sync=function(){};job.validate638=null;
           body.innerHTML='';job.metric=picker.value;
           var f=fields.find(function(field){return field.key===job.metric;});
           if(!f)return;
@@ -107,6 +107,12 @@
         var retry=duoButton('연결 상태 확인',check,'home-text-button'),confirm=duoNode('input'),label=duoNode('label');
         var send=duoButton('이 수치만 보내고 설명 보기',generate,'save'),cancel=duoButton('기다리기 취소',stop,'home-text-button');
         var target=duoNode('p','','upload-note'),actions=[],answer=false;
+        var key=JSON.stringify(['검진',f.key,pair]),context=context638(),summary=duoNode('summary');
+        function cue(){
+          var cached=context===context638()&&revisit638(key);
+          summary.textContent=cached?'이번 해설 다시 보기 · 추가 차감 없음':'AI로 수치 이해하기 · 진료 질문';
+        }
+        cue();
         var editingHint='수정 중인 수치를 저장하거나 노트 상태를 확인해 줘.';
         box.id='fetalAI';status.id='fetalStatus';preview.id='fetalPreview';out.id='fetalOutput';retry.id='fetalRetry';
         status.setAttribute('role','status');out.setAttribute('aria-live','polite');
@@ -114,17 +120,17 @@
         send.id='fetalSend';cancel.id='fetalCancel';
         text(preview,f.title+' · '+s.gap+'일 간격\n'+pair.map(function(r){return fetalAgeText(r)+' · '+r.value+' '+f.unit+(s.ranks?' · '+r.rank+'백분위':'');}).join('\n'));
         label.append(confirm,duoNode('span','위 건강 정보를 OpenAI에 보내는 데 동의해.'));
-        box.append(duoNode('summary','AI로 수치 이해하기 · 진료 질문'),
+        box.append(summary,
           duoNode('p','미리 준비한 내용 중에서 AI가 이 수치에 맞는 설명과 진료 질문 두 개를 골라 줘.','upload-note'),preview,
           duoNode('p','날짜·이름·메모·사진은 보내지 않아. 보낸 정보와 답변이 안전 점검 기록에 통상 최대 30일 남을 수 있어.','upload-note'),
           duoNode('p','검진·성장·생활 해설은 한 사람의 월 횟수를 함께 써. 전송 후 실패·취소해도 횟수가 차감될 수 있어. 크레딧 소진 후에는 요금이 발생할 수 있어.','upload-note'),
           status,retry,label,send,cancel,out);
         body.appendChild(box);
         function current(){
-          return alive&&job===fetalReportJob&&job.metric===f.key&&box.open&&state.session&&state.session.token===token&&!state.logoutBusy&&
+          return alive&&context===context638()&&job===fetalReportJob&&job.metric===f.key&&box.open&&state.session&&state.session.token===token&&!state.logoutBusy&&
             noteState.owner===token&&noteState.seq===seq&&!el('checkupNotes').classList.contains('hidden');
         }
-        function locked(){return !noteState.loaded||noteState.busy||noteState.loading||noteState.conflict||state.checkupBusy;}
+        function locked(){return context!==context638()||!noteState.loaded||noteState.merge||noteState.orphan||noteState.busy||noteState.loading||noteState.conflict||state.checkupBusy;}
         function changed(){
           if(!pair.some(function(item){return item.id===noteState.editingId;}))return false;
           try{return (noteFormData().fetal||'')!==(JSON.parse(noteState.baseline).fetal||'');}catch(e){return true;}
@@ -133,7 +139,9 @@
         function remaining(n,max){return Number.isSafeInteger(max)&&max>0&&Number.isSafeInteger(n)&&n>=0&&n<=max;}
         function sync(){
           var other=fetalReportRequest&&fetalReportRequest.token===token&&fetalReportRequest!==pending;
-          var blocked=locked()||changed(),ok=enabled&&left&&!answer&&!checking&&!other;
+          var blocked=locked()||changed();
+          if(blocked&&answer){answer=false;actions=[];out.innerHTML='';enabled=false;}
+          var ok=enabled&&left&&!answer&&!checking&&!other;
           retry.hidden=!!pending||!!checking||answer||!!ok;
           label.hidden=send.hidden=!ok;cancel.hidden=!pending;out.hidden=!answer;
           if(blocked||!ok)confirm.checked=false;
@@ -145,7 +153,7 @@
             var date=el('noteDate').value,input=el('noteQuestions');
             text(target,date?date+' 노트에 한 줄씩 추가할 수 있어. 직접 저장해야 반영돼.':'질문을 넣을 노트 날짜를 골라 줘.');
             actions.forEach(function(a){
-              var added=input.value.split('\n').some(function(line){return line.trim()===a.question;});
+              var added=exists638(input.value,a.question);
               a.button.disabled=blocked||!date||input.disabled||added;
               text(a.button,added?'추가됨':'질문 추가');
             });
@@ -162,6 +170,8 @@
         function check(){
           if(!current()||checking||pending||answer)return;
           reset();
+          var cached=revisit638(key);
+          if(cached&&!locked()&&!changed())return present(cached,true);
           if(fetalReportRequest&&fetalReportRequest.token===token){text(status,'이전 요청이 끝나면 다시 확인해 줘.');return;}
           var tag=checking={};sync();text(status,'남은 횟수를 확인하고 있어.');
           callApi('apiFetalAIStatusV626',[token],9000).then(unwrap).then(function(r){
@@ -174,7 +184,7 @@
         function appendQuestion(q){
           var input=el('noteQuestions');
           if(!current()||!answer||locked()||changed()||!el('noteDate').value||input.disabled)return;
-          if(input.value.split('\n').some(function(line){return line.trim()===q;}))return;
+          if(exists638(input.value,q))return;
           var next=input.value+(input.value&&!/\n$/.test(input.value)?'\n':'')+q;
           if(next.length>3000){toast('질문을 더하면 3,000자를 넘어. 원문은 그대로 뒀어.');return;}
           input.value=next;input.dispatchEvent(new Event('input',{bubbles:true}));sync();
@@ -182,6 +192,8 @@
         }
         function generate(){
           if(!current()||locked()||changed()||!enabled||!left||checking||pending||answer||!confirm.checked||fetalReportRequest&&fetalReportRequest.token===token)return;
+          var cached=revisit638(key);
+          if(cached)return present(cached,true);
           var tag=pending=fetalReportRequest={token:token};
           confirm.checked=false;sync();text(status,'선택한 항목의 설명을 준비하고 있어.');
           var payload={id:uuid(),metric:f.key,pair:pair.map(function(r){return {id:r.id,version:r.version};}),confirmed:true};
@@ -197,16 +209,28 @@
             }
             if(typeof r.explanation!=='string'||!r.explanation.trim()||r.explanation.length>240||!Array.isArray(r.questions)||
               r.questions.length!==2||r.questions[0]===r.questions[1]||r.questions.some(function(q){return typeof q!=='string'||!q.trim()||q.length>120||/[\r\n]/.test(q);}))throw Error();
-            pending=null;left=r.remaining;answer=true;text(status,balance());
-            out.append(duoNode('strong','AI가 골라 준 설명과 질문'),duoNode('p',r.explanation),target);
-            r.questions.forEach(function(q){
-              var button=duoButton('질문 추가',function(){appendQuestion(q);},'secondary fetal-question'),line=duoNode('div','','fr-question');
-              actions.push({button:button,question:q});line.append(duoNode('span',q),button);out.appendChild(line);
-            });
-            sync();
+            pending=null;left=r.remaining;revisit638(key,r);present(r,false);
           }).catch(function(){if(current()&&pending===tag){reset();text(status,'결과를 확인하지 못했어. 자동으로 다시 보내지 않아.');}})
             .finally(function(){if(fetalReportRequest===tag)fetalReportRequest=null;if(fetalReportJob)fetalReportJob.sync();});
         }
+        function present(r,again){
+          answer=true;cue();text(status,again?'이번 해설 · 추가 차감 없음':balance());
+          out.append(duoNode('strong','AI가 골라 준 설명과 질문'),duoNode('p',r.explanation),target);
+          r.questions.forEach(function(q){
+            var button=duoButton('질문 추가',function(){if(button.isConnected!==false)appendQuestion(q);},'secondary fetal-question'),line=duoNode('div','','fr-question');
+            var basis=pair[0].value+' → '+pair[1].value+' '+f.unit;
+            if(q.includes('백분위')&&s.ranks)basis=pair[0].rank+' → '+pair[1].rank+'백분위';
+            else if(q.includes('주수'))basis=fetalAgeText(pair[0])+' → '+fetalAgeText(pair[1]);
+            else if(q.includes('다음 진료'))basis=s.gap+'일 간격';
+            actions.push({button:button,question:q});
+            line.append(duoNode('span',q),duoNode('small',f.title+' · '+basis,'why638'),button);out.appendChild(line);
+          });
+          out.appendChild(duoNode('div','다음 검진표의 주수와 일수, 같은 항목의 수치를 함께 적어 봐.','visit638'));
+          sync();
+        }
+        job.validate638=function(){
+          if(context!==context638()){reset();cue();text(status,'자료가 바뀌었어. 검진노트를 다시 열어 줘.');}
+        };
         job.sync=sync;
         job.close=function(dispose){if(dispose)alive=false;box.open=false;reset();};
         confirm.onchange=sync;

@@ -3,13 +3,17 @@
       function careExplain624(body,index,data){
         var c=state.nursery,job=c&&c.comparison;
         if(!job||!careCurrent(c))return;
-        var token=c.owner,growth=job.mode==='growth',revision=job.revision,asOf=job.end,node=duoNode;
+        var token=c.owner,growth=job.mode==='growth',revision=job.revision,birth=job.birth,asOf=job.end,node=duoNode;
         var metrics=growth?['weight','length','height','unknown','head']:['milk','food','sleep','diaper'];
         var names=growth?['몸무게','누운 키','선 키','','머리둘레']:['수유','이유식','수면','기저귀'];
         var metric,values,choices={},picker=node('select'),preview=node('p'),out=node('div'),status=node('p','','upload-note');
         var box=node('details'),label=node('label'),agree=node('input'),send=duoButton('이 수치만 보내고 해설 보기',generate,'save');
         var retry=duoButton('연결 상태 확인',check,'home-text-button'),cancel=duoButton('기다리기 취소',stop,'home-text-button');
-        var checking=null,pending=null,left=0,limit=0,enabled=false,answered=false;
+        var checking=null,pending=null,left=0,limit=0,enabled=false,answered=false,context=context638(),key;
+        function fresh(){
+          return context===context638()&&careCurrent(c)&&c.owner===token&&!state.logoutBusy&&c.comparison===job&&
+            job.end===asOf&&today()===asOf&&job.revision===revision&&job.birth===birth&&careBirth623()===birth;
+        }
         function note(s){return node('p',s,'upload-note');}
         function skip(s){var reason=note(s);reason.id='careReason624';body.prepend(reason);}
         if(!revision)return skip('새로고침으로 기록을 다시 확인하면 AI 해설을 볼 수 있어.');
@@ -35,7 +39,7 @@
           picker.onchange=function(){
             if(pending||!Object.hasOwn(choices,picker.value)){picker.value=metric;return;}
             metric=picker.value;showValues();agree.checked=false;
-            if(answered){reset();check();}else sync();
+            if(answered||revisit638(key)){reset();check();}else sync();
           };
         }
         function showValues(){
@@ -49,6 +53,13 @@
             if(i<2)lines.push((v[4]?v[3]+(i?' g':' mL'):'양 미입력')+' · 양 기록 '+v[4]+'일 · 양 누락 '+v[5]+'회');
           });
           preview.textContent=lines.join('\n');
+          key=JSON.stringify([revision,job.birth,job.mode,index,metric,values]);
+          cue();
+        }
+        function cue(){
+          var cached=fresh()&&revisit638(key);
+          summary.textContent=cached?'이번 해설 다시 보기 · 추가 차감 없음':'AI로 변화 이해하기';
+          jump.textContent=cached?'이번 해설 다시 보기 ↓':'비교 기준과 AI 해설 보기 ↓';
         }
         box.id='careAI624';status.id='careStatus624';preview.id='carePreview624';out.id='careOutput624';
         agree.type='checkbox';agree.id='careConfirm624';agree.autocomplete='off';agree.checked=false;
@@ -73,9 +84,13 @@
           status,retry,label,send,cancel,out);
         body.append(box);
         function current(){
-          return box.isConnected&&box.open&&careCurrent(c)&&c.owner===token&&!state.logoutBusy&&c.comparison===job&&
-            job.end===asOf&&today()===asOf&&job.revision===revision&&careBirth623()===job.birth&&!el('nursery').classList.contains('hidden');
+          return box.isConnected&&box.open&&fresh()&&!el('nursery').classList.contains('hidden');
         }
+        job.validate638=function(){
+          if(!fresh()&&box.isConnected){
+            reset('자료가 바뀌었어. 새로고침해 줘.');cue();retry.hidden=true;
+          }
+        };
         function waiting(){return careRequest624&&careRequest624.token===token;}
         function valid(n,max){return Number.isSafeInteger(max)&&max>0&&Number.isSafeInteger(n)&&n>=0&&n<=max;}
         function balance(){return left?'이번 달 앱에서 '+limit+'회 중 '+left+'회 남았어.':'이번 달 '+limit+'회를 모두 썼어. 다음 달에 다시 쓸 수 있어.';}
@@ -92,6 +107,8 @@
         }
         function check(){
           if(!current()||checking||pending||answered)return;
+          var cached=revisit638(key);
+          if(cached)return present(cached,true);
           if(waiting())return reset('이전 요청이 끝난 뒤 다시 확인해 줘.');
           reset('남은 횟수를 확인하고 있어.');
           var tag=checking={};sync();
@@ -121,14 +138,43 @@
             if(typeof r.explanation!=='string'||!r.explanation.trim()||r.explanation.length>360||!Array.isArray(r.questions)||
               r.questions.length!==2||r.questions.some(function(q){return typeof q!=='string'||!q.trim()||q.length>160||/[\r\n]/.test(q);})||
               r.questions[0].trim()===r.questions[1].trim())throw Error();
-            pending=null;answered=true;status.textContent=balance();
-            var list=node('ul');
-            r.questions.forEach(function(q){list.append(node('li',q));});
-            out.append(node('strong',names[metrics.indexOf(metric)]+' 해설'),node('p',r.explanation),node('strong','진료 때 물어볼 질문'),list);
-            sync();
+            pending=null;revisit638(key,r);present(r,false);
           }).catch(function(){
             if(current()&&pending===tag)reset('해설을 확인하지 못했어. 자동으로 다시 보내지 않아.');
           }).finally(function(){if(careRequest624===tag)careRequest624=null;});
+        }
+        function present(r,again){
+          answered=true;checking=null;cue();
+          status.textContent=again?'이번 해설 · 추가 차감 없음':balance();
+          var list=node('ul'),idx=metrics.indexOf(metric),title=names[idx],source=key;
+          var why=growth?values.map(function(v){return v[1]+(idx?' cm':' kg');}).join(' → '):
+            values.map(function(v){return v[1]+'/'+v[0]+'일 · '+v[2]+(metric==='sleep'?'분':'회');}).join(' → ');
+          r.questions.forEach(function(q){
+            var basis=why;
+            if(growth&&/집에서|측정 조건/.test(q))basis=values.map(function(v){return v[2];}).join(' → ');
+            else if(growth&&q.includes('언제'))basis='측정 간격 '+(values[1][0]-values[0][0])+'일';
+            else if(!growth&&idx<2&&/양|수유량/.test(q)){
+              var missing=values[0][5]+values[1][5];
+              basis=missing?'두 기간에 양 미입력 '+missing+'회':values.map(function(v){return v[3]+(idx?' g':' mL');}).join(' → ');
+            }
+            var row=node('li'),button=duoButton('검진노트 초안에 추가',function(){
+              if(!current()||!answered||source!==key||!button.isConnected||state.expiring||!noteReady638(token))return;
+              c.noteBack638={source:button,focus:state.dialogReturnFocus};
+              hide(el('nursery'));
+              prepare638(token,q,function(){return fresh()&&answered&&source===key&&button.isConnected;});
+              state.sheetReturn.checkupNotes='nursery';
+            },'secondary');
+            row.append(node('span',q,'ask638'),node('small',title+' · '+basis,'why638'),button);
+            list.append(row);
+          });
+          var tip=growth?'다음에도 측정 방법과 장소를 함께 남겨 봐.':idx<2?'양을 아는 경우에만 함께 적어 줘.':
+            metric==='sleep'?'깬 시각과 잔 시간을 함께 적어 줘.':'교체할 때 종류도 함께 골라 줘.';
+          var next=node('div',tip,'visit638');
+          next.append(duoButton('다음 기록 · '+title,function(){
+            if(current()&&answered&&key===source&&next.isConnected)record638(metric);
+          },'secondary'));
+          out.append(node('strong',title+' 해설'),node('p',r.explanation),node('strong','진료 때 물어볼 질문'),list,next);
+          sync();
         }
         agree.onchange=sync;
         box.ontoggle=function(){if(box.open)check();else reset();};

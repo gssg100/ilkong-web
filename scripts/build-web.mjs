@@ -100,26 +100,51 @@ const scope="    (function () {\n      'use strict';";
 export function compactDomCalls(source){
   if(!source.trimStart().startsWith(scope.trimStart()))throw Error('Expected strict app scope');
   if(/\$(?:[a-zA-Z]{1,2}\b|\\u)|\\u(?:0024|\{0*24\})/.test(source))throw Error('Reserved DOM alias');
-  // Share repeated literal element ids, never the nodes. The lookup still
-  // runs at the original call site after any dialog or list replacement.
+  // Pool plain quoted values only where the adjacent punctuation already
+  // requires an expression. Leave keys, directives, API names and release
+  // guards literal. Nothing here evaluates a string or retains a DOM node.
   if(/\$(?:[2-9]|[01]\d)/.test(source))throw Error('Reserved id alias');
   const pattern=/(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'[^']*'|"[^"]*"|(?<=[\w$)\]])\.([a-zA-Z]+)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
-  const lines=source.split('\n'),counts=new Map(),ids=new Map();
-  for(const line of lines){
-    if(/[\/\\]/.test(line))continue;
-    for(const [,id] of line.matchAll(pattern))if(id)counts.set(id,(counts.get(id)||0)+1);
+  const lines=source.split('\n'),counts=new Map(),values=new Map();
+  const reserved=new Set(['call','MODE','logout','loading','#moodChoices .mood-btn']);
+  function literal(token,line,i){
+    if(token[0]!=="'"||line.endsWith('el(',i)||line.endsWith('callApi(',i))return;
+    if(!'[(,=:!?+|&<>-'.includes(line[i-1])||!')],;.?+!=|&-'.includes(line[i+token.length]))return;
+    const value=token.slice(1,-1);
+    if(/^[A-Za-z0-9가-힣. #?!:_·…()-]+$/u.test(value)&&!/^api/i.test(value)&&!reserved.has(value))return value;
   }
+  // The release object and the serialised HEIF worker are both evaluated
+  // separately from the main IIFE. Keep their source independent of aliases.
+  let end;
+  const eligible=lines.map(line=>{
+    if(/^\s*var RELEASE_INFO\s*=/.test(line))end=/^\s*};\s*$/;
+    if(/^\s*async function decodeHeifBitmap\(/.test(line))end=/^\s*async function runHeifWorker\(/;
+    const ok=!end&&!/[\/\\]/.test(line);
+    if(end&&end.test(line))end=null;
+    return ok;
+  });
+  if(end)throw Error('Unclosed standalone source');
+  lines.forEach((line,i)=>{
+    if(!eligible[i])return;
+    for(const match of line.matchAll(pattern)){
+      const value=match[1]||literal(match[0],line,match.index);
+      if(value)counts.set(value,(counts.get(value)||0)+1);
+    }
+  });
   let constants=declarations.slice(0,-1);
-  for(const [id,n] of [...counts].sort((a,b)=>b[1]-a[1])){
-    const alias='$'+(ids.size+2);
-    const entry=','+alias+"='"+id+"'";
-    if((id.length+2-alias.length)*n<=entry.length)continue;
-    ids.set(id,alias);constants+=entry;
+  for(const [value,n] of [...counts].sort((a,b)=>b[1]-a[1])){
+    const alias='$'+(values.size+2);
+    const entry=','+alias+"='"+value+"'";
+    if((Buffer.byteLength(value)+2-alias.length)*n<=Buffer.byteLength(entry))continue;
+    values.set(value,alias);constants+=entry;
   }
-  const result=lines.map(line=>{
-    if(/[\/\\]/.test(line))return line;
-    return line.replace(pattern,(token,id,name)=>id&&ids.has(id)?'el('+ids.get(id)+')':
-      aliases.has(name)?'['+aliases.get(name)+']':token);
+  const result=lines.map((line,i)=>{
+    if(!eligible[i])return line;
+    return line.replace(pattern,(token,id,name,at)=>{
+      if(id)return values.has(id)?'el('+values.get(id)+')':token;
+      if(name)return aliases.has(name)?'['+aliases.get(name)+']':token;
+      return values.get(literal(token,line,at))||token;
+    });
   }).join('\n');
   return result.replace("'use strict';",()=>"'use strict';"+constants+';');
 }

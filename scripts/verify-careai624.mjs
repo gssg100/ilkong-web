@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const moduleText=name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
-const code=app.match(/function calendarDay\(value\)\{[\s\S]+?\n      \}/)[0]+'\n'+['life','growth','careai'].map(moduleText).join('\n');
+const code=app.match(/function calendarDay\(value\)\{[\s\S]+?\n      \}/)[0]+'\n'+moduleText('duo').match(/function questionLines\(raw\)\{[\s\S]+?\n      \}/)[0]+'\n'+['growthreport','life','growth','careai'].map(moduleText).join('\n');
 const later=()=>new Promise(done=>setImmediate(done));
 const status={enabled:true,limit:10,remaining:10};
 const result={limit:10,remaining:2,explanation:'기록한 두 번의 값이 달라.',questions:['언제 다시 잴까요?','어떤 기준을 쓰나요?']};
@@ -55,7 +55,7 @@ function fixture(mode='growth',index=mode==='growth'?0:-1,inputs=mode==='growth'
   async function ready(value=status){
     toggle(true);
     const pending=calls.at(-1);assert.equal(pending.name,'apiCareAIStatusV626');
-    assert.deepEqual(pending.args,['session']);assert.equal(pending.timeout,9000);
+    assert.deepEqual(pending.args,[state.session.token]);assert.equal(pending.timeout,9000);
     pending.resolve(value);await later();
   }
   function confirm(){get('Confirm').checked=true;get('Confirm').onchange();}
@@ -84,7 +84,7 @@ test('growth sends only the visible series and two previewed points, after conse
     f.send();f.get('Retry').click();assert.equal(f.calls.length,2);
     call.resolve(result);await later();
     assert.equal(f.get('Output').hidden,false);
-    assert.deepEqual(flatten(f.get('Output')).filter(n=>n.tag==='li').map(x=>x.textContent),result.questions);
+    assert.deepEqual(flatten(f.get('Output')).filter(n=>n.className==='ask638').map(x=>x.textContent),result.questions);
     f.send();assert.equal(f.calls.length,2);assert.ok(f.get('Send').hidden);
   }
 });
@@ -155,11 +155,15 @@ test('provider rejection, malformed replies and stale data keep the original rep
     assert.equal(f.calls.length,2);assert.ok(f.get('Send').disabled);assert.ok(!f.get('Confirm').checked);
   }
 });
-test('display is read-only and never interprets markup in provider text',async()=>{
+test('only two local draft buttons and a local shortcut are interactive and provider text cannot add markup',async()=>{
   const f=fixture();await f.ready();const req=f.send();
   req.resolve({...result,explanation:'<img src="test">'});await later();
   assert.ok(flatten(f.get('Output')).find(n=>n.tag==='p'&&n.textContent==='<img src="test">'));
-  assert.ok(flatten(f.get('Output')).every(n=>!['button','img','input','script'].includes(n.tag)));
+  const nodes=flatten(f.get('Output'));
+  assert.ok(nodes.every(n=>!['img','input','script','a'].includes(n.tag)));
+  assert.deepEqual(nodes.filter(x=>x.tag==='button').map(x=>x.textContent),['검진노트 초안에 추가','검진노트 초안에 추가','다음 기록 · 몸무게']);
+  assert.equal(nodes.filter(x=>x.className==='why638').length,2);
+  assert.equal(f.calls.length,2);
 });
 
 test('shifting a reading across the midnight between weeks affects only its own period',async()=>{
@@ -191,4 +195,26 @@ test('top shortcut only opens and focuses the consent preview on the current com
   assert.equal(f.body.children[0].id,'careReason624');
   assert.equal(f.get('AI'),undefined);
   assert.equal(f.calls.length,0);
+});
+
+test('a matching metric reopens at zero additional cost and never sends a second request',async()=>{
+  for(const mode of ['growth','life']){
+    const f=fixture(mode);await f.ready();f.send().resolve({...result,remaining:0});await later();
+    f.toggle(false);assert.equal(f.get('Output').children.length,0);
+    assert.match(f.body.children[0].textContent,/다시 보기/);
+    f.paint();f.toggle(true);assert.equal(f.calls.length,2);
+    assert.match(f.get('Status').textContent,/추가 차감 없음/);
+    assert(!f.get('Output').hidden);f.send();assert.equal(f.calls.length,2);
+  }
+});
+test('same date with changed revision, values, account or birth does not reuse a care explanation',async()=>{
+  for(const update of [f=>f.job.revision='v2',f=>f.state.revision='fresh',f=>{f.state.nursery.owner=f.state.session.token='other';},
+      f=>{f.job.birth='2024-02-19';f.birth(f.job.birth);},f=>{f.job.end='2024-03-11';f.now(f.job.end);}]){
+    const f=fixture();await f.ready();f.send().resolve(result);await later();
+    update(f);f.ctx.invalidateReport630();assert.equal(f.get('Output').children.length,0);
+    f.paint();await f.ready();assert.equal(f.calls.length,3);assert(f.get('Output').hidden);
+  }
+  const latest=structuredClone(rows),f=fixture('growth',0,latest);await f.ready();
+  f.send().resolve(result);await later();latest[0].value+=0.15;f.paint();await f.ready();
+  assert.equal(f.calls.length,3);assert(f.get('Output').hidden);
 });

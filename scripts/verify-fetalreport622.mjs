@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const src=['fetalform','fetalreport'].map(n=>readFileSync(new URL('../src/modules/'+n+'.js',import.meta.url),'utf8')).join('\n');
+const lines=readFileSync(new URL('../src/modules/duo.js',import.meta.url),'utf8').match(/function questionLines\(raw\)\{[\s\S]+?\n      \}/)[0];
+const src=lines+'\n'+['growthreport','fetalform','fetalreport'].map(n=>readFileSync(new URL('../src/modules/'+n+'.js',import.meta.url),'utf8')).join('\n');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function node(tag,textContent='',className=''){
   return {tag,textContent,className,children:[],value:'',dataset:{},events:0,
@@ -120,11 +121,27 @@ test('disabled or exhausted AI, edited measurements and a conflict still preserv
   const o=setup();await o.ready();o.noteState.conflict=true;o.send();assert.equal(o.calls.length,1);
   o.noteState.conflict=false;o.noteState.editingId=a.id;o.noteState.baseline=JSON.stringify(a);o.send();assert.equal(o.calls.length,1);
 });
-test('returning from another sheet clears AI text but a fresh explicit request still works',async()=>{
+test('same signed-in session can reopen the two matching visits without spending a slot',async()=>{
   const o=setup();await o.generate();assert(!o.get('fetalOutput').hidden);
   o.ctx.clearFetalAI();assert(o.get('fetalOutput').hidden);assert(!o.root.content().includes(answer.explanation));
-  await o.ready();assert.equal(o.calls.length,3);assert(o.get('fetalSend').disabled);
+  o.get('fetalAI').toggle(true);await flush();
+  assert.equal(o.calls.length,2);assert(o.get('fetalSend').disabled);
+  assert.equal(o.buttons().length,2);assert.match(o.get('fetalStatus').content(),/추가 차감 없음/);
+  o.send();assert.equal(o.calls.length,2);
+  o.get('noteQuestions').value='[물어봄] '+answer.questions[0];o.buttons()[0].onclick();
+  assert.equal(o.get('noteQuestions').events,0);
+  o.ctx.renderFetalReport([a,{...b,version:'new'}]);await o.ready();
+  assert.equal(o.calls.length,3);assert(!o.root.content().includes(answer.explanation));
   o.send().resolve(answer);await flush();assert.equal(o.calls.length,4);assert.equal(o.buttons().length,2);
+});
+test('changed readings and a new day remove prior fetal results and stop pending note edits',async()=>{
+  for(const update of [o=>o.ctx.today=()=>'2026-05-01',o=>o.state.revision='revised']){
+    const o=setup();await o.generate();const first=o.buttons()[0];
+    update(o);o.ctx.invalidateReport630();first.onclick();
+    assert(!o.root.content().includes(answer.explanation));assert.equal(o.get('noteQuestions').events,0);
+  }
+  const o=setup();await o.generate();o.noteState.editingId=b.id;o.noteState.baseline=JSON.stringify(b);
+  o.ctx.syncFetalQuestionDate();assert(!o.root.content().includes(answer.explanation));
 });
 test('stale measurement responses do not report a false zero quota or overwrite drafts',async()=>{
   const o=setup();await o.ready();o.send().resolve({unavailable:true,reason:'stale',limit:10,remaining:0});await flush();

@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.37.0';
+      var VERSION = '6.38.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-28',
         timezone: 'Asia/Seoul',
         notes: [
-          '생활 비교와 보고서에서 기록한 날, 합계, 기록일 평균을 구분해요.',
-          '성장곡선과 생활 비교 위에서 AI 해설로 바로 가요. 보내기 전에는 횟수가 줄지 않아요.',
-          '가이드와 지난 질문을 찾기 쉬워졌어요. 더보기에서 홈도 간단하게 바꿀 수 있어요.'
+          'AI가 고른 진료 질문 옆에서 어떤 기록을 참고했는지 볼 수 있어요.',
+          '성장곡선과 생활 비교에서도 질문을 검진노트 초안에 담을 수 있어요.',
+          '같은 기록의 최근 해설은 로그인한 동안 오늘 다시 봐도 횟수가 줄지 않아요.'
         ],
         history: [
+          {version:'6.37.0',date:'2026-12-28',notes:[
+            '생활 비교와 보고서에서 기록한 날, 합계, 기록일 평균을 구분해요.',
+            '성장곡선과 생활 비교 위에서 AI 해설로 바로 가요. 보내기 전에는 횟수가 줄지 않아요.',
+            '가이드와 지난 질문을 찾기 쉬워졌어요. 더보기에서 홈도 간단하게 바꿀 수 있어요.'
+          ]},
           {version:'6.36.0',date:'2026-12-28',notes:[
             '답글을 취소하면 대상이 다시 붙지 않고, 댓글을 고치면 검색 결과도 갱신돼요.',
             '출생일과 첫돌 안내를 맞추고, 태어난 날에는 첫 기록으로 안내해요.',
@@ -3989,6 +3994,13 @@
         if(back==='reportSheet628'){resumeReport630(id);return;}
         if(back&&el(back)){
           show(el(back));
+          if(back==='nursery'&&id==='checkupNotes'&&state.nursery&&state.nursery.noteBack638){
+            var ret=state.nursery.noteBack638;state.nursery.noteBack638=null;
+            state.dialogReturnFocus=ret.focus;
+            if(ret.source.isConnected&&ret.source.getClientRects().length)ret.source.focus({preventScroll:true});
+            else el('careClose').focus({preventScroll:true});
+            return;
+          }
           if(back==='monthSheet'&&state.monthJob){el('monthClose').focus({preventScroll:true});return;}
           if(back==='shiftSheet'){openShift(state.sheetReturn.shiftSheet);return;}
           if(back==='newsSheet'&&state.changeReturn){

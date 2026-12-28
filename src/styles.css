@@ -1142,6 +1142,13 @@
       #reportActions630 button,#reportOptions630 button,#reportResult628 button{min-height:44px;line-height:1.5;font-size:14px;border:1px solid var(--line);border-radius:13px;padding:8px 12px;color:var(--accent);background:var(--card);font-weight:700}
       #reportActions630 button:first-child,#reportOptions630 [aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
       #reportResult628 button{display:block;margin:6px 0 10px}
+    .why638{display:block;flex-basis:100%;color:var(--accent);font-size:13px;line-height:1.55;margin:4px 0;white-space:pre-line;overflow-wrap:anywhere}
+    .visit638 button{display:block;margin-top:8px}
+    .visit638{padding:12px;background:var(--accent2);border-radius:13px;line-height:1.55;font-size:14px;margin-top:14px}
+    #careOutput624 button,#fetalReport .fr-question button{min-height:44px;line-height:1.5;font-size:14px;padding:9px 12px}
+    #careOutput624 li,#reportResult628 li{padding:10px 0;border-top:1px solid var(--line)}
+    #careOutput624 li:first-child,#reportResult628 li:first-child{border-top:0}
+    #reportActions630 button:nth-child(2){font-weight:700;background:var(--accent2)}
       #reportReview630,#reportResult628{scroll-margin-top:86px}
       #reportPick630 label{font-size:14px;font-weight:650}
       #reportFocus630{width:100%;padding:10px 8px;min-height:46px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;font-size:16px;margin:5px 0}

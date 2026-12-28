@@ -1,5 +1,51 @@
       // Keep each report and consent in memory for this view and this signed-in session only.
       var reportJob628=null,reportRequest628=null,reportCache630=[];
+      // The short explanations live in memory only. A new session, date or record revision retires them.
+      var visitCache638=[];
+      function context638(){
+        var p=state.home&&state.home.app&&state.home.app.pregnancy;
+        return JSON.stringify([today(),state.revision,p&&p.phase,p&&p.birthDate,p&&p.valid]);
+      }
+      function revisit638(key,answer){
+        var owner=state.session&&state.session.token,context=context638();
+        if(!owner||state.logoutBusy){visitCache638=[];return;}
+        visitCache638=visitCache638.filter(function(x){return x.owner===owner&&x.context===context&&(!answer||key!==x.key);});
+        if(answer){
+          visitCache638.unshift({context:context,owner:owner,key:key,answer:answer});
+          if(visitCache638.length>8)visitCache638.pop();
+        }
+        var hit=visitCache638.find(function(x){return key===x.key;});
+        return hit&&hit.answer;
+      }
+      function exists638(value,q){
+        return questionLines(value).some(function(row){return row.body===q.trim();});
+      }
+      function noteReady638(owner){
+        if(noteState.owner===owner&&(noteState.busy||noteState.loading||noteState.merge||noteState.orphan||noteState.conflict||noteFormDirty()&&!el('noteDate').value)){
+          toast('먼저 작성 중인 검진노트를 확인해 줘.');return false;
+        }
+        return true;
+      }
+      function prepare638(owner,question,current){
+        var load=openCheckupNotes(),seq=noteState.seq;
+        if(!question)return;
+        Promise.resolve(load).then(function(ok){
+          if(!state.session||state.session.token!==owner||state.logoutBusy||state.expiring||noteState.owner!==owner||
+             el('checkupNotes').classList.contains('hidden')||noteState.seq!==seq||!current())return;
+          var box=el('noteQuestions'),value=box.value,latest=noteForDate(el('noteDate').value);
+          if(ok&&((latest&&latest.id||'')!==noteState.editingId||latest&&latest.version!==noteState.version)){
+            noteState.conflict=true;renderNoteFormState('노트가 바뀌어 질문을 추가하지 않았어. 먼저 초안과 비교해 줘.');return;
+          }
+          if(!ok||box.disabled||!el('noteDate').value||noteState.conflict||noteState.orphan||noteState.merge||noteState.loading||noteState.busy){
+            toast('노트 상태를 확인해 줘. 질문은 추가하지 않았어.');return;
+          }
+          if(exists638(value,question)){toast('이미 있는 질문이야.');return;}
+          var next=value+(value&&!value.endsWith('\n')?'\n':'')+question;
+          if(next.length>3000){toast('3,000자를 넘어 질문을 추가하지 않았어.');return;}
+          box.value=next;box.dispatchEvent(new Event('input',{bubbles:true}));box.focus();
+          toast(noteState.error||'질문을 초안에 넣었어. 날짜와 내용을 확인한 뒤 저장해 줘.');
+        });
+      }
       var reportTabs628={overall:'reportOverall628',week:'reportWeek628',month:'reportMonth628'};
       function validReport628(r,mode,anchor){
         function day(s){return typeof s==='string'&&isFinite(calendarDay(s));}
@@ -40,7 +86,7 @@
         el('reportPrev628').disabled=el('reportNext628').disabled=true;
       }
       function resetReport628(){
-        reportJob628=reportRequest628=null;reportCache630=[];
+        reportJob628=reportRequest628=null;reportCache630=[];visitCache638=[];
         delete state.sheetReturn.reportSheet628;
         clearReport628();hide(el('reportSheet628'));
       }
@@ -120,37 +166,34 @@
       function jump630(id){
         var node=el(id);node.focus({preventScroll:true});node.scrollIntoView({block:'start'});
       }
-      function input630(job,question){
-        if(!reportCurrent628(job)||job.pending)return;
+      function kind638(key){
+        return ({milk:'수유',food:'수유',sleep:'수면',diaper:'기저귀'})[key]||'성장';
+      }
+      function record638(key){
+        var c=state.nursery,type=kind638(key);
+        if(!c||!careCurrent(c)||c.busy||el('careFields').disabled)return;
+        if(c.type!==type)switchCare(c,type);
+        if(c.type!==type)return;
+        if(key==='food'&&!c.dirty&&!c.drafts[type]){
+          el('careChoice').value='이유식';syncFeedUnit(c);
+        }
+        el('careTypes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+        el('careFields').scrollIntoView({block:'start'});
+      }
+      function input630(job,question,part){
+        if(!reportCurrent628(job)||job.pending||!job.data||state.expiring)return;
         if(!reportFresh628(job)){invalidateReport630();return;}
         var care=job.data.born&&!question,id=care?'nursery':'checkupNotes';
-        if(!care&&noteState.owner===job.owner&&(noteState.busy||noteState.loading||noteState.merge||noteFormDirty()&&!el('noteDate').value)){
-          toast('먼저 작성 중인 검진노트를 확인해 줘.');return;
-        }
+        if(!care&&!noteReady638(job.owner))return;
         reportCheck628(false);hide(el('reportSheet628'));
         job.child=id;
         if(care){
-          var life=job.data.sections.find(function(s){return ['milk','sleep','food','diaper'].includes(s.key);});
-          openNursery(life?life.key==='food'?'수유':life.title:'성장',true);
-        }else{
-          var load=openCheckupNotes(),seq=noteState.seq;
-          if(question)Promise.resolve(load).then(function(ok){
-            if(reportJob628!==job||job.child!==id||!state.session||state.session.token!==job.owner||state.logoutBusy||
-               el(id).classList.contains('hidden')||noteState.seq!==seq)return;
-            var box=el('noteQuestions'),value=box.value,latest=noteForDate(el('noteDate').value);
-            if(ok&&((latest&&latest.id||'')!==noteState.editingId||latest&&latest.version!==noteState.version)){
-              noteState.conflict=true;renderNoteFormState('노트가 바뀌어 질문을 추가하지 않았어. 먼저 초안과 비교해 줘.');return;
-            }
-            if(!ok||box.disabled||!reportFresh628(job)||!el('noteDate').value||noteState.conflict||noteState.orphan||noteState.merge){
-              toast('노트 상태를 확인해 줘. 질문은 추가하지 않았어.');return;
-            }
-            if(value.split('\n').some(function(s){return s.trim()===question;})){toast('이미 있는 질문이야.');return;}
-            var next=value+(value&&!value.endsWith('\n')?'\n':'')+question;
-            if(next.length>3000){toast('3,000자를 넘어 질문을 추가하지 않았어.');return;}
-            box.value=next;box.dispatchEvent(new Event('input',{bubbles:true}));box.focus();
-            toast(noteState.error||'질문을 초안에 넣었어. 날짜와 내용을 확인한 뒤 저장해 줘.');
-          });
-        }
+          var item=part||job.data.sections.find(function(s){return ['milk','sleep','food','diaper'].includes(s.key);});
+          openNursery(kind638(item&&item.key),true);
+          if(part)record638(part.key);
+        }else prepare638(job.owner,question,function(){
+          return reportJob628===job&&job.child===id&&job.data&&reportFresh628(job);
+        });
         state.sheetReturn[id]='reportSheet628';
       }
       function resumeReport630(id){
@@ -215,7 +258,7 @@
         job.home=state.revision;
         job.signature=JSON.stringify([r.mode,r.anchor,r.start,r.end,r.priorStart,r.priorEnd,r.sections,r.topics,r.warnings,r.model]);
         reportCache630=reportCache630.filter(function(x){
-          return x.owner===job.owner&&x.phase===job.phase&&x.day===r.asOf&&x.rev===r.revision&&
+          return x.home===state.revision&&x.owner===job.owner&&x.phase===job.phase&&x.day===r.asOf&&x.rev===r.revision&&
             (x.period!==r.mode+r.anchor||x.signature===job.signature);
         });
         var last=reportCache630.find(function(x){return x.signature===job.signature;});
@@ -247,17 +290,44 @@
         }));
         reportReady628(job);
       }
+      function evidence638(parts,q){
+        var related=parts.filter(function(s){
+          return q.includes(s.title)||s.key==='sleep'&&/낮잠|밤잠|깬 시간/.test(q)||s.key==='diaper'&&/소변|대변/.test(q);
+        });
+        if(!related.length)related=parts;
+        return related.map(function(s){
+          var l=s.lines,detail=l[2]||l[0];
+          if(/장소/.test(q)&&l[3]&&l[3].includes('장소'))detail=l[3];
+          else if(/백분위/.test(q)&&l[3]&&l[3].includes('백분위'))detail=l[3];
+          else if(/양|평균량|수유량|섭취량/.test(q)&&l[3]&&/평균량|입력한 양/.test(l[3])){
+            var missing=l.slice(0,2).reduce(function(n,line){var found=/양 미입력 (\d+)회/.exec(line);return n+(found?+found[1]:0);},0);
+            detail=missing?'두 기간에 양 미입력 '+missing+'회 · 양 비교 보류':l[3];
+          }
+          else if(/기록일|며칠/.test(q)&&/기록/.test(l[0]))detail=l.slice(0,2).map(function(x){return x.split(' · ').slice(0,2).join(' ');}).join(' → ');
+          return s.title+' · '+detail.split(' · 표시한')[0];
+        }).join('\n');
+      }
       function result630(job,answer){
-        var result=el('reportResult628'),list=duoNode('ol');
+        var result=el('reportResult628'),list=duoNode('ol'),parts=job.parts;
+        function still(){return job.parts===parts&&reportCurrent628(job)&&job.data;}
         result.replaceChildren();
         answer.questions.forEach(function(q){
           var li=duoNode('li',q);
-          li.appendChild(action630('검진노트 초안에 추가',function(){input630(job,q);}));
+          li.appendChild(duoNode('small',evidence638(parts,q),'why638'));
+          li.appendChild(action630('검진노트 초안에 추가',function(){if(still())input630(job,q);}));
           list.appendChild(li);
+        });
+        var next=duoNode('div','','visit638');
+        next.append(duoNode('strong','다음 기록 팁'),duoNode('p',answer.nextTip));
+        var choices=job.data.born?parts:[parts[0]];
+        choices.forEach(function(part){
+          next.appendChild(action630('다음 기록 · '+(job.data.born?part.title:'검진노트'),function(){
+            if(still())input630(job,null,part);
+          }));
         });
         result.append(duoNode('strong','달라진 점'),duoNode('p',answer.explanation),
           duoNode('strong','해석할 때 주의할 점'),duoNode('p',answer.caution),
-          duoNode('strong','진료 때 물어볼 질문'),list,duoNode('strong','다음 기록 팁'),duoNode('p',answer.nextTip));
+          duoNode('strong','진료 때 물어볼 질문'),duoNode('p','아래는 함께 본 기록이야. 고른 질문만 초안에 담고 직접 저장할 수 있어.','upload-note'),list,next);
       }
       function reportBalance628(r){
         return r.remaining?'이번 달 앱에서 '+r.limit+'회 중 '+r.remaining+'회 남았어.':'이번 달 앱에서 '+r.limit+'회를 모두 썼어. 다음 달에 다시 쓸 수 있어.';
@@ -266,10 +336,14 @@
         return job.home===state.revision&&job.data.asOf===today()&&job.phase===careBirth623();
       }
       function invalidateReport630(){
+        revisit638();
+        var c=state.nursery;
+        if(c&&c.comparison&&c.comparison.validate638)c.comparison.validate638();
+        if(typeof fetalReportJob!=='undefined'&&fetalReportJob&&fetalReportJob.validate638)fetalReportJob.validate638();
         var job=reportJob628;
         if(reportCache630.length){
           var last=reportCache630[0];
-          if(!state.session||state.session.token!==last.owner||last.day!==today()||last.phase!==careBirth623())reportCache630=[];
+          if(!state.session||state.session.token!==last.owner||last.day!==today()||last.phase!==careBirth623()||last.home!==state.revision)reportCache630=[];
         }
         if(!job||!job.data||job.child)return;
         if(!state.session||job.owner!==state.session.token){resetReport628();return;}
@@ -370,9 +444,13 @@
           if(answer.model!==r.model||!ok(answer.explanation,550)||!ok(answer.caution,350)||!ok(answer.nextTip,220)||!Array.isArray(answer.questions)||answer.questions.length!==2||
              !answer.questions.every(function(q){return ok(q,160)&&!/[\r\n]/.test(q);})||answer.questions[0].trim()===answer.questions[1].trim())throw Error();
           stop(reportBalance628(answer));r.remaining=answer.remaining;
-          reportCache630.unshift({owner:job.owner,phase:job.phase,day:r.asOf,rev:r.revision,period:r.mode+r.anchor,
+          reportCache630.unshift({home:state.revision,owner:job.owner,phase:job.phase,day:r.asOf,rev:r.revision,period:r.mode+r.anchor,
             signature:job.signature,topics:job.topics,focus:job.focus,answer:answer});
           reportCache630.length=Math.min(6,reportCache630.length);
+          el('reportActions630').replaceChildren(action630('이번 해설 다시 보기',function(){
+            if(reportCurrent628(job)&&job.data&&reportFresh628(job))jump630('reportResult628');
+            else invalidateReport630();
+          }));
           result630(job,answer);jump630('reportResult628');
         }).catch(function(){
           if(active())stop('결과를 확인하지 못했어. 자동으로 다시 보내지 않아. 새로고침으로 남은 횟수를 확인해 줘.');

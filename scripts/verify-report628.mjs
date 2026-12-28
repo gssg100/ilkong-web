@@ -307,3 +307,23 @@ test('report cards distinguish missing amounts, partial dates, measurement sites
   assert.match(legacy,/이전 6일 360 mL.*최근 2일 180 mL/);
   assert.doesNotMatch(legacy,/기록일 평균|반대로/);
 });
+
+test('each proposed question cites only the topics actually sent, with the right measure',async()=>{
+  const a=setup(),milk=infant.sections.find(s=>s.key==='milk'),sleep=infant.sections.find(s=>s.key==='sleep');
+  const why=(q,p=[milk,sleep])=>a.c.evidence638(p,q);
+  assert.match(why('수유의 기록일 평균량과 횟수를 함께 볼까요?'),/^수유 · 기록일 평균량 300 mL → 450 mL/);
+  assert.match(why('수유 횟수는 어떻게 비교할까요?'),/^수유 · 기록일 평균 4회 → 4회/);
+  assert.match(why('자정을 넘긴 수면은요?'),/^수면 · 기록일 평균 60분 → 50분/);
+  assert.doesNotMatch(why('다음 진료에서는요?'),/몸무게/);
+  const gaps={...milk,lines:['이전 · 2/7일 기록 · 3회 · 양 미입력 1회','이번 · 2/7일 기록 · 4회 · 양 미입력 2회','기록일 평균 1.5회 → 2회','입력한 양만 더했어.']};
+  assert.match(why('양을 모르는 수유 기록은요?',[gaps]),/양 미입력 3회 · 양 비교 보류/);
+});
+test('a superseded local report action cannot open a stale result or insert a question',async()=>{
+  const a=setup();await a.ready();a.agree();a.send().resolve(answer);await flush();
+  const actions=a.el('reportActions630'),result=a.el('reportResult628');
+  assert.match(actions.all(),/이번 해설 다시 보기/);
+  const old=actions.children[0],button=result.children.find(n=>n.id==='ol').children[0].children.at(-1);
+  a.state.revision='different';a.c.invalidateReport630();old.onclick();button.onclick();
+  assert.equal(result.all(),'');assert.equal(a.c.reportCache630.length,0);
+  assert.equal(a.requests.length,2);
+});

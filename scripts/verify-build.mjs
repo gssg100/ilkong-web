@@ -22,7 +22,7 @@ function restoreStyles(page){
 function expandDomCalls(script){
   const header="(function () {'use strict';";
   assert.ok(script.startsWith(header));
-  const declaration=script.slice(header.length).match(/^const ((?:\$(?:[a-zA-Z]{1,2}|\d+)='[a-zA-Z0-9_-]+',)*\$(?:[a-zA-Z]{1,2}|\d+)='[a-zA-Z0-9_-]+');/);
+  const declaration=script.slice(header.length).match(/^const ((?:\$(?:[a-zA-Z]{1,2}|\d+)='[a-zA-Z0-9가-힣. #?!:_·…()_-]+',)*\$(?:[a-zA-Z]{1,2}|\d+)='[a-zA-Z0-9가-힣. #?!:_·…()_-]+');/);
   assert.ok(declaration);
   const names=new Map();
   for(const part of declaration[1].split(',')){
@@ -33,8 +33,8 @@ function expandDomCalls(script){
   const body=script.slice(header.length+declaration[0].length);
   // An arbitrary five- or six-byte sequence, including "[$H]", can occur by
   // coincidence inside the base-90 HEIF archive. Compare it verbatim.
-  return header+body.replace(/unpack90\('[^']*'\)|el\((\$\d+)\)|\[(\$[a-zA-Z]{1,2})\]/g,(all,id,key)=>{
-    if(id){assert.ok(names.has(id));return "el('"+names.get(id)+"')";}
+  return header+body.replace(/unpack90\('[^']*'\)|(\$(?:[2-9]\d*|[01]\d+))|\[(\$[a-zA-Z]{1,2})\]/g,(all,id,key)=>{
+    if(id){assert.ok(names.has(id));return "'"+names.get(id)+"'";}
     if(!key)return all;
     assert.ok(names.has(key));
     return '.'+names.get(key);
@@ -111,10 +111,40 @@ test('id aliases share only names and leave strings, member calls and repeated l
   assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
   assert.throws(()=>compactDomCalls(src.replace('var hits','var $2')),/Reserved id/);
 });
+test('pooled labels remain ordinary string values without changing keys, directives or function names',()=>{
+  const src=["    (function () {","      'use strict';",
+    "var a=['가상 항목','가상 항목','가상 항목'];",
+    "var b={other:2,'가상 항목':1};",
+    "var f=function(){return'가상 항목';};",
+    "var untouched=\"'가상 항목'\";",
+    "var ignored='가상 항목'; // '가상 항목'",
+    "var regular=/가상 항목/.test('가상 항목');",
+    "return [a.join('-'),b['가상 항목'],f(),regular,untouched,ignored,a[0]==='가상 항목'];","    })();"].join('\n');
+  const out=compactDomCalls(src);
+  assert.ok(out.includes('var a=[$2,$2,$2];'));
+  for(const line of src.split('\n').slice(3,8))assert.ok(out.includes(line));
+  assert.deepEqual(Array.from(vm.runInNewContext(out)),Array.from(vm.runInNewContext(src)));
+  assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
+});
+test('release metadata, API calls and isolated worker text do not rely on pooled labels',()=>{
+  const rows=["var RELEASE_INFO = {","notes:['important','important','important']","};",
+    "async function decodeHeifBitmap(){","var o={","};","return ['important','important','important'];","}",
+    "async function runHeifWorker(){}",
+    "callApi('apiLongRequestName');".repeat(4),
+    "if(document.readyState==='loading')return;".repeat(4)];
+  const src=["    (function () {","      'use strict';",...rows,
+    "return ['important','important','important'];","    })();"].join('\n');
+  const out=compactDomCalls(src);
+  assert.ok(out.includes(rows.join('\n')));
+  assert.ok(out.includes('return [$2,$2,$2];'));
+  assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
+  assert.throws(()=>compactDomCalls(src.replace("async function runHeifWorker(){}","")),/Unclosed standalone/);
+});
+
 test('serialized HEIF worker functions do not depend on app-scope aliases',()=>{
   const worker=part(shipped,'script').split('async function decodeHeifBitmap(')[1].split('async function runHeifWorker(')[0];
   assert.ok(worker.includes('async function heifWorkerMessage('));
-  assert.doesNotMatch(worker,/\[\$[A-Za-z]{1,2}\]|el\(\$\d+\)/);
+  assert.doesNotMatch(worker,/\[\$[A-Za-z]{1,2}\]|\$\d+/);
 });
 
 // Compare every character at the original line boundaries. A missing newline
@@ -138,7 +168,7 @@ test('restored styles and shipped script match the readable build line by line',
   const lines=part(readable,'script').split('\n').map(line=>line.trimStart()).filter(line=>line&&!line.startsWith('//'));
   const app=part(shipped,'script').trim(),expanded=expandDomCalls(app);
   verifyScript(lines,expanded);
-  assert.ok(Buffer.byteLength(expanded)-Buffer.byteLength(app)>29000);
+  assert.ok(Buffer.byteLength(expanded)-Buffer.byteLength(app)>43000);
   new vm.Script(part(shipped,'script'));new vm.Script(part(readable,'script'));
   assert.ok(Buffer.byteLength(shipped)<1_900_000,'keep room for the next features');
 });
