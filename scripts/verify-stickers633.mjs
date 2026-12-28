@@ -7,7 +7,7 @@ import {stickerStyles} from './sticker-art.mjs';
 const read=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8');
 const testCtx=vm.createContext({});
 const esc=read('app.js').match(/^      function escapeHtml\([^]*?^      }/m)[0];
-const mark=read('modules/library.js').match(/^      function searchHighlightedHtml\([^]*?^      }/m)[0];
+const mark=read('modules/library.js').match(/^      function searchSpans\([^]*?^      }/m)[0]+read('modules/library.js').match(/^      function searchHighlightedHtml\([^]*?^      }/m)[0];
 vm.runInContext([esc,mark,read('modules/stickers.js')].join('\n'),testCtx);
 const {stickerLabels:labels,stickerMatches:find,stickerMarkup:render,stickerStage:stage,stickerToken:token,stickerText:preview}=testCtx;
 
@@ -67,4 +67,37 @@ test('the shelf is only a suggestion based on the existing home age milestones',
   for(const p of [null,{}, {phase:'PREGNANT',ageDays:500},{phase:'BORN',valid:false,ageDays:300},
     {phase:'BORN',ageDays:-1},{phase:'BORN',ageDays:null},{phase:'BORN',ageDays:'?'}])assert.equal(stage(p),0);
   assert.equal(render({content:token(6)},''),render({content:token(6),ageDays:500},''));
+});
+
+test('display highlights use visible names, bracketed names and adjacent words',()=>{
+  for(const [i,label] of labels.entries()){
+    const comment={content:'오늘 '+token(i)+' 내일 ['+label+']'};
+    const text=comment.content;
+    for(const q of [label,'['+label+']','오늘 ['+label+'] 내일']){
+      const html=render(comment,q);
+      assert.ok(html.includes('<mark class="search-hit">'+label+'</mark>'),q);
+      assert.ok(!html.includes('〔일콩·'));
+      if(q[0]==='[')assert.ok(html.includes('<mark class="search-hit">['+label+']</mark>'));
+    }
+    assert.equal(comment.content,text);
+    assert.equal((render({content:'['+label+']'},label).match(/reply-sticker/g)||[]).length,0);
+  }
+});
+
+test('preview boundaries preserve stickers, emoji families, flags and composed accents',()=>{
+  for(const native of [true,false]){
+    const ctx=vm.createContext({Intl:native?Intl:{}});
+    vm.runInContext(read('modules/stickers.js'),ctx);
+    for(const part of ['👨‍👩‍👧‍👧','👩🏽‍💻','🇰🇷','❣️','é','👍🏻',...Array.from(labels,l=>'['+l+']')]){
+      const src='앞'+part+'뒤';
+      for(let i=1;i<part.length;i++){
+        assert.equal(ctx.previewText(src,1+i),'앞…',part);
+        assert.equal(ctx.previewText(src,src.length,1+i),'…뒤',part);
+      }
+      assert.equal(ctx.previewText(src,part.length+1),'앞'+part+'…');
+      assert.equal(ctx.previewText(src,src.length),src);
+    }
+    const s='가'.repeat(69);
+    assert.equal(ctx.previewText(ctx.newsPreview({type:'reaction',commentId:'a',preview:s+token(1)}),70),s+'…');
+  }
 });

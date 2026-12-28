@@ -14,7 +14,7 @@ function run(names,deps={}){
   }
   return context;
 }
-const helpers=['searchVisiblePosts','escapeHtml','recordSearchQuery','searchHighlightedHtml','searchCommentMatches','searchSnippet','searchCommentSummaryHtml'];
+const helpers=['searchVisiblePosts','searchSpans','escapeHtml','recordSearchQuery','searchHighlightedHtml','searchCommentMatches','searchSnippet','searchCommentSummaryHtml'];
 
 test('search highlights literal Korean/English and regexp punctuation while escaping all HTML',()=>{
   const c=run(helpers,{state:{activeTab:'records',searchQuery:'별빛'}});
@@ -98,4 +98,23 @@ test('post and comment renderers use the same escaped search helper and expose a
   assert.match(post,/revealSearchComments\(card\)/);
   assert.match(comment,/searchHighlightedHtml\(comment.content\|\|'',searchQuery\)/);
   assert.match(comment,/setAttribute\('tabindex','-1'\)/);
+});
+
+test('bracketed sticker searches preserve pagination, original filters and literal matches',async()=>{
+  const seen=[];
+  const c=run(helpers.concat('pagedRequest'),{ensureSupabaseSession:()=>Promise.resolve('mock'),unwrap:x=>x,
+    supabaseRequest:args=>{seen.push(args);return Promise.resolve({});}});
+  const args={filters:{query:'[푹 자]',photo:true,month:'2026-09'},offset:20,limit:12};
+  const before=JSON.stringify(args);
+  await c.pagedRequest('search_posts',args);
+  assert.equal(JSON.stringify(args),before);
+  assert.equal(seen[0].filters.query,'푹 자');
+  assert.equal(seen[0].offset,20);assert.equal(seen[0].limit,12);
+  assert.ok(seen[0].filters.photo);assert.equal(seen[0].filters.month,'2026-09');
+  const rows=[{comments:[{content:c.stickerToken(1)}]},{body:'[푹 자]'},{comments:[{content:'푹 자'}]},
+    {comments:[{content:'[푹 자]'}]},{comments:[{content:c.stickerToken(1),deleted:true}]}];
+  assert.deepEqual(c.searchVisiblePosts(rows,'[푹 자]'),[rows[0],rows[1],rows[3]]);
+  await c.pagedRequest('search_posts',{filters:{query:'[다른 이름]'}});
+  assert.equal(seen[1].filters.query,'[다른 이름]');
+  assert.equal(c.stickerCandidate635('먼저 [푹 자] 내일'), '푹 자');
 });

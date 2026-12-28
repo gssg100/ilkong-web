@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../src/modules/whatsnew.js',import.meta.url),'utf8');
 const notes=['새싹콩의 선물','꽃콩과 함께 <가상>'];
 function setup(store=new Map(),version='6.33.0'){
-  const top={},root={classList:{contains:()=>false}},items=[],writes=[],dialogs=[];
+  const top={},badge={hidden:true},root={classList:{contains:()=>false}},items=[],writes=[],dialogs=[];
   const state={activeTab:'home',session:{user:'A'}};
   const page={hidden:false,querySelector:()=>null,
     body:{appendChild(d){dialogs.push(d);}},
@@ -24,7 +24,7 @@ function setup(store=new Map(),version='6.33.0'){
     }
   };
   const ctx=vm.createContext({
-    state,document:page,location:{hash:''},el:id=>({versionText:top,appPage:root})[id],
+    state,document:page,location:{hash:''},el:id=>({versionText:top,newRelease635:badge,appPage:root})[id],
     VERSION:version,RELEASE_INFO:{notes,date:'2026-12-27'},releaseDateLabel:d=>d.replaceAll('-','.'),
     currentUserId:()=>state.session?.user||'',text:(n,t)=>{n.textContent=t;},
     unsafeToApplyHomeResponse:()=>false,hasComposerContent:()=>false,overlayOpen:()=>!!state.whatsNew633?.open,
@@ -35,7 +35,7 @@ function setup(store=new Map(),version='6.33.0'){
   function entry(user='A'){
     state.session={user};state.home={};ctx.offerWhatsNew633(user);
   }
-  return {state,ctx,page,top,root,items,writes,entry,store,dialogs};
+  return {state,ctx,page,top,badge,root,items,writes,entry,store,dialogs};
 }
 
 test('no dialog before authenticated live home and draft recovery, regardless of arrival order',()=>{
@@ -151,4 +151,22 @@ test('the PWA observes a single stable dialog for native Back and later reopens'
   assert.equal(d.open,true);
   assert.equal(dialogs.length,1);
   assert.equal(d.parts.ul.rows.length,notes.length);
+});
+
+test('the private badge survives a skipped popup and clears only for the current account and release',()=>{
+  const o=setup();
+  o.ctx.location.hash='#conversation=example';
+  o.ctx.refreshNewsBadge635();o.entry();
+  assert.equal(o.badge.hidden,false);
+  assert.equal(o.items.length,0);
+  assert.equal(o.writes.length,0);
+  o.top.onclick();o.items[0].close();
+  o.ctx.refreshNewsBadge635();
+  assert.equal(o.badge.hidden,true);
+  o.ctx.resetWhatsNew633();
+  o.state.session.user='B';o.ctx.refreshNewsBadge635();
+  assert.equal(o.badge.hidden,false);
+  o.ctx.resetWhatsNew633();assert.equal(o.badge.hidden,true);
+  const upgrade=setup(o.store,'6.35.0');
+  upgrade.ctx.refreshNewsBadge635();assert.equal(upgrade.badge.hidden,false);
 });

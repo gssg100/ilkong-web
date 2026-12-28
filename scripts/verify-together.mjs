@@ -7,7 +7,7 @@ const src=readFileSync(new URL('../src/modules/together.js',import.meta.url),'ut
 const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 function fixture(overrides={}){
   const ctx=vm.createContext({state:{news:[],pins:[]},paintNewsSummary(){},...overrides});
-  vm.runInContext(src,ctx);
+  vm.runInContext(readFileSync(new URL('../src/modules/stickers.js',import.meta.url),'utf8')+src,ctx);
   for(const name of ['notifyPrefs','checkinBody']){
     vm.runInContext(app.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'))[0],ctx);
   }

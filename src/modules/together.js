@@ -26,7 +26,7 @@
         label.textContent=(n.type==='care'?'돌봄 기록':'같은 글의 공감')+' '+(group.length-1)+'개 더 보기';
         details.appendChild(label);
         group.slice(1).forEach(function(item){
-          details.appendChild(reactionButton('news-jump',newsReactionTitle(item)+' · '+newsPreview(item).slice(0,70)+' ›',function(){
+          details.appendChild(reactionButton('news-jump',newsReactionTitle(item)+' · '+previewText(newsPreview(item),70)+' ›',function(){
             openDiscussion(item.postId,item.commentId,{back:'newsSheet'});
           }));
         });
@@ -130,7 +130,7 @@
       }
       function quoteComment(item,post,comment,readOnly){
         var id=comment.replyToId||comment.parentId,target=(post.comments||[]).find(function(c){return c.id===id&&!c.deleted;});
-        var label=target?(target.authorName||'상대')+' · '+stickerText(target.content).slice(0,80):'삭제된 댓글';
+        var label=target?(target.authorName||'상대')+' · '+previewText(stickerText(target.content),80):'삭제된 댓글';
         var quote=document.createElement('div');quote.className='reply-quote';text(quote,label);
         if(!readOnly&&target)quote=reactionButton('reply-quote',label,function(){
           var card=item.closest('.post'),original=card.querySelector('.comment-item[data-comment-id="'+cssEscape(id)+'"]');
@@ -379,13 +379,13 @@
           (page.news||[]).forEach(function(n){
             if(n.type!=='comment'||n.postId!==post.id)return;
             var c=live.get(n.commentId);
-            n.preview=c?String(c.content||'').slice(0,140):'삭제된 댓글이야.';
+            n.preview=c?previewText(stickerText(c.content),140):'삭제된 댓글이야.';
           });
           page.pins=(page.pins||[]).filter(function(p){
             if(p.postId!==post.id)return true;
             var c=live.get(p.commentId);
             if(!c)return false;
-            p.preview=String(c.content||'').slice(0,160);return true;
+            p.preview=previewText(stickerText(c.content),160);return true;
           });
         }
         update(state);

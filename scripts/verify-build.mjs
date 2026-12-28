@@ -22,7 +22,7 @@ function restoreStyles(page){
 function expandDomCalls(script){
   const header="(function () {'use strict';";
   assert.ok(script.startsWith(header));
-  const declaration=script.slice(header.length).match(/^const ((?:\$[a-z]='[a-zA-Z]+',)*\$[a-z]='[a-zA-Z]+');/);
+  const declaration=script.slice(header.length).match(/^const ((?:\$[a-zA-Z]='[a-zA-Z]+',)*\$[a-zA-Z]='[a-zA-Z]+');/);
   assert.ok(declaration);
   const names=new Map();
   for(const part of declaration[1].split(',')){
@@ -31,7 +31,13 @@ function expandDomCalls(script){
     names.set(key,value.slice(1,-1));
   }
   const body=script.slice(header.length+declaration[0].length);
-  return header+body.replace(/\[(\$[a-z])\]\(/g,(all,key)=>'.'+names.get(key)+'(');
+  // An arbitrary five-byte sequence, including "[$H]", can occur by
+  // coincidence inside the base-90 HEIF archive. Compare it verbatim.
+  return header+body.replace(/unpack90\('[^']*'\)|\[(\$[a-zA-Z])\]/g,(all,key)=>{
+    if(!key)return all;
+    assert.ok(names.has(key));
+    return '.'+names.get(key);
+  });
 }
 
 test('DOM calls preserve the receiver and leave strings, comments, regex and optional chains intact',()=>{
@@ -55,6 +61,38 @@ test('DOM calls preserve the receiver and leave strings, comments, regex and opt
   assert.throws(()=>compactDomCalls("not an IIFE"),/strict app scope/);
 });
 
+test('property aliases preserve reads, writes, calls, chained access and evaluation order',()=>{
+  const src=[
+    '    (function () {',"      'use strict';",
+    'var reads=0,writes=0,lookups=0,data=4;',
+    'var obj={get value(){reads++;return data;},set value(v){writes++;data=v;},',
+    'append:function(v){return this.value+v;},dataset:{postId:123},checked:true};',
+    'function get(){lookups++;return obj;}',
+    'get().value+=3;',
+    'var result=get().append(get().dataset.postId);',
+    'delete obj.checked;',
+    'var none=null,missing=none?.dataset.postId;',
+    'var suffix={value한글:1,value$end:2,value_:3,value3:4};',
+    'return [result,missing,obj.checked,data,lookups,reads,writes,',
+    'suffix.value한글,suffix.value$end,suffix.value_,suffix.value3];',
+    '    })();'
+  ].join('\n');
+  const out=compactDomCalls(src);
+  assert.ok(!out.includes('get().value')&&!out.includes('get().dataset.postId'));
+  assert.ok(out.includes('none?.dataset')&&out.includes('suffix.value한글,suffix.value$end,suffix.value_,suffix.value3'));
+  assert.deepEqual(Array.from(vm.runInNewContext(out)),Array.from(vm.runInNewContext(src)));
+  assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
+  for(const alias of ['$Z','$\\u005A','\\u0024A','\\u{024}y']){
+    assert.throws(()=>compactDomCalls(src.replace('var reads=', 'var '+alias+'=')),/Reserved DOM/);
+  }
+});
+
+test('serialized HEIF worker functions do not depend on app-scope aliases',()=>{
+  const worker=part(shipped,'script').split('async function decodeHeifBitmap(')[1].split('async function runHeifWorker(')[0];
+  assert.ok(worker.includes('async function heifWorkerMessage('));
+  assert.doesNotMatch(worker,/\[\$[A-Za-z]\]/);
+});
+
 // Compare every character at the original line boundaries. A missing newline
 // is legal only after punctuation that cannot end a comment or rely on ASI.
 function verifyScript(lines,script){
@@ -76,7 +114,7 @@ test('restored styles and shipped script match the readable build line by line',
   const lines=part(readable,'script').split('\n').map(line=>line.trimStart()).filter(line=>line&&!line.startsWith('//'));
   const app=part(shipped,'script').trim(),expanded=expandDomCalls(app);
   verifyScript(lines,expanded);
-  assert.ok(Buffer.byteLength(expanded)-Buffer.byteLength(app)>12000);
+  assert.ok(Buffer.byteLength(expanded)-Buffer.byteLength(app)>29000);
   new vm.Script(part(shipped,'script'));new vm.Script(part(readable,'script'));
   assert.ok(Buffer.byteLength(shipped)<1_900_000,'keep room for the next features');
 });

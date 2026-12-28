@@ -132,3 +132,22 @@ test('growth AI options require distinct days without duplicates and separate he
   }
   assert.ok(!c.growthPair626([a,b],3));
 });
+
+test('a missing birth date after birth routes to date review without quota, AI or write requests',()=>{
+  const {ctx,state,el,requests}=setup(false);
+  state.home={app:{pregnancy:{phase:'BORN',birthDate:''}}};
+  const seen=[];
+  ctx.openSettings=()=>seen.push('settings');
+  ctx.settingsPage=k=>seen.push(k);
+  ctx.renderAIEntry626(state.home.app.pregnancy);
+  assert.equal(el('aiHome626').off,true);
+  assert.equal(el('aiHomeHint626').value,'');
+  assert.equal(el('aiDate635').off,false);
+  el('aiDate635').onclick();
+  assert.deepEqual(seen,['settings','dates']);
+  assert.ok(el('birthStatus').focused&&el('birthStatus').scrolled);
+  assert.equal(requests.length,0);
+  ctx.resetAIGuide626(true);
+  assert.equal(el('aiDate635').off,true);
+  assert.equal(el('aiHomeHint626').value,'');
+});

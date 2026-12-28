@@ -7,7 +7,21 @@
         show(hint);
       }
       function renderAIEntry626(p){
-        text(el('aiHomeHint626'),p&&p.phase==='BORN'?'몸무게 · 수유 등':'검진 수치');
+        var born=!!careBirth623(),missing=needsBirth635();
+        text(el('aiHomeHint626'),missing?'':born?'몸무게 · 수유 등':'검진 수치');
+        el('aiHome626').classList.toggle('hidden',missing);
+        el('aiDate635').classList.toggle('hidden',!missing);
+      }
+      function needsBirth635(){
+        var app=state.home&&state.home.app||{};
+        return String(app.pregnancy&&app.pregnancy.phase||app.phase).toUpperCase()==='BORN'&&!careBirth623();
+      }
+      function goBirth635(){
+        if(!state.session||state.logoutBusy||state.expiring)return;
+        if(!needsBirth635()){renderAIEntry626();openAIGuide626(false);return;}
+        openSettings();settingsPage('dates');
+        var status=el('birthStatus');
+        status.focus({preventScroll:true});status.scrollIntoView({block:'center'});
       }
       function resetAIGuide626(logout){
         aiGuide626=null;
@@ -18,6 +32,7 @@
           if(typeof resetReport628==='function')resetReport628();
           delete state.sheetReturn.aiSheet626;
           text(el('aiHomeHint626'),'');
+          hide(el('aiDate635'));show(el('aiHome626'));
           ['aiCheck626','aiGrowth626','aiLife626','aiPhase626'].forEach(function(id){hide(el(id));});
         }
       }
@@ -58,7 +73,7 @@
         el('aiGrowth626').classList.toggle('hidden',!born);
         el('aiLife626').classList.toggle('hidden',!born);
         if(!born){
-          text(phase,p&&p.phase==='BORN'?'출생일을 확인하면 성장곡선과 생활 기록을 비교할 수 있어.':'출생일을 등록한 뒤에는 성장곡선과 생활 기록을 비교할 수 있어.');
+          text(phase,needsBirth635()?'홈에서 출생일을 확인하면 성장곡선과 생활 기록을 비교할 수 있어.':'출생일을 등록한 뒤에는 성장곡선과 생활 기록을 비교할 수 있어.');
           show(phase);
         }else hide(phase);
         el('aiDemo626').open=false;
@@ -101,6 +116,7 @@
         });
       }
       function bindAIGuide626(){
+        el('aiDate635').onclick=goBirth635;
         el('aiHome626').onclick=function(){openAIGuide626(false);};
         el('aiMore626').onclick=function(){openAIGuide626(true);};
         el('aiClose626').onclick=closeAIGuide626;

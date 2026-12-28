@@ -23,23 +23,37 @@ export function compactScript(source) {
   }
   return script;
 }
-// The shipped IIFE reuses constant property names for common DOM calls.
-// obj[$a](...) keeps the same receiver and lookup timing as obj.method(...).
-// Leave optional calls, comments, regexes, escapes and quoted content alone.
+// The shipped IIFE reuses constant property names. Computed access keeps
+// the original receiver and lookup timing for reads, writes and method calls.
+// Only allowlisted names are eligible. Leave release guard expressions (such
+// as state.session, document.querySelectorAll and bridge.target) readable.
 // This runs before line joining and before insertion of the opaque HEIF blob.
-const methods=['addEventListener','appendChild','createElement','setAttribute',
+const properties=[
+  'addEventListener','appendChild','createElement','setAttribute',
   'querySelector','replaceChildren','getAttribute','removeAttribute',
-  'getBoundingClientRect','scrollIntoView','preventDefault','removeEventListener'];
-const aliases=new Map(methods.map((name,i)=>[name,'$'+String.fromCharCode(97+i)]));
-const declarations='const '+methods.map(name=>aliases.get(name)+"='"+name+"'").join(',')+';';
+  'getBoundingClientRect','scrollIntoView','preventDefault','removeEventListener',
+  'classList','textContent','className','disabled','forEach','value','onclick',
+  'logoutBusy','revision','saving','images','stringify','recordDate','saveAttempt',
+  'composerClosing','compositionTarget','dataset','composerMode','offlineQueued',
+  'resolve','loading','append','offlineFlushBusy','then','innerHTML','activeTab',
+  'isConnected','activeElement','filter','isArray','editExistingImages',
+  'engagementBusy','discussion','slice','checked','sheetReturn','homeApplyGeneration',
+  'postId','recordDateManual','length'
+];
+const letters='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const aliases=new Map(properties.map((name,i)=>[name,'$'+letters[i]]));
+if(properties.length>letters.length||aliases.size!==properties.length)throw Error('Invalid property alias table');
+const declarations='const '+properties.map(name=>aliases.get(name)+"='"+name+"'").join(',')+';';
 const scope="    (function () {\n      'use strict';";
 export function compactDomCalls(source){
   if(!source.trimStart().startsWith(scope.trimStart()))throw Error('Expected strict app scope');
-  if(/\$[a-l]\b|\\u(?:0024|0{0,2}[46][1-9a-c]|\{)/i.test(source))throw Error('Reserved DOM alias');
-  const pattern=new RegExp("'[^']*'|\"[^\"]*\"|([\\w$)\\]])\\.("+methods.join('|')+")(?![\\w$])(?=\\()",'g');
+  if(/\$(?:[a-zA-Z]\b|\\u)|\\u(?:0024|\{0*24\})/.test(source))throw Error('Reserved DOM alias');
+  // No escaped quotes, comments or regular expressions on eligible lines.
+  // Skip quoted literals as units, optional chains and longer Unicode names.
+  const pattern=/'[^']*'|"[^"]*"|(?<=[\w$)\]])\.([a-zA-Z]+)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
   const result=source.split('\n').map(line=>{
     if(/[\/\\]/.test(line))return line;
-    return line.replace(pattern,(token,receiver,name)=>name?receiver+'['+aliases.get(name)+']':token);
+    return line.replace(pattern,(token,name)=>aliases.has(name)?'['+aliases.get(name)+']':token);
   }).join('\n');
   return result.replace("'use strict';",()=>"'use strict';"+declarations);
 }

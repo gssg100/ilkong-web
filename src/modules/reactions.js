@@ -214,7 +214,7 @@
             var more=document.createElement('details'),labelAll=document.createElement('summary');
             labelAll.textContent='받은 공감 '+received.length+'개 모두 보기';more.appendChild(labelAll);
             received.forEach(function(pair){
-              more.appendChild(reactionButton('reaction-jump',reactionQuote(pair.person.emoji)+' · '+(pair.comment.parentId?'내 답글':'내 댓글')+' “'+stickerText(pair.comment.content).slice(0,55)+'” ›',function(){revealConversation(post.id,pair.comment.id);}));
+              more.appendChild(reactionButton('reaction-jump',reactionQuote(pair.person.emoji)+' · '+(pair.comment.parentId?'내 답글':'내 댓글')+' “'+previewText(stickerText(pair.comment.content),55)+'” ›',function(){revealConversation(post.id,pair.comment.id);}));
             });
             summary.appendChild(more);
           }

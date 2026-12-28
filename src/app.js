@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.34.0';
+      var VERSION = '6.35.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-28',
         timezone: 'Asia/Seoul',
         notes: [
-          '밀린 댓글이 전송돼도 수정 중인 문장과 커서를 지켜요.',
-          '사진에서도 누구에게 답하는지 보고 스티커를 담거나 뺄 수 있어요.',
-          '전송을 기다리는 기록과 확인이 필요한 기록을 나눠서 보여 줘요.'
+          '소식과 답글에서 스티커가 잘리지 않고, [푹 자]로 검색해도 찾은 부분이 보여요.',
+          '작은 화면에서 첫 기록이 더 잘 보여요. 위쪽 제목을 누르면 새 안내를 볼 수 있어요.',
+          '출생일 확인이 필요하면 홈에서 바로 설정으로 갈 수 있어요.'
         ],
         history: [
+          {version:'6.34.0',date:'2026-12-28',notes:[
+            '밀린 댓글이 전송돼도 수정 중인 문장과 커서를 지켜요.',
+            '사진에서도 누구에게 답하는지 보고 스티커를 담거나 뺄 수 있어요.',
+            '전송을 기다리는 기록과 확인이 필요한 기록을 나눠서 보여 줘요.'
+          ]},
           {version:'6.33.1',date:'2026-12-27',notes:[
             '내 반응과 상대의 반응을 한 줄씩 나눠서 보여 줘요.',
             '같은 표정을 한 번 더 누르면 내 반응만 취소돼요.',
@@ -153,7 +158,7 @@
       }
       function renderReleaseInfo(){
         text(el('loginVersion'),'일콩 기록 '+releaseVersionLine());
-        text(el('versionText'),releaseVersionLine());
+        el('versionText').firstChild.nodeValue=releaseVersionLine();
         var stamp='최신 버전 v'+RELEASE_INFO.version+' · '+releaseDateLabel(RELEASE_INFO.date);
         text(el('loginReleaseStamp'),stamp);
         text(el('settingsReleaseStamp'),stamp);
@@ -635,6 +640,7 @@
         el('birthConfirm').addEventListener('click',function(){
           var value=String(el('birthDateInput').value||'').trim();
           if(!value){ toast('출생일을 먼저 선택해 줘.'); return; }
+          if(!isFinite(calendarDay(value))||value>today()){toast('오늘까지의 실제 출생일을 선택해 줘.');return;}
           if(!confirm('출생일을 '+value+'로 설정할까? 앱 상단이 생후 기록으로 바뀌어. (설정에서 되돌릴 수 있어)')) return;
           setBirthAction(value);
         });
@@ -978,6 +984,7 @@
         if(active&&el('loginPage').contains(active)&&typeof active.blur==='function') active.blur();
         hide(el('loginPage'));
         show(el('appPage'));
+        refreshNewsBadge635();
         text(el('settingsButton'),(user.emoji||'🌿')+' '+user.name);
         text(el('settingsUser'),user.name+' 계정');
         renderSessionInfo();
@@ -1413,7 +1420,11 @@
         var pregnancy=app.pregnancy||{};
         var phase=String(pregnancy.phase||app.phase||'PREGNANCY').toUpperCase();
         var controls=el('birthControls'), revert=el('birthRevert');
-        if(phase==='BORN'){
+        if(phase==='BORN'&&!careBirth623()){
+          text(status,'실제 출생일을 확인해 줘. 날짜를 선택하고 확인하면 생후 일수와 성장 비교에 반영돼.');
+          el('birthDateInput').value='';
+          show(controls);show(revert);
+        }else if(phase==='BORN'){
           text(status,'출생일 '+(pregnancy.birthDate||'미설정')+' 기준으로 생후 기록 중이야 💛');
           hide(controls); show(revert);
         } else {
@@ -1620,7 +1631,7 @@
         var p=Object.assign({},value), now=calendarDay(today());
         var due=calendarDay(p.dueDate), birth=calendarDay(p.birthDate);
         if(String(p.phase||'').toUpperCase()==='BORN'){
-          p.valid=isFinite(birth); p.ageDays=p.valid?Math.max(0,now-birth):0;
+          p.valid=isFinite(birth)&&birth<=now; p.ageDays=p.valid?now-birth:null;
           p.week=0; p.day=0; p.dday=-p.ageDays; p.checkupDate=''; p.checkupDday=null;
         }else{
           var reference=calendarDay(p.referenceDate), baseline=calendarDay(p.calculatedOn||asOfDate);
@@ -1699,14 +1710,17 @@
         state.hasMore=!!home.hasMore;
         state.nextOffset=Number(home.nextOffset||((home.posts||[]).length));
         state.loadedCount=Math.max(PAGE_SIZE,(home.posts||[]).length);
-        text(el('versionText'),releaseVersionLine());
+        refreshNewsBadge635();
         var pregnancy=home.app&&home.app.pregnancy?home.app.pregnancy:null;
         var week=pregnancy?Number(pregnancy.week):NaN;
         var day=pregnancy?Number(pregnancy.day):NaN;
         var dday=pregnancy?Number(pregnancy.dday):NaN;
         var phase=String((pregnancy&&pregnancy.phase)||(home.app&&home.app.phase)||'PREGNANCY').toUpperCase();
         var ageDays=pregnancy?Number(pregnancy.ageDays):NaN;
-        if(phase==='BORN'&&(pregnancy&&pregnancy.birthDate)){
+        if(phase==='BORN'&&!careBirth623()){
+          text(el('pregnancyText'),'일콩이 출생일 확인');
+          text(el('ddayText'),'실제 출생일을 확인하면 생후 일수가 표시돼.');
+        }else if(phase==='BORN'&&(pregnancy&&pregnancy.birthDate)){
           if(!isFinite(ageDays)) ageDays=daysSince(pregnancy.birthDate);
           text(el('pregnancyText'),isFinite(ageDays)?(ageDays===0?'오늘 일콩을 만났어 💛':'일콩 생후 '+ageDays+'일'):'일콩과 함께하는 오늘');
           text(el('ddayText'),'실제 출생일 '+formatKoreanDate(pregnancy.birthDate)+'부터 함께한 시간을 기록하고 있어.');
@@ -2764,7 +2778,7 @@
         if(!info){ target.classList.add('hidden'); target.innerHTML=''; return; }
         var post=findPost(postId);
         var original=post&&(post.comments||[]).find(function(c){return c.id===info.id&&!c.deleted;});
-        if(original){info.quote=stickerText(original.content).slice(0,55);info.name=original.authorName||info.name;}
+        if(original){info.quote=previewText(stickerText(original.content),55);info.name=original.authorName||info.name;}
         else if(post)info.quote='';
         target.classList.remove('hidden'); target.innerHTML='<span><strong>@'+escapeHtml(info.name)+'</strong>에게 답글 · '+escapeHtml(info.quote||'')+'</span><button type="button" aria-label="답글 취소">✕</button>';
         target.querySelector('button').addEventListener('click',function(){ selectReply(postId,null,input); });

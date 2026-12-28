@@ -56,7 +56,7 @@ function fixture(){
   const c=vm.createContext({
     window:{scrollY:0},document:{createElement:node},navigator:{onLine:true},el,state,
     Date:{now:()=>now,parse:Date.parse},setTimeout(fn,ms){timers.set(ms,fn);return ms;},clearTimeout(ms){timers.delete(ms);},
-    hide(){},show(){},renderSessionInfo(){},activateTab(){},renderHomeSummary(){},renderHomeRecord(){},
+    hide(){},show(){},refreshNewsBadge635(){},renderSessionInfo(){},activateTab(){},renderHomeSummary(){},renderHomeRecord(){},
     scheduleCareFlush(){},startAutoRefresh(){},renderHomeAgenda(){},errorMessage:()=> 'error',
     preparationState:{owner:'a',planSeq:0},preparationOwner:()=>state.session.token,
     callApi:invoke,pagedRequest:invoke,unwrap:v=>v,currentUserId:()=> 'a',today:()=> '2026-12-25',

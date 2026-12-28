@@ -48,7 +48,7 @@
         input.pendingComment=null;
         if(isImeComposing(input)){toast('한글 입력을 마친 뒤 다시 눌러 줘.');return;}
         rememberCommentDraft(input);
-        if(comment)state.replyTargets[postId]={id:comment.id,name:comment.authorName||'상대',quote:stickerText(comment.content).slice(0,55)};
+        if(comment)state.replyTargets[postId]={id:comment.id,name:comment.authorName||'상대',quote:previewText(stickerText(comment.content),55)};
         else delete state.replyTargets[postId];
         var d=draftFor(postId,comment&&comment.id),value=d?d.value:'';
         state.commentDrafts[postId]=value;
@@ -62,7 +62,7 @@
         threadDrafts().slice().forEach(function(row){
           var line=document.createElement('div');line.className='local-discussion';
           var label=row.edit?'수정 중인 댓글':row.parent?(row.name||'상대')+'에게 쓸 답글':'댓글';
-          var open=reactionButton('secondary family-option',label+' · '+stickerText(row.value).slice(0,32)+'  ›',function(){
+          var open=reactionButton('secondary family-option',label+' · '+previewText(stickerText(row.value),32)+'  ›',function(){
             closeSettingsInner();openDiscussion(row.postId,row.parent,{draft:row});
           });
           var discard=reactionButton('comment-action','버리기',function(){
@@ -101,13 +101,13 @@
         // 새 글 카드에 이미 보이는 한 줄은 두 번 보여 주지 않는다.
         if(newPosts().length)line=null;
         if(target){
-          target.classList.toggle('hidden',!line);text(target,line?(line.authorName||'상대')+'의 한 줄'+(line.createdAt?' · '+shortDateTime(line.createdAt):'')+'\n'+String(line.preview||'').slice(0,55)+' ›':'');
+          target.classList.toggle('hidden',!line);text(target,line?(line.authorName||'상대')+'의 한 줄'+(line.createdAt?' · '+shortDateTime(line.createdAt):'')+'\n'+previewText(line.preview,55)+' ›':'');
           target.onclick=line?function(){openDiscussion(line.postId,'',{write:true});}:null;
         }
         var hand=list.find(function(n){return n.type==='handover'&&!n.mine&&!n.confirmed;});
         var button=el('homeHandover'),enabled=storageGet('ilkong_hide_handover_'+currentUserId())!=='1';
         button.classList.toggle('hidden',!hand||!enabled);
-        text(button,hand&&enabled?'인수인계 · '+hand.preview.replace(/^\d\d:\d\d\s*/, '').slice(0,40)+'  ›':'');
+        text(button,hand&&enabled?'인수인계 · '+previewText(hand.preview.replace(/^\d\d:\d\d\s*/, ''),40)+'  ›':'');
       }
       // Keep each successful page separate. The first page of all news is not a comment list.
       function refreshNews(force,more,reset,autoMarks){

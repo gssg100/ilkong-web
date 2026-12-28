@@ -22,6 +22,35 @@
         });
         return s;
       }
+      // The server stores a token or a literal bracketed name. Both contain the label.
+      function stickerCandidate635(query){
+        if(!query||!query.includes('['))return '';
+        return stickerLabels.find(function(name){return query.includes('['+name+']');})||'';
+      }
+      // Clip display strings only. Both edges exclude a partial sticker or grapheme.
+      var previewSegmenter;
+      function previewText(value,end,start){
+        var s=String(value||'');
+        start=start||0;
+        if(!start&&end>=s.length)return s;
+        function edge(n,right){
+          if(n<=0||n>=s.length)return n;
+          var a=s.lastIndexOf('[',n-1),b;
+          if(a>=0&&n-a<18&&(b=s.indexOf(']',n))>=0&&b-a<18&&stickerLabels.includes(s.slice(a+1,b)))n=right?b+1:a;
+          if(n<=0||n>=s.length)return n;
+          if(typeof Intl!=='undefined'&&Intl.Segmenter){
+            if(!previewSegmenter)previewSegmenter=new Intl.Segmenter('ko');
+            var part=previewSegmenter.segment(s).containing(n);
+            return part.index===n?n:part.index+(right?part.segment.length:0);
+          }
+          // Older WebViews still keep paired flags, skin tones and joined families together.
+          var re=/(?:\p{Regional_Indicator}{2}|.)(?:[\p{M}\p{Emoji_Modifier}]|\u200d.)*/gsu,m;
+          while((m=re.exec(s))&&re.lastIndex<n){}
+          return !m||re.lastIndex===n?n:right?re.lastIndex:m.index;
+        }
+        var a=edge(start,true),b=edge(end,false);
+        return (a?'…':'')+s.slice(a,b)+(b<s.length?'…':'');
+      }
       // Activity pages can end in the middle of a known sticker. Keep typed text literal elsewhere.
       function stickerPreview(value,limit){
         var s=String(value||''),i=s.lastIndexOf('〔');
@@ -29,7 +58,7 @@
           var tail=s.slice(i);
           if(stickerLabels.some(function(label,n){return stickerToken(n)!==tail&&stickerToken(n).startsWith(tail);}))s=s.slice(0,i)+'…';
         }
-        return stickerText(s);
+        return previewText(stickerText(s),limit);
       }
       function newsPreview(item){
         var s=String(item.preview||'');
@@ -42,12 +71,19 @@
       }
       function stickerMarkup(comment,query){
         var content=String(comment.content||''),pos=0,result='';
+        // Match on the same display string as search results, even across a sticker boundary.
+        var spans=query?searchSpans(stickerText(content),query):[],offset=0;
+        function paint(s,icon){
+          var start=offset;
+          offset+=s.length+(icon?2:0);
+          return searchHighlightedHtml(s,query,spans,start,icon);
+        }
         stickerMatches(content).forEach(function(row){
-          result+=searchHighlightedHtml(content.slice(pos,row.start),query);
-          result+='<span class="reply-sticker"><i aria-hidden="true" class="'+stickerClass(row.i,comment.authorId==='HAKONG')+'"></i><span>'+searchHighlightedHtml(stickerLabels[row.i],query)+'</span></span>';
+          result+=paint(content.slice(pos,row.start));
+          result+='<span class="reply-sticker"><i aria-hidden="true" class="'+stickerClass(row.i,comment.authorId==='HAKONG')+'"></i><span>'+paint(stickerLabels[row.i],true)+'</span></span>';
           pos=row.end;
         });
-        return result+searchHighlightedHtml(content.slice(pos),query);
+        return result+paint(content.slice(pos));
       }
       function stickerIcon(i){
         var icon=document.createElement('i');

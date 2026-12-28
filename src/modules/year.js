@@ -187,7 +187,7 @@
             var rows=searchVisiblePosts(page.posts,filters.query).map(function(p){return item(p,filters.query);});
             list.append.apply(list,rows);ids=next;request=null;offset=page.nextOffset;revision=page.revision;
             var count=list.childElementCount;
-            if(count<offset&&page.hasMore)text(status,'지금까지 찾은 기록 '+count+'개 · 더 보려면 아래를 눌러 줘.');
+            if((count<offset||stickerCandidate635(filters.query))&&page.hasMore)text(status,'지금까지 찾은 기록 '+count+'개 · 더 보려면 아래를 눌러 줘.');
             else text(status,count?'전체 '+(page.hasMore?page.total:count)+'개 중 '+count+'개 표시':'조건에 맞는 기록이 없어.');
             if(page.hasMore){text(more,'더 보기');show(more);}
           }).catch(function(){

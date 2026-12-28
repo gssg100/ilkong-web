@@ -79,6 +79,8 @@
         return JSON.stringify(kind==='records'?[owner,kind,libraryFilters()]:[owner,state.revision||'',state.homeApplyGeneration||0,kind,weeklyQuestion()]);
       }
       function pagedRequest(op,values){
+        var label=op==='search_posts'&&values.filters&&stickerCandidate635(values.filters.query);
+        if(label)values=Object.assign({},values,{filters:Object.assign({},values.filters,{query:label})});
         return ensureSupabaseSession().then(function(token){ return supabaseRequest(Object.assign({op:op,token:token},values),24000); }).then(unwrap);
       }
       function pagedCache(kind){
@@ -246,7 +248,7 @@
         if(kind==='records'){
           syncLibraryView();
           var photos=state.recordView==='photos',visible=searchVisiblePosts(cache.posts,recordSearchQuery());
-          var shown=visible.length===cache.posts.length?cache:Object.assign({},cache,{posts:visible,total:visible.length,filtered:true});
+          var shown=visible.length===cache.posts.length&&!stickerCandidate635(recordSearchQuery())?cache:Object.assign({},cache,{posts:visible,total:visible.length,filtered:true});
           if(photos){
             var months=photosByRecordMonth(visible);
             var visiblePhotos=0;
@@ -302,23 +304,35 @@
       function recordSearchQuery(){
         return state.activeTab==='records'?String(state.searchQuery||'').trim():'';
       }
-      function searchHighlightedHtml(value,query){
-        var source=String(value||''), needle=String(query||'').trim();
-        if(!needle) return escapeHtml(source);
+      function searchSpans(source,query){
+        var needle=String(query||'').trim(),hits=[],match;
+        if(!needle)return hits;
         var pattern=new RegExp(needle.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
-        var output='', cursor=0, match;
-        while((match=pattern.exec(source))!==null){
-          output+=escapeHtml(source.slice(cursor,match.index))+'<mark class="search-hit">'+escapeHtml(match[0])+'</mark>';
-          cursor=match.index+match[0].length;
-        }
+        while((match=pattern.exec(source)))hits.push([match.index,pattern.lastIndex]);
+        return hits;
+      }
+      function searchHighlightedHtml(value,query,hits,offset,icon){
+        var source=String(value||''),output='',cursor=0;
+        offset=offset||0;
+        (hits||searchSpans(source,query)).forEach(function(hit){
+          var left=hit[0]-offset,right=hit[1]-offset;
+          if(right<=0||left>=source.length+(icon?2:0))return;
+          // The art replaces both brackets. A bracket-only hit marks its visible label.
+          if(icon){left--;right--;if(right<=0||left>=source.length){left=0;right=source.length;}}
+          left=Math.max(0,left,cursor);right=Math.min(source.length,right);
+          if(left>=right)return;
+          output+=escapeHtml(source.slice(cursor,left))+'<mark class="search-hit">'+escapeHtml(source.slice(left,right))+'</mark>';
+          cursor=right;
+        });
         return output+escapeHtml(source.slice(cursor));
       }
       // Skip records matched only by a sticker's storage prefix, keeping server paging intact.
       function searchVisiblePosts(posts,query){
-        if(!query||!/[〔〕일콩·]/.test(query))return posts;
-        var needle=query.toLowerCase();
+        var bracket=stickerCandidate635(query);
+        if(!bracket&&(!query||!/[〔〕일콩·]/.test(query)))return posts;
+        var needle=query.trim().toLowerCase();
         return posts.filter(function(post){
-          if(!(post.comments||[]).some(function(c){
+          if(!bracket&&!(post.comments||[]).some(function(c){
             var raw=String(c.content||'');
             return raw.includes('〔일콩·')&&raw.toLowerCase().includes(needle)&&!stickerText(raw).toLowerCase().includes(needle);
           }))return true;
@@ -336,11 +350,7 @@
         var source=String(value||''), needle=String(query||'').trim();
         var index=source.toLowerCase().indexOf(needle.toLowerCase());
         if(index<0||!needle) return source;
-        var start=Math.max(0,index-28), end=Math.min(source.length,index+needle.length+60);
-        // Do not split an emoji surrogate pair at the excerpt boundaries.
-        if(start>0&&source.charCodeAt(start)>=0xDC00&&source.charCodeAt(start)<=0xDFFF) start--;
-        if(end<source.length&&source.charCodeAt(end-1)>=0xD800&&source.charCodeAt(end-1)<=0xDBFF) end++;
-        return (start?'…':'')+source.slice(start,end)+(end<source.length?'…':'');
+        return previewText(source,index+needle.length+60,Math.max(0,index-28));
       }
       function searchCommentSummaryHtml(post,query){
         var matches=searchCommentMatches(post,query);
