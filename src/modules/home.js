@@ -122,6 +122,12 @@
         var empty=loaded&&!error&&!entries.length&&!undated;
         var summary=el('homeSummary');
         if(summary&&summary.classList)summary.classList.toggle('agenda-empty629',!!empty);
+        // Keep handover first. Put dated entries before shortcuts, with matching keyboard order.
+        if(summary&&summary.parentElement&&!summary.contains(document.activeElement)){
+          var updates=el('homeUpdates'),priority=!!entries.length;
+          if(priority&&summary.parentElement!==updates)updates.insertBefore(summary,el('openNews').parentElement);
+          else if(!priority&&summary.parentElement===updates)updates.after(summary);
+        }
         var add=el('addAgenda629');
         if(add&&add.classList)add.classList.toggle('hidden',!empty||!plan);
         if(empty)status='';
@@ -168,9 +174,9 @@
         }catch(error){return false;}
       }
 
-      function openHomeComposer(){
+      function openHomeComposer(event){
         if(state.saving||state.offlineFlushBusy) return;
-        openComposer();
+        openComposer(event);
       }
 
       function renderHomeRecord(){

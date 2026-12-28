@@ -170,6 +170,7 @@ test('More and Guide agree on unknown birth dates and keep prenatal topics archi
     vm.runInContext(extract(source('carepanel'),'careBirth623')+
       ['calendarDay','pregnancyForToday','currentPregnancyWeekInfo','renderGuidebook','openGuidebook'].map(f=>extract(app,f)).join('\n'),ctx);
     el('guideWeekCard').appendChild=b=>ctx.button=b;
+    el('guidePastTitle').after=n=>ctx.archived=n;
     state.dialogReturnFocus=parent;
     state.lastGuide={};
     ctx.renderAIEntry626();
@@ -178,6 +179,8 @@ test('More and Guide agree on unknown birth dates and keep prenatal topics archi
     assert.match(el('aiMore626').querySelector('b').firstChild.value,/출생일 확인/);
     ctx.openGuidebook();
     assert.match(el('guidebookTitle').value,/돌봄 안내/);
+    assert.equal(ctx.archived,el('guideDangerPanel637'));
+    assert.equal(ctx.archived.open,false);
     assert.ok(el('guideResume').off&&!el('guidePast').open&&!el('guidePastTitle').off);
     assert.equal(ctx.button.title,'출생일 확인');
     ctx.button.click();

@@ -22,7 +22,7 @@ function restoreStyles(page){
 function expandDomCalls(script){
   const header="(function () {'use strict';";
   assert.ok(script.startsWith(header));
-  const declaration=script.slice(header.length).match(/^const ((?:\$[a-zA-Z]{1,2}='[a-zA-Z]+',)*\$[a-zA-Z]{1,2}='[a-zA-Z]+');/);
+  const declaration=script.slice(header.length).match(/^const ((?:\$(?:[a-zA-Z]{1,2}|\d+)='[a-zA-Z0-9_-]+',)*\$(?:[a-zA-Z]{1,2}|\d+)='[a-zA-Z0-9_-]+');/);
   assert.ok(declaration);
   const names=new Map();
   for(const part of declaration[1].split(',')){
@@ -33,7 +33,8 @@ function expandDomCalls(script){
   const body=script.slice(header.length+declaration[0].length);
   // An arbitrary five- or six-byte sequence, including "[$H]", can occur by
   // coincidence inside the base-90 HEIF archive. Compare it verbatim.
-  return header+body.replace(/unpack90\('[^']*'\)|\[(\$[a-zA-Z]{1,2})\]/g,(all,key)=>{
+  return header+body.replace(/unpack90\('[^']*'\)|el\((\$\d+)\)|\[(\$[a-zA-Z]{1,2})\]/g,(all,id,key)=>{
+    if(id){assert.ok(names.has(id));return "el('"+names.get(id)+"')";}
     if(!key)return all;
     assert.ok(names.has(key));
     return '.'+names.get(key);
@@ -97,10 +98,23 @@ test('two letter aliases keep the receiver, property updates and quoted labels i
   assert.equal(vm.runInNewContext(built),'true obj.checkupDate');
   assert.equal(expandDomCalls(compactScript(built)),compactScript(src));
 });
+test('id aliases share only names and leave strings, member calls and repeated lookups intact',()=>{
+  const src=["    (function () {","      'use strict';",
+    "var hits=0;function el(id){return id+(++hits);}",
+    'var s="el(\'abcdefghij\')";',
+    "var example={el:function(x){return x;}};example.el('abcdefghij');",
+    "return [el('abcdefghij'),el('abcdefghij'),el('abcdefghij'),s];","    })();"].join('\n');
+  const out=compactDomCalls(src);
+  assert.match(out,/return \[el\(\$2\),el\(\$2\)/);
+  assert.ok(out.includes("example.el('abcdefghij')"));
+  assert.deepEqual(Array.from(vm.runInNewContext(out)),['abcdefghij1','abcdefghij2','abcdefghij3',"el('abcdefghij')"]);
+  assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
+  assert.throws(()=>compactDomCalls(src.replace('var hits','var $2')),/Reserved id/);
+});
 test('serialized HEIF worker functions do not depend on app-scope aliases',()=>{
   const worker=part(shipped,'script').split('async function decodeHeifBitmap(')[1].split('async function runHeifWorker(')[0];
   assert.ok(worker.includes('async function heifWorkerMessage('));
-  assert.doesNotMatch(worker,/\[\$[A-Za-z]{1,2}\]/);
+  assert.doesNotMatch(worker,/\[\$[A-Za-z]{1,2}\]|el\(\$\d+\)/);
 });
 
 // Compare every character at the original line boundaries. A missing newline

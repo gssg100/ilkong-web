@@ -367,3 +367,52 @@ test('photo preparation tells users how many files are ready, waiting or failed'
   assert.ok(statusClasses.has('hidden'));
   assert.match(html, /id="photoQueueStatus"[^>]*role="status" aria-live="polite"/);
 });
+
+test('touch entry announces the title, Tab reaches Close and Escape restores the actual launcher',()=>{
+  assert.match(html,/<h2 id="composerTitle" tabindex="-1">/);
+  const document={activeElement:{id:'body'}},timers=[],state={},nodes={};
+  function el(id){return nodes[id]??={id,isConnected:true,offsetParent:{},focus(){document.activeElement=this;}};}
+  const c=run(['openHomeComposer','openComposer','focusTextEntryForDesktop','trapDialogFocus','restoreDialogFocus'],{
+    el,state,document,syncComposerDate(){},configureComposerMode(){},syncComposerViewport(){},syncAnswerField(){},show(){},
+    hasFinePointer:()=>false,setTimeout:f=>timers.push(f),topOpenDialog:()=>({
+      querySelectorAll:()=>[el('closeComposer'),el('postBody')],contains:()=>true
+    })
+  });
+  const trigger=el('quickWrite'); c.openHomeComposer({currentTarget:trigger});
+  assert.equal(document.activeElement,el('composerTitle'));
+  assert.equal(timers.length,0);
+  assert.equal(c.trapDialogFocus({preventDefault(){}}),true);
+  assert.equal(document.activeElement,el('closeComposer'));
+  c.restoreDialogFocus();timers.shift()();
+  assert.equal(document.activeElement,trigger);
+  c.hasFinePointer=()=>true;
+  c.openComposer({currentTarget:el('libraryCompose')});timers.shift()();
+  assert.equal(document.activeElement,el('postBody'));
+  c.restoreDialogFocus();timers.shift()();assert.equal(document.activeElement,el('libraryCompose'));
+  state.answerPrompt='가상 질문';c.openComposer(el('answerQuestionBtn'));timers.shift()();
+  assert.equal(document.activeElement,el('answerBody'));
+  c.restoreDialogFocus();timers.shift()();assert.equal(document.activeElement,el('answerQuestionBtn'));
+  c.openComposer(trigger);el('savePost').focus();timers.shift()();
+  assert.equal(document.activeElement,el('savePost'),'the delayed desktop focus must not interrupt navigation');
+});
+
+test('past questions appear immediately after this week, followed by the shared moment',()=>{
+  function node(name){
+    return {name,dataset:{},children:[],get childElementCount(){return this.children.length;},appendChild(child){this.children.push(child);}};
+  }
+  const box=node('box'),shared=node('moment');
+  const c=run(['renderQuestionCalendar'],{
+    document:{createElement:node},calendarDay:v=>Number(v),today:()=>14,PUBLISHED_QUESTIONS_START:0,
+    weeklyQuestion:k=>k,renderMomentChoices:root=>root.appendChild(shared)
+  });
+  const actions=[];c.openWeeklyAnswer=(...args)=>actions.push(args);
+  c.renderQuestionCalendar(box);
+  assert.equal(box.children[0].className,'family-calendar');
+  assert.equal(box.children[1],shared);
+  const previous=box.children[0].children[1];
+  previous.onclick();assert.equal(actions[0][0],'1970-01-08');assert.equal(actions[0][3],previous);
+  c.today=()=>0;const empty=node('box');c.renderQuestionCalendar(empty);
+  assert.deepEqual(empty.children,[shared]);
+  assert.match(html,/<summary>홈·더보기 바로가기 편집<\/summary><label>홈 · 소식 옆에 둘 메뉴 1개<select id="homeShortcutSelect"/);
+  assert.match(html,/<legend>더보기 상단 메뉴 · 최대 3개<\/legend>/);
+});

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 
-const source=readFileSync(new URL('../src/modules/growthreport.js',import.meta.url),'utf8');
+const source=['life','growthreport'].map(name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8')).join('\n');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function node(id,label=''){
   const classes=new Set();
@@ -150,7 +150,8 @@ test('preview separates measurement interval, logged days and amounts before a p
   const a=setup();a.c.birth='2026-10-01';await a.ready(infant);
   const t=a.el('reportSections628').all();
   assert.match(t,/마지막 두 측정 사이 16일 · \+0.34 kg/);
-  assert.match(t,/300 mL → 450 mL \(\+150 mL\).*기록한 날 2\/7일 → 3\/7일/);
+  assert.match(t,/기록한 날 수가 달라.*기록한 날 · 입력 합계.*2\/7일 기록.*600 mL.*3\/7일 기록.*1350 mL.*300 mL → 450 mL \(\+150 mL\)/);
+  assert.doesNotMatch(t,/합계 보기/);
   a.el('reportActions630').children[0].onclick();
   assert.equal(a.el('reportReview630').scrolled,true);
   assert.equal(a.el('reportConsent628').visible(),false);
@@ -277,4 +278,32 @@ test('an unsent selection never moves to changed observations, revisions or a ne
     assert.equal(a.el('reportConfirm628').checked,false);
     assert.equal(a.requests.length,2);
   }
+});
+
+test('weekly, monthly and overall summaries explain opposite totals and averages before both periods without mutating the send scope',()=>{
+  const a=setup();
+  for(const n of [7,30,90]){
+    const lines=['이전 · 6/'+n+'일 기록 · 6회 · 360 mL','이번 · 2/'+n+'일 기록 · 2회 · 180 mL',
+      '기록일 평균 1회 → 1회 (0회)','기록일 평균량 60 mL → 90 mL (+30 mL)'];
+    const item=Object.freeze({key:'milk',title:'수유',lines:Object.freeze(lines)});
+    const card=a.c.card630(item,true);
+    assert.deepEqual(card.children.slice(-4).map(x=>x.textContent),lines);
+    assert.match(card.all(),/양의 합계는 줄고 평균은 늘었어.*입력 합계.*360 mL.*180 mL.*기록일 평균량 60 mL → 90 mL/);
+    assert.ok(card.children.every(x=>x.id!=='details'));
+  }
+  assert.equal(a.requests.length,0);
+});
+test('report cards distinguish missing amounts, partial dates, measurement sites and older label formats',()=>{
+  const a=setup();
+  const render=(key,lines)=>a.c.card630({key,title:key,lines},true).all();
+  const limited=render('food',['이전 · 1/2일 기록 · 2회 · 0 g · 양 미입력 1회','이번 · 1/7일 기록 · 1회 · 2 g',
+    '기록일 평균 2회 → 1회 (-1회)','양을 적은 날은 이전 1일, 이번 1일이야. 입력한 양만 더했어.']);
+  assert.match(limited,/기간의 길이가 달라.*양 비교는 보류.*0 g.*양 미입력 1회.*2 g.*기록일 평균/);
+  assert.doesNotMatch(limited,/기록일 평균량/);
+  assert.match(render('diaper',['이전 · 5/7일 기록 · 6회','이번 · 1/7일 기록 · 3회','기록일 평균 1.2회 → 3회 (+1.8회)']),/횟수의 합계는 줄고 평균은 늘었어/);
+  assert.match(render('sleep',['이전 · 2/7일 기록 · 80분','이번 · 1/7일 기록 · 60분','기록일 평균 40분 → 60분 (+20분)']),/시간의 합계는 줄고 평균은 늘었어/);
+  assert.match(render('weight',['두 번 측정','몸무게 변화','최근 10일 +0.4 kg','측정 장소가 다르거나 빠져 있어.']),/측정 장소.*마지막 두 측정 사이/);
+  const legacy=render('milk',['이전 6일 360 mL','최근 2일 180 mL']);
+  assert.match(legacy,/이전 6일 360 mL.*최근 2일 180 mL/);
+  assert.doesNotMatch(legacy,/기록일 평균|반대로/);
 });

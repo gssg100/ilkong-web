@@ -69,6 +69,25 @@
         t.amount/=1000;
         return t;
       }
+      // 서버와 같은 반올림 순서로 화면에 보이는 합계와 평균만 비교한다.
+      function lifeAverage637(t,amount){
+        return Math.round(amount?Math.round(t.amount*1000)/(10*t.days):t.count*100/t.days)/100;
+      }
+      function lifeHint637(pair,key){
+        var a=pair[0],b=pair[1],hints=[],missing=a.missing||b.missing;
+        function opposite(field){
+          return (a[field]-b[field])*(lifeAverage637(a,field==='amount')-lifeAverage637(b,field==='amount'))<0;
+        }
+        if(a.days&&b.days&&(a.days!==b.days||a.size!==b.size)){
+          var what=!missing&&a.amount!=null&&b.amount!=null&&opposite('amount')?'양':
+            opposite('count')?(key==='sleep'?'시간':'횟수'):'';
+          var less=what==='양'?a.amount>b.amount:a.count>b.count;
+          hints.push(what?'기록한 날 수가 달라 '+what+'의 합계는 '+(less?'줄고 평균은 늘었어.':'늘고 평균은 줄었어.'):
+            (a.days===b.days?'두 기간의 길이가 달라.':'기록한 날 수가 달라. 합계와 평균을 함께 봐 줘.'));
+        }
+        if(missing)hints.push('양을 적지 않은 기록이 있어 양 비교는 보류했어.');
+        return hints.join(' ');
+      }
       function renderLife623(root,posts,birthDay,asOf){
         var data=lifeDays623(posts,birthDay,asOf),node=duoNode,box=node('div','','lc623');
         root.replaceChildren(box);
@@ -107,19 +126,29 @@
             cell.append(node('b',label),node('small',range));
           });
           [['milk','수유','mL'],['food','이유식','g'],['sleep','수면'],['diaper','기저귀']].forEach(function(row){
+            var totals=groups.map(function(g){return lifeTotal623(g,row[0]);});
+            var hint=weekly&&lifeHint637(totals,row[0]),time=row[0]==='sleep';
+            var amount=row[2]&&totals.every(function(t){return !t.missing&&t.measured;});
             body.append(node('h4',row[1]));
+            if(hint)body.append(node('p',hint,'lc-hint'));
             pair(function(cell,group,i){
-              var t=lifeTotal623(group,row[0]),n=t.count;
+              var t=totals[i],n=t.count;
               cell.setAttribute('role','group');
               cell.setAttribute('aria-label',row[1]+' · '+(weekly?(i?'최근':'이전'):(i?'선택일':'일주일 전')));
               var value=!t.size?'출생 전':!t.days?'미기록':row[2]?(t.measured?t.amount+' '+row[2]:'양 미입력'):
                 row[0]==='diaper'?n+'회':(n>=60?Math.floor(n/60)+'시간':'')+(n%60?(n>=60?' ':'')+n%60+'분':'');
-              cell.append(node('strong',value));
-              if(!t.size)return;
-              if(weekly)cell.append(node('small','기록 '+t.days+'/'+t.size+'일'));
+              if(weekly&&t.size)cell.append(node('small','기록 '+t.days+'/'+t.size+'일'));
+              if(weekly&&t.days)cell.append(node('small','입력 합계'));
+              cell.append(node('strong',weekly&&time&&n?n+'분':value));
+              if(weekly&&time&&n>=60)cell.append(node('small',value));
               if(row[2]&&n){
                 cell.append(node('small',n+'회'+(t.missing?' · 양 미입력 '+t.missing+'회':'')));
                 if(t.measured&&t.measured<t.days)cell.append(node('small','양 기록 '+t.measured+'일'));
+              }
+              if(weekly&&t.days){
+                cell.append(node('small','기록일 평균','lc-avg'));
+                if(amount)cell.append(node('b',lifeAverage637(t,true)+' '+row[2]));
+                cell.append(node(amount?'small':'b',lifeAverage637(t,false)+(time?'분':'회')));
               }
             });
           });
@@ -129,5 +158,5 @@
         if(!days[0].eligible)note('출생일부터 어제까지 기록할 수 있었던 날만 셌어.');
         if(data.overlap)note('겹친 수면 구간은 한 번만 더했어.');
         if(data.skipped)note('시각이나 형식을 확인하기 어려운 글 '+data.skipped+'건은 뺐어.');
-        note('공유한 기록의 합계야. 미기록일은 실제 양과 횟수를 알 수 없어. 수유와 이유식은 입력한 양만 더했고, 수면은 한국 시간 자정에 나눴어.');
+        note('기록일 평균은 항목마다 기록한 날로만 나눴어. 미기록일은 0으로 세지 않아. 수유와 이유식은 입력한 양만 더했고, 수면은 한국 시간 자정에 나눴어.');
       }

@@ -85,6 +85,9 @@
           var points=rows.filter(function(r){return !r.duplicate;});
           var top=duoNode('div','','gr-top');top.setAttribute('role','status');body.replaceChildren(top);
           if(!last.duplicate){
+            if(prev&&!prev.duplicate&&(last.place!==prev.place||last.place==='장소 미상')){
+              top.append(duoNode('span','측정 장소가 다르거나 빠져 있어. 같은 조건에서 쟀는지 확인해 줘.'));
+            }
             top.append(duoNode('strong',last.value+' '+unit),duoNode('span',last.day+' · '+last.place));
             if(prev&&!prev.duplicate){
               var d=Math.round((last.value-prev.value)*1000)/1000;

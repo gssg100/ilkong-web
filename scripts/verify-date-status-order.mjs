@@ -168,7 +168,11 @@ test('date freshness distinguishes cached data from a successful network respons
 
 test('guide displays past/current/upcoming/unknown timing without implying that an exam was completed', () => {
   const nodes = {};
-  const el = id => nodes[id] ||= { innerHTML: '', children: [], appendChild(node) { this.children.push(node); } };
+  const el = id => nodes[id] ||= {
+    children: [], set innerHTML(s) { this.children=[]; this.html=s; },
+    get childElementCount() { return this.children.length; }, appendChild(node) { this.children.push(node); },
+    classList: {toggle(k,v) { assert.equal(k,'hidden'); nodes[id].hidden=v; }},
+  };
   let info = { week: 21, day: 5, phase: 'PREGNANCY' };
   const c = run(['renderGuidebook'], {
     currentPregnancyWeekInfo: () => info, el,
@@ -176,6 +180,8 @@ test('guide displays past/current/upcoming/unknown timing without implying that 
       { name: '과거 검사', from: 6, to: 9, desc: '안내' },
       { name: '현재 검사', from: 20, to: 24, desc: '안내' },
       { name: '다음 검사', from: 28, to: 30, desc: '안내' },
+      { name: '같은 시기', from: 28, to: 36, desc: '안내' },
+      { name: '이후 검사', from: 37, to: 39, desc: '안내' },
     ],
     NUTRITION_GUIDE: [], FOOD_SAFETY: [], DANGER_SIGNS: [], PARTNER_TIPS: [],
     document: { createElement: () => ({ innerHTML: '', className: '' }) },
@@ -183,14 +189,59 @@ test('guide displays past/current/upcoming/unknown timing without implying that 
   });
   c.renderGuidebook();
   const rows = nodes.guideTests.children;
-  assert.match(rows[0].innerHTML, /안내 시기 지남/);
-  assert.match(rows[1].innerHTML, /현재 시기/);
-  assert.match(rows[2].innerHTML, /예정 시기/);
-  assert.ok(rows.every(row => !/✅|검사 완료|guide-done/.test(row.innerHTML + row.className)));
-  nodes.guideTests.children = [];
+  assert.equal(rows.length,3);
+  assert.match(rows[0].innerHTML, /현재 시기/);
+  assert.match(rows[1].innerHTML, /다음 검사.*예정 시기/);
+  assert.match(rows[2].innerHTML, /같은 시기.*예정 시기/);
+  const older=nodes.guideOlderTests637.children, later=nodes.guideLaterTests637.children;
+  assert.equal(older.length,1);assert.equal(later.length,1);
+  assert.match(older[0].innerHTML, /과거 검사.*안내 시기 지남/);
+  assert.match(later[0].innerHTML, /이후 검사.*예정 시기/);
+  assert.ok([...rows,...older,...later].every(row => !/✅|검사 완료|guide-done/.test(row.innerHTML + row.className)));
+  for(const week of [0,6,9,10,20,24,25,27,28,30,31,36,37,39,40,42]){
+    info.week=week;
+    c.renderGuidebook();
+    const now=nodes.guideTests.children,past=nodes.guideOlderTests637.children,future=nodes.guideLaterTests637.children;
+    assert.equal(now.length+past.length+future.length,5);
+    assert.equal(nodes.guideOlder637.hidden,week<=9);
+    assert.equal(nodes.guideCurrent637.hidden,week>39);
+    assert.equal(nodes.guideFuture637.hidden,week>=28);
+    assert.ok(past.every(p=>p.innerHTML.includes('안내 시기 지남')));
+    assert.ok(future.every(p=>p.innerHTML.includes('예정 시기')));
+    if(now.some(p=>p.className==='guide-now'))assert.equal(now[0].className,'guide-now');
+  }
   info = null;
   c.renderGuidebook();
+  assert.equal(nodes.guideTests.childElementCount,5);
   assert.ok(nodes.guideTests.children.every(row => /시기 확인 전/.test(row.innerHTML)));
+  assert.ok(nodes.guideOlder637.hidden&&nodes.guideFuture637.hidden);
+});
+
+test('danger is first in pregnancy and archived after birth; reopening resets scroll and collapsed groups',()=>{
+  const nodes={},order=[];
+  const el=id=>nodes[id]||={
+    id,querySelector:()=>el('sheet'),classList:{toggle(k,v){nodes[id].hidden=v;}},
+    before:n=>order.push(['before',id,n.id]),after:n=>order.push(['after',id,n.id]),
+  };
+  let phase='PREGNANCY';
+  const state={lastGuide:null};
+  const c=run(['openGuidebook'],{el,state,openOverlaySheet(){},text:(n,t)=>n.textContent=t,renderGuidebook:()=>({phase})});
+  for(const mode of ['PREGNANCY','BORN','PREGNANCY']){
+    phase=mode;
+    el('sheet').scrollTop=1200;
+    for(const id of ['guideDangerPanel637','guideFuture637','guideOlder637'])el(id).open=true;
+    c.openGuidebook();
+    const born=phase==='BORN';
+    assert.deepEqual(order.at(-1),born?['after','guidePastTitle','guideDangerPanel637']:['before','guideResume','guideDangerPanel637']);
+    assert.equal(nodes.guidePast.open,!born);
+    assert.equal(nodes.sheet.scrollTop,0);
+    assert.ok(nodes.guideCurrent637.open);
+    assert.ok(!nodes.guideDangerPanel637.open&&!nodes.guideFuture637.open&&!nodes.guideOlder637.open);
+    assert.equal(nodes.guideResume.hidden,born||!state.lastGuide);
+    state.lastGuide={closest:()=>null};
+  }
+  assert.match(source('renderGuidebook'),/인수인계에 직접 ‘확인했어’/);
+  assert.doesNotMatch(source('renderGuidebook'),/서로의 확인 여부/);
 });
 
 test('record-date sorting keeps cached and merged feed months contiguous without mutating source order', () => {

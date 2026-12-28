@@ -232,11 +232,11 @@
           if(!q)continue;
           var button=document.createElement('button');button.type='button';button.className='family-option secondary';
           button.textContent=key.replace(/-/g,'.')+'  ·  '+q;
-          button.dataset.question=q;button.onclick=function(){openWeeklyAnswer(this.dataset.question);};
+          button.dataset.question=q;button.onclick=function(){openWeeklyAnswer(this.dataset.question,null,false,this);};
           calendar.appendChild(button);
         }
-        renderMomentChoices(box);
         if(calendar.childElementCount>1)box.appendChild(calendar);
+        renderMomentChoices(box);
       }
       function renderWeeklyPrompt(){
         var box=el('weeklyPrompt'); if(!box) return;
@@ -253,27 +253,27 @@
       function answerFor(group,userId){
         return group&&(group.authors||[]).filter(function(author){ return author.authorId===userId; })[0]||null;
       }
-      function openWeeklyAnswer(question,existingPost,checked){
-        if(existingPost){ openEditComposer(findPost(existingPost.id)||existingPost); return; }
+      function openWeeklyAnswer(question,existingPost,checked,source){
+        if(existingPost){ openEditComposer(findPost(existingPost.id)||existingPost,source); return; }
         if(!checked){
           if(!state.session||state.questionAnswerBusy) return;
           var token=state.session.token;state.questionAnswerBusy=true;
           return pagedRequest('question_groups',{questionKey:questionKey(question),offset:0,limit:1}).then(function(page){
             if(!state.session||state.session.token!==token) return;
             var mine=answerFor((page.groups||[])[0],currentUserId());
-            openWeeklyAnswer(question,mine&&mine.post,true);
+            openWeeklyAnswer(question,mine&&mine.post,true,source);
           }).catch(function(error){if(state.session&&state.session.token===token) toast(errorMessage(error));}).then(function(){if(state.session&&state.session.token===token) state.questionAnswerBusy=false;});
         }
         if(state.saving) return;
         var body=el('postBody');
         if(state.composerMode==='create'&&question&&String(body.value||'').startsWith('Q. '+question+'\nA.')){
-          openComposer();return;
+          openComposer(source);return;
         }
         if(state.composerMode==='edit'||String(body.value||'').trim()||String(el('postTitle').value||'').trim()||(state.images||[]).length||composerDraftLocked()){
-          openComposer(); toast('작성 중인 기록을 먼저 마무리해 줘. 질문 답변은 그다음에 남길 수 있어.'); return;
+          openComposer(source); toast('작성 중인 기록을 먼저 마무리해 줘. 질문 답변은 그다음에 남길 수 있어.'); return;
         }
         if(question)body.value='Q. '+question+'\nA. ';
-        openComposer();
+        openComposer(source);
         if(question)scheduleDraftSave();
       }
       function syncQuestionDraftAction(){
@@ -302,7 +302,7 @@
           }
           button.addEventListener('click',function(){
             if(q!==weeklyQuestion()){ refreshDateContext(); return; }
-            openWeeklyAnswer(q,mine&&mine.post);
+            openWeeklyAnswer(q,mine&&mine.post,false,this);
           });
         }
         box.querySelector('#refreshQuestions').addEventListener('click',refreshPagedFeed);
@@ -332,7 +332,7 @@
           }
           if(!isWeekly&&partner.id===currentUserId()){
             var action=document.createElement('button');action.className='secondary answer-action';action.type='button';action.textContent=moment?'사진 보며 한 줄 쓰기':answer?'내 답변 수정':'답변 남기기';
-            action.addEventListener('click',function(){if(moment)openPair(group.questionText);else openWeeklyAnswer(group.questionText,answer&&answer.post);});panel.appendChild(action);
+            action.addEventListener('click',function(){if(moment)openPair(group.questionText);else openWeeklyAnswer(group.questionText,answer&&answer.post,false,this);});panel.appendChild(action);
           }
           pair.appendChild(panel);
         });

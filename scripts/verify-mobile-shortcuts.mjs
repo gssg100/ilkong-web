@@ -168,7 +168,7 @@ test('the chosen home card retains checklist counts or displays its selected des
   let selected = 'checklist';
   const state = { homeSummaryChecklist: [{ prepState:'planned',priority:'essential',timing:'before',content:'준비 항목' }, { prepState:'ready',priority:'essential',timing:'before' }, {prepState:'planned',priority:'optional',timing:'after'}] };
   const c = run(['shortcutOptions', 'renderHomeSummary'], {
-    state, el, text, shortcutPreferences: () => ({ home: selected }), renderHomeAgenda() {}, renderHomeRecord() {},
+    state, el, text, currentUserId:()=> 'A', storageGet:()=>null, shortcutPreferences: () => ({ home: selected }), renderHomeAgenda() {}, renderHomeRecord() {},
     formatKoreanDate: date => date,
   });
   vm.runInContext(readFileSync(new URL('../src/modules/preparation.js',import.meta.url),'utf8'),c);

@@ -149,3 +149,34 @@ test('life623 comparing matching weekdays never mutates the shared log or mixes 
   assert.doesNotMatch(view.content(),/80 mL|30 mL/);
   assert.equal(JSON.stringify(rows),before);
 });
+
+test('the 6-day versus 2-day example shows both totals and logged-day averages with an explanation first',()=>{
+  const rows=[0,1,2,3,4,5,7,8].map(d=>feed(d,'분유 · '+(d<7?60:90)+'mL'));
+  const view=render(rows),text=view.content().replace(/\s+/g,' ');
+  assert.match(text,/양의 합계는 줄고 평균은 늘었어.*기록 6\/7일 입력 합계 360 mL 6회 기록일 평균 60 mL 1회.*기록 2\/7일 입력 합계 180 mL 2회 기록일 평균 90 mL 1회/);
+  const reverse=render([0,1,7,8,9,10,11,12].map(d=>feed(d,'분유 · '+(d<7?90:60)+'mL')));
+  assert.match(reverse.content(),/양의 합계는 늘고 평균은 줄었어/);
+  const select=view.all().find(n=>n.tag==='select');
+  select.value='8';select.onchange();
+  assert.doesNotMatch(view.all().find(n=>n.className==='lc623').children[1].content(),/입력 합계|기록일 평균|반대로/);
+  assert.deepEqual(view.labels('strong').slice(0,2),['60 mL','90 mL']);
+});
+test('rounded averages follow the report at half a hundredth and with missing amounts',()=>{
+  const rows=[feed(0,'이유식 · 1.005g'),feed(8,'이유식 · 0g')];
+  const view=render(rows);
+  assert.match(view.content(),/평균\n1\.01 g/);
+  assert.match(view.content(),/평균\n0 g/);
+  const partial=render(rows.concat([feed(8,'이유식')])).content();
+  assert.match(partial,/양 비교는 보류.*\n+기록 1\/7일/);
+  assert.match(partial,/0 g\n2회 · 양 미입력 1회\n기록일 평균\n2회/);
+  assert.doesNotMatch(partial,/평균\n[\d.]+ g/);
+  assert.doesNotMatch(render([]).content(),/NaN|Infinity|입력 합계/);
+});
+test('night intervals use the same minute totals and per-day averages after boundary clipping',()=>{
+  const rows=[sleep(7,'00:15',45),sleep(6,'23:55',10),sleep(7,'01:00',60),sleep(14,'00:10',40)];
+  const text=render(rows).content().replace(/\s+/g,' ');
+  assert.match(text,/기록한 날 수가 달라/);
+  assert.match(text,/기록 1\/7일 입력 합계 30분 기록일 평균 30분.*기록 2\/7일 입력 합계 90분 1시간 30분 기록일 평균 45분/);
+  assert.match(text,/겹친 수면/);
+  assert.doesNotMatch(text,/늘고 평균은 줄었어|줄고 평균은 늘었어/);
+});

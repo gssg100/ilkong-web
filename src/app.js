@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.36.0';
+      var VERSION = '6.37.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-28',
         timezone: 'Asia/Seoul',
         notes: [
-          '답글을 취소하면 대상이 다시 붙지 않고, 댓글을 고치면 검색 결과도 갱신돼요.',
-          '출생일과 첫돌 안내를 맞추고, 태어난 날에는 첫 기록으로 안내해요.',
-          'AI 해설을 보내기 전에 연결이 끊겨도 선택한 항목을 다시 확인할 수 있어요.'
+          '생활 비교와 보고서에서 기록한 날, 합계, 기록일 평균을 구분해요.',
+          '성장곡선과 생활 비교 위에서 AI 해설로 바로 가요. 보내기 전에는 횟수가 줄지 않아요.',
+          '가이드와 지난 질문을 찾기 쉬워졌어요. 더보기에서 홈도 간단하게 바꿀 수 있어요.'
         ],
         history: [
+          {version:'6.36.0',date:'2026-12-28',notes:[
+            '답글을 취소하면 대상이 다시 붙지 않고, 댓글을 고치면 검색 결과도 갱신돼요.',
+            '출생일과 첫돌 안내를 맞추고, 태어난 날에는 첫 기록으로 안내해요.',
+            'AI 해설을 보내기 전에 연결이 끊겨도 선택한 항목을 다시 확인할 수 있어요.'
+          ]},
           {version:'6.35.0',date:'2026-12-28',notes:[
             '소식과 답글에서 스티커가 잘리지 않고, [푹 자]로 검색해도 찾은 부분이 보여요.',
             '작은 화면에서 첫 기록이 더 잘 보여요. 위쪽 제목을 누르면 새 안내를 볼 수 있어요.',
@@ -597,6 +602,14 @@
         el('homeAgendaRetry').addEventListener('click',function(){ refreshHomeAgenda(true); });
         el('summaryCheckup').addEventListener('click',openCheckupNotes);
         el('summaryChecklist').addEventListener('click',openHomeShortcut);
+        el('compactHome637').onchange=function(){
+          var id=currentUserId();
+          if(!id||!storageSet('ilkong_compact637_'+id,this.checked?'1':'0')){
+            this.checked=!this.checked;
+            toast('이 기기에 홈 설정을 저장하지 못했어.');return;
+          }
+          el('homeUpdates').classList.toggle('compact637',this.checked);
+        };
         el('homeShortcutSelect').addEventListener('change',function(){
           var prefs=shortcutPreferences();
           if(!saveShortcutPreferences(this.value,prefs.favorites)) this.value=prefs.home;
@@ -757,7 +770,7 @@
         el('makeBook').addEventListener('click',makeBookAction);
         el('weeklyPrompt').addEventListener('click',function(){
           if(this.__ilkongQuestion!==weeklyQuestion()){ refreshDateContext(); return; }
-          if(this.__ilkongQuestion) openWeeklyAnswer(this.__ilkongQuestion);
+          if(this.__ilkongQuestion) openWeeklyAnswer(this.__ilkongQuestion,null,false,this);
         });
         el('openChecklist').addEventListener('click',openChecklist);
         el('openKickMore').addEventListener('click',function(){ hide(el('moreSheet')); state.sheetReturn.kickCounter='moreSheet'; openKickCounter(); });
@@ -1909,6 +1922,9 @@
 
       function renderHomeSummary(pregnancy){
         if(!el('homeSummary')) return;
+        var compact=storageGet('ilkong_compact637_'+currentUserId())==='1';
+        el('compactHome637').checked=compact;
+        el('homeUpdates').classList.toggle('compact637',compact);
         renderHomeAgenda(pregnancy);
         if(typeof renderFamilyActions==='function')renderFamilyActions(pregnancy);
         if(typeof renderPhaseMenus==='function')renderPhaseMenus(pregnancy);
@@ -2498,7 +2514,7 @@
           var current=findPost(post.id)||post;
           setFavoriteAction(String(post.id),!current.favorite);
         });
-        var edit=card.querySelector('.edit-post'); if(edit) edit.addEventListener('click',function(){ openEditComposer(findPost(post.id)||post); });
+        var edit=card.querySelector('.edit-post'); if(edit) edit.addEventListener('click',function(){ openEditComposer(findPost(post.id)||post,this); });
         var del=card.querySelector('.delete-post'); if(del) del.addEventListener('click',function(){ if(confirm('이 기록을 삭제할까? 30초 안에는 되돌릴 수 있어.')) deletePost(post.id); });
         return card;
       }
@@ -2538,9 +2554,10 @@
         // Android WebView가 IME 연결을 만드는 동안 scrollHeight 측정과 높이 변경을 하지 않는다.
         input.style.height='68px';
       }
-      function focusTextEntryForDesktop(input,delay){
+      function focusTextEntryForDesktop(input,delay,heading){
+        if(heading)heading.focus({preventScroll:true});
         if(!input||!hasFinePointer()) return;
-        setTimeout(function(){ if(input.isConnected&&typeof input.focus==='function') input.focus(); },typeof delay==='number'?delay:80);
+        setTimeout(function(){ if((!heading||document.activeElement===heading)&&input.isConnected&&typeof input.focus==='function') input.focus(); },typeof delay==='number'?delay:80);
       }
 
       function renderCommentList(list,post,readOnly){
@@ -3269,7 +3286,13 @@
         var info=renderGuidebook()||{},born=info.phase==='BORN';
         text(el('guidebookTitle'),born?'돌봄 안내 🌱':'임신 가이드 📚');
         el('guidePastTitle').classList.toggle('hidden',!born);el('guidePast').open=!born;
-        el('guideResume').classList.toggle('hidden',!state.lastGuide||!!info.missing);
+        var alertPanel=el('guideDangerPanel637'),resume=el('guideResume');
+        if(born)el('guidePastTitle').after(alertPanel);
+        else resume.before(alertPanel);
+        alertPanel.open=el('guideOlder637').open=el('guideFuture637').open=false;
+        el('guideCurrent637').open=true;
+        resume.classList.toggle('hidden',born||!state.lastGuide||!!state.lastGuide.closest('.hidden'));
+        el('guidebook').querySelector('.sheet').scrollTop=0;
       }
       function renderGuidebook(){
         var info=currentPregnancyWeekInfo();
@@ -3291,22 +3314,27 @@
               hide(el('guidebook'));goBirth635();state.dialogReturnFocus=focus;
             }));
           }else if(info&&info.phase==='BORN'){
-            head.innerHTML='<strong>함께 돌보는 하루</strong><p>돌봄을 기록하고 다음에 챙길 일을 인수인계에 남겨 줘. 받은 소식에서 서로의 확인 여부를 볼 수 있어.</p>';
+            head.innerHTML='<strong>함께 돌보는 하루</strong><p>돌봄을 기록하고 다음에 챙길 일을 인수인계에 남겨 줘. 받은 소식에서는 인수인계에 직접 ‘확인했어’를 눌렀을 때만 상대에게 확인 표시가 보여.</p>';
             [['돌봄 기록',function(){openNursery();}],['인수인계 쓰기',function(){openNursery('인수인계');}],['받은 인수인계 보기',function(){openNews('handover');}],['함께 할 일',function(){openChecklist('tasks');}]].forEach(function(pair){
               head.appendChild(reactionButton('secondary',pair[0],function(){closeOverlaySheet('guidebook');pair[1]();}));
             });
             var care=document.createElement('p');text(care,'엄마나 아기의 몸 상태가 걱정되면 앱보다 병원에 먼저 연락해 줘. 아래 임신 때 가이드는 출산 후 몸 상태를 다루지 않아.');head.appendChild(care);
           }else head.innerHTML='임신 주수 정보가 준비되면 지금 시기에 맞는 항목이 강조돼.';
         }
-        var tests=el('guideTests'); tests.innerHTML='';
+        var tests=el('guideTests'),older=el('guideOlderTests637'),later=el('guideLaterTests637');
+        tests.innerHTML=older.innerHTML=later.innerHTML='';
         PRENATAL_TESTS.forEach(function(t){
           var status=isFinite(week)?(week>t.to?'past':(week>=t.from?'now':'upcoming')):'unknown';
           var p=document.createElement('p');
           p.className=status==='now'?'guide-now':'';
           var label=status==='past'?'안내 시기 지남':(status==='now'?'현재 시기':(status==='upcoming'?'예정 시기':'시기 확인 전'));
           p.innerHTML='<strong>'+(status==='now'?'👉 ':'· ')+escapeHtml(t.name)+'<span class="guide-range">'+t.from+(t.to>t.from?'~'+t.to:'')+'주 · '+label+'</span></strong><br>'+escapeHtml(t.desc);
-          tests.appendChild(p);
+          var target=status==='past'?older:status==='upcoming'&&t.from>upcoming.from?later:tests;
+          target.appendChild(p);
         });
+        el('guideCurrent637').classList.toggle('hidden',!tests.childElementCount);
+        el('guideOlder637').classList.toggle('hidden',!older.childElementCount);
+        el('guideFuture637').classList.toggle('hidden',!later.childElementCount);
         renderGuideList(el('guideNutrition'),NUTRITION_GUIDE,isFinite(week)?weekStageIndex(week):-1);
         renderGuideList(el('guideFood'),FOOD_SAFETY,-1);
         renderGuideList(el('guideDanger'),DANGER_SIGNS,-1);
@@ -4029,7 +4057,7 @@
           .filter(function(node){ return node.offsetParent!==null; });
         if(!focusable.length) return false;
         var first=focusable[0], last=focusable[focusable.length-1], active=document.activeElement;
-        if(!dialog.contains(active)){
+        if(!dialog.contains(active)||active.id==='composerTitle'){
           event.preventDefault();
           (event.shiftKey?last:first).focus();
           return true;
@@ -4354,18 +4382,18 @@
         syncComposerDate();
       }
 
-      function openComposer(){
+      function openComposer(source){
         if(state.saving||state.composerClosing||state.offlineFlushBusy) return;
         syncComposerDate();
         configureComposerMode();
-        state.dialogReturnFocus=document.activeElement;
+        state.dialogReturnFocus=source&&(source.currentTarget||source)||document.activeElement;
         show(el('composer'));
         if(state.draft629)state.draft629('open');
         syncComposerViewport();
-        // 모바일 WebView에서는 표시와 같은 틱의 focus가 한글 IME 연결을 깨뜨릴 수 있다.
+        // 터치에서는 제목에 초점을 두고 입력칸은 직접 눌렀을 때만 키보드를 연다.
         syncAnswerField();
         if(state.offlineQueued)state.queuedView={content:composerSignature(),attempt:state.saveAttempt};
-        focusTextEntryForDesktop(el(state.answerPrompt?'answerBody':'postBody'),100);
+        focusTextEntryForDesktop(el(state.answerPrompt?'answerBody':'postBody'),100,el('composerTitle'));
       }
       function composerSignature(){
         return JSON.stringify([el('recordDate').value,el('postTitle').value,el('postBody').value,el('category').value,state.selectedMood||'',state.images.map(function(item){return item.id;})]);
@@ -4423,22 +4451,22 @@
         else { resetComposerView(); }
         hide(el('editNote')); show(el('photoField')); text(el('composerTitle'),'기록 남기기'); text(el('savePost'),'저장'); renderMoodChoices(); renderPreviews();renderExistingPreviews();
       }
-      function openEditComposer(post){
+      function openEditComposer(post,source){
         if(state.saving||state.composerClosing||state.offlineFlushBusy) return;
         if(state.imageQueueRunning||state.offlineQueued||state.saveAttempt){
-          toast('먼저 작성 중인 사진이나 전송 대기 기록을 확인해 줘.');openComposer();return;
+          toast('먼저 작성 중인 사진이나 전송 대기 기록을 확인해 줘.');openComposer(source);return;
         }
         if(state.composerMode==='edit'){
           if(String(state.editingPostId)!==String(post.id)) toast('보관 중인 수정을 먼저 저장하거나 버려 줘.');
-          openComposer(); return;
+          openComposer(source); return;
         }
-        if(!backupCreateComposer()){toast('작성 중인 새 기록을 기기에 보관하지 못했어. 작성 화면을 유지했어. 저장공간을 확인한 뒤 다시 수정해 줘.');openComposer();return;}
+        if(!backupCreateComposer()){toast('작성 중인 새 기록을 기기에 보관하지 못했어. 작성 화면을 유지했어. 저장공간을 확인한 뒤 다시 수정해 줘.');openComposer(source);return;}
         state.composerMode='edit'; state.editingPostId=String(post.id); state.editAttempt=null; state.images=[]; state.saveAttempt=null;
         state.editExistingImages=(Array.isArray(post.images)?post.images:[]).map(function(item){return {id:String(item.id)};});
         state.editExpectedImageIds=state.editExistingImages.map(function(item){return item.id;});
         state.editExistingPhotoCount=state.editExistingImages.length;
         el('recordDate').value=post.recordDate||today(); el('category').value=post.category||'일상'; el('postTitle').value=post.title||''; el('postBody').value=post.body||''; state.selectedMood=post.mood||''; renderMoodChoices(); renderPreviews();
-        configureComposerMode(); openComposer(); state.editStartGeneration=state.composerMutationGeneration; persistPendingSave();
+        configureComposerMode(); openComposer(source); state.editStartGeneration=state.composerMutationGeneration; persistPendingSave();
       }
 
       function composerDraftLocked(){return state.composerMode==='create'&&!!(state.saveAttempt&&state.saveAttempt.postId);}

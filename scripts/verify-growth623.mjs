@@ -156,3 +156,11 @@ test('history starts with three complete rows and keeps every point when expande
   const [select]=all(tree,'select');select.value='4';select.onchange();
   assert.equal(all(tree,'button').length,0);assert.equal(visible().length,2);
 });
+
+test('different or unknown measurement locations are called out before deltas',()=>{
+  const pair=place=>draw([row('2024-03-25','10:30 · 4kg\n[측정] 병원 · 방식 미상'),
+    row('2024-03-01','08:00 · 3kg\n[측정] '+place+' · 방식 미상')]);
+  assert.match(words(pair('집')),/측정 장소가 다르거나.*대비/);
+  assert.match(words(pair('장소 미상')),/측정 장소가 다르거나.*대비/);
+  assert.doesNotMatch(words(pair('병원')),/측정 장소가 다르거나/);
+});

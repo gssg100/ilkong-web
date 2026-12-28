@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { buildPage } from './build-web.mjs';
 import path from 'node:path';
 
 const root = process.cwd();
@@ -28,6 +29,8 @@ assert(duplicateIds.length === 0, `duplicate element ids: ${duplicateIds.join(',
 
 const dynamicIds = new Set(['inlineRetry']);
 const referencedIds = [...appScript.matchAll(/\bel\('([^']+)'\)/g)].map((match) => match[1]);
+// Also verify every literal before repeated element ids are compacted.
+for(const match of buildPage({compact:false}).matchAll(/\bel\('([^']+)'\)/g))referencedIds.push(match[1]);
 const missingIds = [...new Set(referencedIds.filter((id) => !ids.includes(id) && !dynamicIds.has(id)))];
 assert(missingIds.length === 0, `missing static element ids: ${missingIds.join(', ')}`);
 

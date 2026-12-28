@@ -60,7 +60,32 @@ const properties=[
   'localeCompare','letterAttempt','dispatchEvent','changedFields','visibleMarks',
   'loadError','imagePersistentReads','homeSummaryChecklist','compositionWatchdogTimer','commentState',
   'category','pendingFeedRender','offlineFlushTimer','imageCache','closest',
-  'viewerAlbum','imageCacheOrder','checkinBusy','pendingConversation'
+  'viewerAlbum','imageCacheOrder','checkinBusy','pendingConversation',
+  'childElementCount','comparison','owner','editStartGeneration','careFlush',
+  'error','requestSignature','payload','parentNode','editQueueTime',
+  'threadStore','planDraft','itemDraft','pending','remove',
+  'onLine','revokeObjectURL','retryRange','recordView','loadingAll',
+  'hidden','taskDraft','rangeFrom','dateRefreshNeeded','careFlushFailures',
+  'viewerImages','recordsStale','monthJob','heroExpanded','dirty',
+  'concat','composerControlState','profileEdited','profileBase','persist',
+  'imageObserver','explanation','viewerRecordOpen','remoteThumbFetching','favorites',
+  'autoRefreshFailures','touches','imageId','viewerIndex','tabViews',
+  'searchApplyPending','scheduleBase','placeholder','markRequest','fromSnapshot',
+  'unreadableFetal','showModal','saveError','prototype','gainRange',
+  'conflicts','confirmed','birthDate','settingsGroup','refreshing',
+  'imageInFlight','expenseJob','selected','loadingAllPromise','imageQueueRunning',
+  'questions','newsPages','imageLoadQueue','getClientRects','duplicate',
+  'createdAt','loadedCount','IlkongFiles','supersededBy','pagedFeeds',
+  'localStorage','imageDataApiName','featuredNews','deleted','count',
+  'checkinDay','attempt','IlkongDisk','resumeWriting','phase',
+  'homeRecordPublished','finally','diastolic','stopPropagation','saveToDownloads',
+  'nextCheckupDate','newPostPhotoJob','imageLoadActive','checkingUpdates','amount',
+  'stickerBox','savedAt','questionKey','questionAnswerBusy','photoId',
+  'onerror','matchMedia','imageCount','failed','entries',
+  'viewerSequence','verification','tripBaseline','toLocaleString','taskChanging',
+  'selectedUser','restorePoint','restoreFilters','refreshPromise','pushLocalError',
+  'lastTapAt','hasOwnProperty','fillStyle','draftSaveTimer','rangeTo',
+  'lastPlanErrorCode','imageBatchSupport','dueDate'
 ];
 const letters='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // Use a second letter for additional frequent names, keeping existing aliases stable.
@@ -75,14 +100,28 @@ const scope="    (function () {\n      'use strict';";
 export function compactDomCalls(source){
   if(!source.trimStart().startsWith(scope.trimStart()))throw Error('Expected strict app scope');
   if(/\$(?:[a-zA-Z]{1,2}\b|\\u)|\\u(?:0024|\{0*24\})/.test(source))throw Error('Reserved DOM alias');
-  // No escaped quotes, comments or regular expressions on eligible lines.
-  // Skip quoted literals as units, optional chains and longer Unicode names.
-  const pattern=/'[^']*'|"[^"]*"|(?<=[\w$)\]])\.([a-zA-Z]+)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
-  const result=source.split('\n').map(line=>{
+  // Share repeated literal element ids, never the nodes. The lookup still
+  // runs at the original call site after any dialog or list replacement.
+  if(/\$(?:[2-9]|[01]\d)/.test(source))throw Error('Reserved id alias');
+  const pattern=/(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'[^']*'|"[^"]*"|(?<=[\w$)\]])\.([a-zA-Z]+)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
+  const lines=source.split('\n'),counts=new Map(),ids=new Map();
+  for(const line of lines){
+    if(/[\/\\]/.test(line))continue;
+    for(const [,id] of line.matchAll(pattern))if(id)counts.set(id,(counts.get(id)||0)+1);
+  }
+  let constants=declarations.slice(0,-1);
+  for(const [id,n] of [...counts].sort((a,b)=>b[1]-a[1])){
+    const alias='$'+(ids.size+2);
+    const entry=','+alias+"='"+id+"'";
+    if((id.length+2-alias.length)*n<=entry.length)continue;
+    ids.set(id,alias);constants+=entry;
+  }
+  const result=lines.map(line=>{
     if(/[\/\\]/.test(line))return line;
-    return line.replace(pattern,(token,name)=>aliases.has(name)?'['+aliases.get(name)+']':token);
+    return line.replace(pattern,(token,id,name)=>id&&ids.has(id)?'el('+ids.get(id)+')':
+      aliases.has(name)?'['+aliases.get(name)+']':token);
   }).join('\n');
-  return result.replace("'use strict';",()=>"'use strict';"+declarations);
+  return result.replace("'use strict';",()=>"'use strict';"+constants+';');
 }
 
 const compactLines = source => source.split('\n').map(line => line.trimStart()).filter(Boolean).join('\n');

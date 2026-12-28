@@ -25,6 +25,7 @@ const life=[
 ];
 function node(tag,textContent='',className=''){
   return {tag,textContent,className,isConnected:true,children:[],attrs:{},append(...children){this.children.push(...children);},
+    prepend(item){this.children.unshift(item);},focus(){this.focused=true;},scrollIntoView(){this.scrolled=true;},
     replaceChildren(...items){this.children.forEach(n=>{n.isConnected=false;});this.children=items;},
     setAttribute(k,v){this.attrs[k]=v;},
     set innerHTML(value){throw Error('Unexpected HTML interpretation');}
@@ -168,4 +169,26 @@ test('shifting a reading across the midnight between weeks affects only its own 
   const call=f.send();
   assert.deepEqual(call.args[1].values,[[7,2,2,20.5,2,0],[7,1,2,40.3,1,1]]);
   call.resolve(result);await later();
+});
+
+test('top shortcut only opens and focuses the consent preview on the current comparison',async()=>{
+  for(const mode of ['growth','life']){
+    const f=fixture(mode),box=f.get('AI'),jump=f.body.children[0];
+    assert.equal(jump.id,'careJump637');
+    assert.equal(jump.attrs['aria-controls'],'careAI624');
+    assert.equal(f.calls.length,0);
+    jump.click();
+    assert.ok(box.open&&box.scrolled&&box.children[0].focused);
+    assert.equal(f.calls.length,0);
+    await f.ready();
+    assert.equal(f.calls.length,1);
+    assert.equal(f.get('Confirm').checked,false);
+    assert.equal(f.get('Send').disabled,true);
+    f.paint();box.open=false;jump.click();
+    assert.equal(box.open,false);
+  }
+  const f=fixture('life',-1,[]);
+  assert.equal(f.body.children[0].id,'careReason624');
+  assert.equal(f.get('AI'),undefined);
+  assert.equal(f.calls.length,0);
 });

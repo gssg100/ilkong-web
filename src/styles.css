@@ -126,7 +126,9 @@
     .book-link{display:block;margin-top:10px;background:var(--accent2);border-radius:13px;padding:11px 13px;color:#53604f;font-weight:800;text-decoration:none;text-align:center}
     .guide-inner p{margin:0 0 10px;font-size:13px;line-height:1.7;color:var(--ink)}
     .guide-inner p.guide-now{background:var(--accent2);border-radius:11px;padding:9px 11px}
-    .guide-inner p.guide-done{opacity:.55}
+    #guideDangerPanel637{border-color:var(--danger)}
+    #guideDangerToggle637{font-size:14px;color:var(--ink);line-height:1.5}
+    #guidebook summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
     .guide-range{color:var(--muted);font-size:11px;font-weight:400;margin-left:4px}
     .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:46;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--safe-bottom);box-shadow:0 -4px 18px rgba(51,45,39,.07)}
     .tab{flex:1;border:0;background:transparent;color:var(--muted);padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;min-height:56px;-webkit-tap-highlight-color:transparent}
@@ -1014,6 +1016,8 @@
 .lc-pair>div+div{background:var(--accent2)}
 .lc-pair small{display:block;font-size:13px}
 .lc-pair strong{font-size:16px}
+.lc-pair .lc-avg{margin-top:5px;padding-top:4px;border-top:1px solid var(--line)}
+.lc623 .lc-hint{font-size:13px;margin:0 0 6px;color:var(--muted)}
 .lc623 .upload-note{color:var(--muted);margin:10px 0 0}
 @media(max-width:359px){.lc-pair>div{padding:7px}.lc623 select,.lc-pair strong{font-size:15px}}
 .gr-head,.gr-top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
@@ -1143,8 +1147,7 @@
       #reportFocus630{width:100%;padding:10px 8px;min-height:46px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;font-size:16px;margin:5px 0}
       #reportScope628{background:var(--card);padding:12px;border-radius:12px;margin-bottom:10px}
       #reportScope628 strong{display:block;color:var(--accent);margin-top:8px}
-      #reportSections628 details summary{color:var(--accent);font-weight:600;cursor:pointer;min-height:44px;display:list-item;padding-top:10px}
-      #reportSections628 details p{font-size:13px;color:var(--muted)}
+      #reportSections628 b{font-size:13px;color:var(--accent)}
       @media(min-width:650px){#reportSections628{grid-template-columns:repeat(2,minmax(0,1fr))}#reportSections628 article:only-child{grid-column:1/-1}}
 @media(max-width:360px){#reportSheet628 .sheet-head h2{font-size:16px}.rp-nav strong{font-size:14px}.rp-nav span{font-size:12px}.rp-nav{gap:3px}}
     .tabbar>[role=tablist]{display:flex;flex:3}
@@ -1160,6 +1163,19 @@
     #homeSummary.agenda-empty629 #addAgenda629{font-weight:700}
     #homeSummary.agenda-empty629 #homeExtras{width:100%}
     #homeUpdates{margin-bottom:3px}
+    #homeUpdates.compact637 :is(#pregActions,#babyActions){display:none}
+    #homeUpdates #homeSummary{margin:0 0 8px}
+    .shortcut-settings .compact-choice637{display:flex;align-items:center;min-height:44px;line-height:1.45;margin-top:5px}
+    #compactHome637{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+    #careJump637{justify-content:center;font-size:14px;min-height:44px;margin:8px 0;color:var(--accent);font-weight:700;white-space:normal}
+    #careReason624{color:var(--accent);font-weight:600}
+    @media(max-height:760px){
+      #homeSummary.agenda-empty629:has(#addAgenda629:not(.hidden)) h2{position:absolute;clip-path:inset(50%);pointer-events:none}
+      #homeSummary.agenda-empty629 .home-text-button{white-space:normal;overflow-wrap:anywhere}
+      #homeSummary.agenda-empty629~#feedOrder{margin-block:0 3px!important}
+      #homeUpdates .home-pair629 #summaryChecklistDesc{display:none}
+      #homeUpdates .home-pair629 .home-shortcut{align-content:center}
+    }
     #homeUpdates .home-pair629 #openNews{margin:0}
     #homeExtras,#sharedQueue,.shortcut-settings button,.shortcut-settings select,#careFields,#careDaily{scroll-margin-block:78px}
     .baby-actions{margin-bottom:0}

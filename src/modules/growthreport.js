@@ -162,22 +162,30 @@
         var a=duoNode('article'),head=duoNode('h3',item.title),l=item.lines;
         head.appendChild(duoNode('span',eligible?'비교 가능':'보류',eligible?'rp-in':''));
         a.appendChild(head);
-        var span=/^최근 (\d+)일 (.+)$/.exec(l[2]),dates=l.slice(0,2).map(function(s){return /· (\d+\/\d+)일 기록/.exec(s);});
+        var span=/^최근 (\d+)일 (.+)$/.exec(l[2]);
         function line(s){a.appendChild(duoNode('p',s));}
         if(span){
+          var place=l[3]&&l[3].includes('측정 장소');
+          if(place)line(l[3]);
           line('마지막 두 측정 사이 '+span[1]+'일 · '+span[2].split(' · ')[0]);
           line(l[1]);line(l[0]);
           if(span[2].includes(' · '))line(span[2].split(' · ')[1]);
-          if(l[3])line(l[3]);
-        }else if(eligible&&dates.length===2&&dates.every(Boolean)&&l[2]){
-          line(l[2]);if(l[3])line(l[3]);
-          line('기록한 날 '+dates[0][1]+'일 → '+dates[1][1]+'일');
-          var gaps=l.slice(0,2).map(function(s){var m=/양 미입력 (\d+)회/.exec(s);return m?+m[1]:0;});
-          if(gaps[0]+gaps[1])line('양 미입력 · 이전 '+gaps[0]+'회 → 이번 '+gaps[1]+'회');
-          var details=duoNode('details');
-          details.append(duoNode('summary','기간별 합계 보기'),duoNode('p',l[0]),duoNode('p',l[1]));
-          a.appendChild(details);
-        }else l.forEach(line);
+          if(l[3]&&!place)line(l[3]);
+        }else{
+          if(['milk','food','sleep','diaper'].includes(item.key)){
+            // Older summaries remain readable even if the server wording changes.
+            var pair=l.slice(0,2).map(function(s){
+              var m=/^(?:이전|이번) · (\d+)\/(\d+)일 기록 · (\d+)(?:분|회)(?: · ([\d.]+) (?:mL|g))?(?: · 양 미입력 (\d+)회)?$/.exec(s);
+              return m&&{days:+m[1],size:+m[2],count:+m[3],amount:m[4]==null?null:+m[4],missing:+m[5]||0};
+            });
+            if(pair.length===2&&pair.every(Boolean)){
+              var hint=lifeHint637(pair,item.key);
+              if(hint)line(hint);
+              a.appendChild(duoNode('b','기록한 날 · 입력 합계'));
+            }
+          }
+          l.forEach(line);
+        }
         return a;
       }
       function renderReport628(job,resume){

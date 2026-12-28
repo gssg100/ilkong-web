@@ -11,7 +11,7 @@
         var retry=duoButton('연결 상태 확인',check,'home-text-button'),cancel=duoButton('기다리기 취소',stop,'home-text-button');
         var checking=null,pending=null,left=0,limit=0,enabled=false,answered=false;
         function note(s){return node('p',s,'upload-note');}
-        function skip(s){var reason=note(s);reason.id='careReason624';body.append(reason);}
+        function skip(s){var reason=note(s);reason.id='careReason624';body.prepend(reason);}
         if(!revision)return skip('새로고침으로 기록을 다시 확인하면 AI 해설을 볼 수 있어.');
         if(growth){
           metric=metrics[index];
@@ -55,7 +55,18 @@
         send.id='careSend624';cancel.id='careCancel624';retry.id='careRetry624';
         status.setAttribute('role','status');out.setAttribute('aria-live','polite');
         label.append(agree,node('span','위 건강 정보를 OpenAI에 보내는 데 동의해.'));
-        box.append(node('summary','AI로 변화 이해하기'),note('AI가 이 기록에 맞는 설명과 진료 질문 두 가지를 골라 줘. 건강 상태는 진료 때 확인해 줘.'));
+        var summary=node('summary','AI로 변화 이해하기');
+        var jump=duoButton('비교 기준과 AI 해설 보기 ↓',function(){
+          if(!box.isConnected||!careCurrent(c)||c.comparison!==job)return;
+          box.open=true;
+          summary.focus({preventScroll:true});
+          box.scrollIntoView({block:'start'});
+        },'ai-entry');
+        jump.id='careJump637';jump.setAttribute('aria-controls','careAI624');
+        body.prepend(jump);
+        box.append(summary,note(growth?'서로 다른 날에 잰 최근 두 값을 비교해. 키는 잰 방법도 같아야 해.':
+          index<0?'기록일 평균은 기록한 날만 세. 보낼 수치는 두 기간의 기록일 수와 합계야.':'선택한 날과 일주일 전 같은 요일에 적은 합계를 비교해.'),
+          note('여기까지는 횟수가 줄지 않아. 동의 후 직접 요청하면 1회를 써서 해설과 진료 질문 두 가지를 볼 수 있어. 건강 상태는 진료 때 확인해 줘.'));
         if(!growth)box.append(picker);
         box.append(preview,note('날짜·이름·메모·사진은 보내지 않아. 보낸 정보와 답변은 안전 점검 기록에 통상 최대 30일 남을 수 있어.'),
           note('검진·성장·생활 해설은 한 사람의 월 횟수를 함께 써. 전송 후 취소·실패해도 차감될 수 있고, 크레딧 소진 후에는 요금이 발생할 수 있어.'),
