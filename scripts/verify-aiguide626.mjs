@@ -12,6 +12,7 @@ function setup(born=false){
   function el(id){
     return nodes[id]??={id,off:true,value:'',open:false,scrollTop:40,
       classList:{toggle(_,v){nodes[id].off=v;},contains(){return nodes[id].off;}},
+      firstChild:{},setAttribute(k,v){this[k]=v;},
       querySelector:selector=>el(selector),contains:()=>false,
       scrollIntoView(){this.scrolled=true;},focus(){this.focused=true;}};
   }
@@ -150,4 +151,70 @@ test('a missing birth date after birth routes to date review without quota, AI o
   ctx.resetAIGuide626(true);
   assert.equal(el('aiDate635').off,true);
   assert.equal(el('aiHomeHint626').value,'');
+});
+
+const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+const extract=(s,f)=>s.match(new RegExp('^      function '+f+'\\([^]*?^      }','m'))[0];
+
+test('More and Guide agree on unknown birth dates and keep prenatal topics archived',()=>{
+  for(const date of ['', '2026-02-30', '2026-12-29', null]){
+    const {ctx,state,requests,el}=setup(false);
+    state.home={app:{phase:'BORN',pregnancy:date===null?null:{phase:'BORN',birthDate:date}}};
+    const parent={};
+    Object.assign(ctx,{
+      today:()=> '2026-12-28',
+      openSettings:()=>ctx.show(el('settings')),settingsPage:k=>ctx.selected=k,
+      PRENATAL_TESTS:[],NUTRITION_GUIDE:[],FOOD_SAFETY:[],DANGER_SIGNS:[],PARTNER_TIPS:[],
+      renderGuideList(){},reactionButton:(cls,title,click)=>({title,click})
+    });
+    vm.runInContext(extract(source('carepanel'),'careBirth623')+
+      ['calendarDay','pregnancyForToday','currentPregnancyWeekInfo','renderGuidebook','openGuidebook'].map(f=>extract(app,f)).join('\n'),ctx);
+    el('guideWeekCard').appendChild=b=>ctx.button=b;
+    state.dialogReturnFocus=parent;
+    state.lastGuide={};
+    ctx.renderAIEntry626();
+    assert.equal(el('aiDate635').off,false);
+    assert.equal(el('aiMore626')['aria-controls'],'settings');
+    assert.match(el('aiMore626').querySelector('b').firstChild.value,/출생일 확인/);
+    ctx.openGuidebook();
+    assert.match(el('guidebookTitle').value,/돌봄 안내/);
+    assert.ok(el('guideResume').off&&!el('guidePast').open&&!el('guidePastTitle').off);
+    assert.equal(ctx.button.title,'출생일 확인');
+    ctx.button.click();
+    assert.equal(state.dialogReturnFocus,parent);
+    assert.ok(el('guidebook').off&&!el('settings').off);
+    assert.equal(ctx.selected,'dates');
+    ctx.closeOverlaySheet('settings');
+    ctx.selected='';
+    ctx.show(el('moreSheet'));el('aiMore626').onclick();
+    assert.ok(el('moreSheet').off&&!el('settings').off&&el('aiSheet626').off);
+    assert.equal(ctx.selected,'dates');
+    assert.ok(el('birthStatus').focused&&el('birthStatus').scrolled);
+    assert.equal(requests.length,0);
+    ctx.closeOverlaySheet('settings');
+    assert.equal(el('moreSheet').off,false);
+    state.home.app.pregnancy={phase:'BORN',birthDate:'2026-12-28',valid:true};
+    ctx.renderAIEntry626();
+    assert.equal(el('aiMore626')['aria-controls'],'aiSheet626');
+    assert.match(el('aiMore626').querySelector('b').firstChild.value,/AI 해설/);
+    el('aiMore626').onclick();
+    assert.equal(requests.length,1);
+    assert.ok(!el('aiGrowth626').off&&el('aiCheck626').off);
+  }
+});
+
+test('a stale AI hub closes when a birth date needs review and does not open prenatal data',async()=>{
+  const {state,ctx,el,requests,opens}=setup(false);
+  el('aiMore626').onclick();
+  state.home={app:{pregnancy:{phase:'BORN',birthDate:''}}};
+  ctx.renderAIEntry626();
+  requests[0].resolve(good);await tick();
+  assert.equal(el('aiSheet626').off,true);
+  assert.equal(el('aiSample626').value,'');
+  assert.equal(el('aiStatus626').value,'');
+  el('aiCheck626').onclick();
+  assert.deepEqual(opens,[]);
+  assert.equal(requests.length,1);
+  ctx.resetAIGuide626(true);
+  assert.equal(el('aiMore626')['aria-controls'],'aiSheet626');
 });

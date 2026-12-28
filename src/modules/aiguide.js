@@ -6,8 +6,15 @@
         text(hint,'검진 수치를 저장하면 여기에 변화가 보여. 같은 항목을 3주 이상 간격으로 두 번 기록하고 각 검사 당시 주수와 일수를 적으면 AI 해설을 볼 수 있어.');
         show(hint);
       }
+      function moreEntry636(missing){
+        var more=el('aiMore626');
+        text(more.querySelector('b').firstChild,missing?'출생일 확인 ':'AI 해설 ');
+        more.setAttribute('aria-controls',missing?'settings':'aiSheet626');
+      }
       function renderAIEntry626(p){
         var born=!!careBirth623(),missing=needsBirth635();
+        moreEntry636(missing);
+        if(guideActive626(aiGuide626)&&(missing||born!==aiGuide626.born))closeAIGuide626();
         text(el('aiHomeHint626'),missing?'':born?'몸무게 · 수유 등':'검진 수치');
         el('aiHome626').classList.toggle('hidden',missing);
         el('aiDate635').classList.toggle('hidden',!missing);
@@ -32,7 +39,7 @@
           if(typeof resetReport628==='function')resetReport628();
           delete state.sheetReturn.aiSheet626;
           text(el('aiHomeHint626'),'');
-          hide(el('aiDate635'));show(el('aiHome626'));
+          hide(el('aiDate635'));show(el('aiHome626'));moreEntry636(false);
           ['aiCheck626','aiGrowth626','aiLife626','aiPhase626'].forEach(function(id){hide(el(id));});
         }
       }
@@ -64,16 +71,21 @@
         }).catch(failed);
       }
       function openAIGuide626(fromMore){
-        if(!state.session||state.logoutBusy)return;
-        var p=state.home&&state.home.app&&state.home.app.pregnancy,born=!!careBirth623();
+        if(!state.session||state.logoutBusy||state.expiring)return;
+        var born=!!careBirth623();
         var phase=el('aiPhase626'),back=fromMore?'moreSheet':'';
         if(fromMore)hide(el('moreSheet'));
+        if(needsBirth635()){
+          resetAIGuide626();goBirth635();
+          if(back)state.sheetReturn.settings=back;
+          return;
+        }
         aiGuide626={owner:state.session.token,born:born,back:back};
         el('aiCheck626').classList.toggle('hidden',born);
         el('aiGrowth626').classList.toggle('hidden',!born);
         el('aiLife626').classList.toggle('hidden',!born);
         if(!born){
-          text(phase,needsBirth635()?'홈에서 출생일을 확인하면 성장곡선과 생활 기록을 비교할 수 있어.':'출생일을 등록한 뒤에는 성장곡선과 생활 기록을 비교할 수 있어.');
+          text(phase,'출생일을 등록한 뒤에는 성장곡선과 생활 기록을 비교할 수 있어.');
           show(phase);
         }else hide(phase);
         el('aiDemo626').open=false;
@@ -88,7 +100,7 @@
       function openAIComparison626(mode){
         var job=aiGuide626,check=mode==='check';
         if(!guideActive626(job)||check===job.born)return;
-        if(job.born!==!!careBirth623()){openAIGuide626(!!job.back);return;}
+        if(needsBirth635()||job.born!==!!careBirth623()){openAIGuide626(!!job.back);return;}
         var id=check?'checkupNotes':'nursery',sheet=el(id),load,seq,comparison;
         var focus=state.dialogReturnFocus;
         resetAIGuide626();delete state.sheetReturn.aiSheet626;

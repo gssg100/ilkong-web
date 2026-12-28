@@ -209,3 +209,72 @@ test('a known home revision change clears even an open answer and its controls',
   assert.equal(a.c.reportCache630.length,0);assert.equal(a.el('reportResult628').all(),'');
   assert.equal(a.el('reportOptions630').all(),'');assert.equal(a.el('reportConfirm628').checked,false);
 });
+
+test('the birth date cuts off earlier weeks and links directly to the first entry',async()=>{
+  for(const mode of ['overall','week','month']){
+    const a=setup(),r={...week,mode,born:true,topics:[],sections:[],warnings:['출생 후 기록 필요']};
+    if(mode==='overall')Object.assign(r,{anchor:'',prev:null});
+    if(mode==='month')Object.assign(r,{anchor:'2026-12',prev:'2026-11',start:'2026-12-01'});
+    a.c.birth=r.asOf;
+    let opened;
+    a.c.openNursery=(type,fromReport)=>{opened=[type,fromReport];};
+    a.click(mode==='week'?'aiWeek628':mode==='month'?'aiMonth628':'aiReport628');
+    a.requests.at(-1).resolve(r);await flush();
+    assert.equal(a.el('reportPrev628').disabled,true);
+    assert.match(a.el('reportState628').all(),/내일부터/);
+    assert.match(a.el('reportActions630').all(),/첫 기록/);
+    a.el('reportActions630').children[0].onclick();
+    assert.deepEqual(opened,['성장',true]);
+    assert.equal(a.requests.length,1);
+  }
+});
+test('previous periods are available only if they could include post-birth dates',async()=>{
+  for(const [birth,canGo] of [['2026-11-30',true],['2026-12-01',false],['2026-12-19',false]]){
+    const a=setup();a.c.birth=birth;
+    a.click('aiMonth628');
+    a.requests[0].resolve({...week,mode:'month',anchor:'2026-12',prev:'2026-11',start:'2026-12-01',born:true,sections:[],topics:[]});
+    await flush();
+    assert.equal(a.el('reportPrev628').disabled,!canGo);
+    assert.equal(a.el('reportActions630').all().includes('이전 기간 보기'),canGo);
+    a.click('reportPrev628');assert.equal(a.requests.length,canGo?2:1);
+  }
+});
+test('no offline send or stale consent, explicit reconfirmation sends exactly once',async()=>{
+  const a=setup();a.c.birth='2026-10-01';await a.ready(infant);
+  const focus=a.el('reportFocus630');focus.value='feeding';focus.onchange();a.pick(1);a.agree();
+  a.c.navigator.onLine=false;a.send();
+  assert.equal(a.requests.length,1);assert.equal(focus.disabled,false);
+  assert.equal(a.el('reportOptions630').children[1].disabled,false);
+  assert.equal(a.el('reportConfirm628').checked,false);
+  assert.doesNotMatch(a.el('reportActions630').all(),/해설로 이동/);
+  a.click('reportRefresh628');assert.equal(a.requests.length,1);
+  assert.equal(a.el('reportConfirm628').disabled,true);
+  a.c.navigator.onLine=true;a.c.resumeUnsent636();a.send();assert.equal(a.requests.length,1);
+  assert.equal(a.el('reportConfirm628').disabled,false);
+  assert.equal(a.el('reportConfirm628').checked,false);
+  a.click('reportRefresh628');a.requests.at(-1).resolve(structuredClone(infant));await flush();
+  assert.equal(focus.value,'feeding');
+  assert.equal(a.el('reportOptions630').children[1].attrs['aria-pressed'],'true');
+  assert.equal(a.el('reportConfirm628').checked,false);assert.equal(a.el('reportSend628').disabled,true);
+  a.agree();const request=a.send();a.send();
+  assert.equal(request.fn,'apiGrowthExplainV630');
+  assert.deepEqual([...request.args[1].topics],['milk']);assert.equal(a.requests.length,3);
+  request.resolve(answer);await flush();
+  assert.match(a.el('reportResult628').all(),/달라진 점/);
+});
+test('an unsent selection never moves to changed observations, revisions or a new day',async()=>{
+  for(const change of ['revision','data','day','phase','home']){
+    const a=setup();a.c.birth='2026-10-01';await a.ready(infant);a.pick(1);a.agree();
+    a.c.navigator.onLine=false;a.send();a.c.navigator.onLine=true;
+    const next=structuredClone(infant);
+    if(change==='revision')next.revision='new';
+    if(change==='data')next.sections[1].lines[0]='새 값';
+    if(change==='day')a.c.day=next.asOf='2026-12-28';
+    if(change==='phase')a.c.birth='2026-10-02';
+    if(change==='home')a.state.revision='live-2';
+    a.click('reportRefresh628');a.requests.at(-1).resolve(next);await flush();
+    assert.equal(a.el('reportOptions630').children[1].attrs['aria-pressed'],'false');
+    assert.equal(a.el('reportConfirm628').checked,false);
+    assert.equal(a.requests.length,2);
+  }
+});

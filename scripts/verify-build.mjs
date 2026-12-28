@@ -22,7 +22,7 @@ function restoreStyles(page){
 function expandDomCalls(script){
   const header="(function () {'use strict';";
   assert.ok(script.startsWith(header));
-  const declaration=script.slice(header.length).match(/^const ((?:\$[a-zA-Z]='[a-zA-Z]+',)*\$[a-zA-Z]='[a-zA-Z]+');/);
+  const declaration=script.slice(header.length).match(/^const ((?:\$[a-zA-Z]{1,2}='[a-zA-Z]+',)*\$[a-zA-Z]{1,2}='[a-zA-Z]+');/);
   assert.ok(declaration);
   const names=new Map();
   for(const part of declaration[1].split(',')){
@@ -31,9 +31,9 @@ function expandDomCalls(script){
     names.set(key,value.slice(1,-1));
   }
   const body=script.slice(header.length+declaration[0].length);
-  // An arbitrary five-byte sequence, including "[$H]", can occur by
+  // An arbitrary five- or six-byte sequence, including "[$H]", can occur by
   // coincidence inside the base-90 HEIF archive. Compare it verbatim.
-  return header+body.replace(/unpack90\('[^']*'\)|\[(\$[a-zA-Z])\]/g,(all,key)=>{
+  return header+body.replace(/unpack90\('[^']*'\)|\[(\$[a-zA-Z]{1,2})\]/g,(all,key)=>{
     if(!key)return all;
     assert.ok(names.has(key));
     return '.'+names.get(key);
@@ -82,15 +82,25 @@ test('property aliases preserve reads, writes, calls, chained access and evaluat
   assert.ok(out.includes('none?.dataset')&&out.includes('suffix.value한글,suffix.value$end,suffix.value_,suffix.value3'));
   assert.deepEqual(Array.from(vm.runInNewContext(out)),Array.from(vm.runInNewContext(src)));
   assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
-  for(const alias of ['$Z','$\\u005A','\\u0024A','\\u{024}y']){
+  for(const alias of ['$Z','$ab','$ZZ','$\\u005A','\\u0024A','\\u{024}y']){
     assert.throws(()=>compactDomCalls(src.replace('var reads=', 'var '+alias+'=')),/Reserved DOM/);
   }
 });
 
+test('two letter aliases keep the receiver, property updates and quoted labels intact',()=>{
+  const src=["    (function () {","      'use strict';",
+    "var obj={checkupDate:4,contains:function(n){return n===this.checkupDate;}};",
+    "obj.checkupDate++;",
+    "return [obj.contains(5),'obj.checkupDate'].join(' ');","    })();"].join('\n');
+  const built=compactDomCalls(src);
+  assert.match(built,/obj\[\$[a-zA-Z]{2}\]\(5\)/);
+  assert.equal(vm.runInNewContext(built),'true obj.checkupDate');
+  assert.equal(expandDomCalls(compactScript(built)),compactScript(src));
+});
 test('serialized HEIF worker functions do not depend on app-scope aliases',()=>{
   const worker=part(shipped,'script').split('async function decodeHeifBitmap(')[1].split('async function runHeifWorker(')[0];
   assert.ok(worker.includes('async function heifWorkerMessage('));
-  assert.doesNotMatch(worker,/\[\$[A-Za-z]\]/);
+  assert.doesNotMatch(worker,/\[\$[A-Za-z]{1,2}\]/);
 });
 
 // Compare every character at the original line boundaries. A missing newline

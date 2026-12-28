@@ -143,7 +143,7 @@
           return callApi('apiAddCommentV280',args,20000).then(unwrap).then(function(data){
             finished();
             if(row.parent)forgetLater(row.postId,row.parent);
-            updateEngagement(row.postId,data,{deferWhileCommentInput:true});
+            updateEngagement(row.postId,data,{deferWhileCommentInput:true,commentChange:true});
           });
         }
         var photoKey=photoQueueKey(key,row.id);

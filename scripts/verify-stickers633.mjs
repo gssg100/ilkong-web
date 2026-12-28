@@ -101,3 +101,29 @@ test('preview boundaries preserve stickers, emoji families, flags and composed a
     assert.equal(ctx.previewText(ctx.newsPreview({type:'reaction',commentId:'a',preview:s+token(1)}),70),s+'…');
   }
 });
+
+test('first birthday uses the same calendar date for the home banner and sticker shelf',()=>{
+  const app=read('app.js');
+  const c=vm.createContext({});
+  vm.runInContext(read('modules/stickers.js')+'\n'+['calendarDay','milestoneMessage','pregnancyForToday']
+    .map(f=>app.match(new RegExp('^      function '+f+'\\([^]*?^      }','m'))[0]).join('\n'),c);
+  for(const [birth,day,age,banner,shelf] of [
+    ['2027-03-01','2028-02-29',365,false,2],
+    ['2027-03-01','2028-03-01',366,true,3],
+    ['2027-03-01','2028-03-02',367,false,3],
+    ['2027-02-28','2028-02-28',365,true,3],
+    ['2027-12-31','2028-12-30',365,false,2],
+    ['2027-12-31','2028-12-31',366,true,3],
+    ['2028-02-29','2029-02-28',365,true,3],
+    ['2028-03-01','2029-03-01',365,true,3],
+    ['2028-01-01','2028-04-10',100,false,2]
+  ]){
+    c.today=()=>day;
+    const p=c.pregnancyForToday({phase:'BORN',birthDate:birth});
+    assert.equal(p.ageDays,age);
+    assert.equal(c.milestoneMessage(p).includes('첫돌'),banner,day);
+    assert.equal(c.stickerStage(p),shelf,day);
+    if(age===100)assert.match(c.milestoneMessage(p),/100일/);
+  }
+  assert.match(c.milestoneMessage({phase:'BORN',ageDays:365}),/첫돌/);
+});

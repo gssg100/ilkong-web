@@ -167,6 +167,69 @@ test('an edited retry carries every earlier request number and an unchanged retr
   input.value='또 고친 내용';c.rememberCommentDraft(input);assert.deepEqual(plain(send()[5]),[first[4],second[4]]);w.requests.at(-1).resolve({});await tick();
   input.value='다음 댓글';c.rememberCommentDraft(input);assert.equal(send().length,5,'a finished comment leaves nothing behind');
 });
+function replyWorld(){
+  const w=world(),c=w.c,s=c.state,id='p';
+  const reset=()=>Object.assign(s,{threadStore:null,replyTargets:{},commentDrafts:{},commentOperations:{}});
+  reset();Object.assign(s,{engagementBusy:{},openComments:{}});
+  const target={id:'c',authorName:'B',content:'가상 질문'};
+  const post={id,comments:[target]},card=Object.assign(node(),{getAttribute:()=>id});
+  const input=Object.assign(node(),{isConnected:true,getAttribute:()=>id,closest:()=>card,dataset:{postId:id}});
+  c.el('feed').querySelectorAll=sel=>sel.includes('.comment-input')?[input]:[];
+  c.el('appPage').querySelector=()=>null;
+  Object.assign(c,{window:{},isImeComposing:()=>!!input.composing,previewText:String,stickerText:String,
+    renderReplyTarget(){},syncPhotoDraft(id,value){w.synced=[id,value];},findPost:()=>post,setEngagementBusy(){},
+    resizeCommentInput(){},updateEngagement(){},forgetLater(){},cssEscape:String,closeSettingsInner(){}});
+  vm.runInContext(read('modules/conversation.js')+fn('rememberCommentDraft')+fn('captureFeedView')+fn('addCommentAction'),c);
+  c.keepReplyVisible=c.replyStatus=()=>{};
+  const choose=comment=>c.selectReply(id,comment,input);
+  const type=value=>{input.value=value;c.rememberCommentDraft(input);};
+  const reload=()=>{reset();c.restoreThread(post);input.value=s.commentDrafts[id]||'';};
+  return Object.assign(w,{s,target,post,input,choose,type,reload});
+}
+test('cancelled reply stays in the inbox without reattaching on tab switch, restart or account change',()=>{
+  const {c,s,post,input,choose,type,target,reload}=replyWorld();
+  choose(target);type('가상 답글');choose(null);
+  assert.equal(input.value,'');
+  c.captureFeedView();c.restoreThread(post);
+  assert.equal(s.replyTargets.p,undefined);assert.equal(s.commentDrafts.p||'','');
+  reload();assert.equal(s.replyTargets.p,undefined);assert.equal(input.value,'');
+  const owner=c.user;
+  c.user='B';reload();assert.equal(c.threadDrafts().length,0);
+  c.user=owner;reload();assert.equal(s.replyTargets.p,undefined);
+  const inbox=node();let selected;
+  c.openDiscussion=(id,parent,{draft})=>{selected=[id,parent,draft.value];};
+  c.showThreadDrafts(inbox);inbox.children[0].children[0].run();
+  assert.deepEqual(selected,['p','c','가상 답글']);
+  choose(target);assert.equal(input.value,'가상 답글');
+  reload();assert.equal(s.replyTargets.p.id,'c');assert.equal(input.value,'가상 답글');
+});
+test('photo and feed preserve separate plain and targeted drafts while editing, composing and switching',()=>{
+  const w=replyWorld(),{c,s,input,choose,type,target,reload}=w;
+  c.writeThreadDraft('q','c','다른 글',false);
+  c.writeThreadDraft('p','c','수정 초안',true,{original:'원래 댓글'});
+  type('일반 댓글');choose(target);type('〔일콩·푹 자〕');
+  choose({...target,id:'second'});type('두 번째 답글');
+  input.id='photoMessage';input.composing=true;choose(null);
+  assert.equal(s.replyTargets.p.id,'second');assert.equal(input.value,'두 번째 답글');
+  input.composing=false;choose(null);assert.deepEqual(w.synced,['p','일반 댓글']);
+  reload();assert.equal(input.value,'일반 댓글');assert.equal(s.replyTargets.p,undefined);
+  choose(target);reload();assert.equal(s.replyTargets.p.id,'c');assert.equal(input.value,'〔일콩·푹 자〕');
+  choose(null);type('');reload();assert.equal(s.replyTargets.p,undefined);assert.equal(input.value,'');
+  assert.equal(c.draftFor('p','second').value,'두 번째 답글');
+  assert.equal(c.draftFor('p','c',true).original,'원래 댓글');
+  c.restoreThread({id:'q'});assert.equal(s.replyTargets.q.id,'c');assert.equal(s.commentDrafts.q,'다른 글');
+});
+test('a cancelled uncertain reply keeps its retry identity and a new plain comment stays independent',async()=>{
+  const {c,s,input,choose,type,target,reload,requests}=replyWorld();
+  const send=()=>{c.addCommentAction('p',input.value,input);return requests.at(-1);};
+  choose(target);type('확인 대기');const first=send();first.reject(Error('offline'));await tick();
+  choose(null);reload();type('일반 댓글');
+  const normal=send();assert.equal(normal.args[3],'');assert.notEqual(normal.args[4],first.args[4]);assert.equal(normal.args.length,5);
+  normal.resolve({});await tick();reload();assert.equal(s.replyTargets.p,undefined);assert.equal(input.value,'');
+  choose(target);assert.equal(input.value,'확인 대기');const again=send();
+  assert.deepEqual(plain(again.args),plain(first.args));again.resolve({});await tick();
+  assert.equal(c.threadDrafts().length,0);
+});
 test('browser and database wording never reaches the family',()=>{
   const c=vm.createContext({});vm.runInContext(fn('errorMessage'),c);
   for(const raw of [new TypeError('Failed to fetch'),new TypeError('Load failed'),{message:'[object Object]'},{},null,new Error('duplicate key value violates "ux_ilkong"'),Object.assign(new Error('signal is aborted'),{name:'AbortError'})]){

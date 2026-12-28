@@ -146,3 +146,38 @@ test('year search skips a storage-only hit but keeps its page offset and shows t
   assert.match(get('yearSearchStatus').words,/전체 1개 중 1개/);
   row.click();assert.equal(discussions[0][1],'real');
 });
+
+test('comment changes replace annual search snippets using the same filter and loaded depth',async()=>{
+  const {c,get,open,pages,submit,discussions}=fixture();
+  await open();get('yearFind').click();
+  get('yearQuery').value='[푹 자]';get('yearPhotos').checked=true;get('yearMonth').value='02';submit();
+  const years=(offset,n,total,revision)=>({
+    posts:Array.from({length:n},(_,i)=>({...post('p'+(i+offset)),comments:[{id:revision,content:'〔일콩·푹 자〕'}]})),
+    nextOffset:offset+n,hasMore:offset+n<total,total,revision
+  });
+  pages[0].resolve(years(0,12,30,'live-1'));await flush();
+  get('yearMore').click();pages[1].resolve(years(12,12,30,'live-1'));await flush();
+  const first=get('yearResults').children[0];
+  get('yearFindPanel').scrollTop=430;first.click();discussions.length=0;
+  c.state.discussion={id:'p0',back:'yearSheet',focus:first};
+  c.noteOwnRevision('live-2');
+  assert.equal(pages.length,2);
+  c.noteOwnRevision('live-3',true);
+  assert.equal(pages[2].args.offset,0);
+  assert.equal(pages[2].args.limit,24);
+  assert.deepEqual({...pages[2].args.filters},{query:'[푹 자]',month:'2024-02',photo:true});
+  pages[2].resolve(years(0,24,29,'live-3'));await flush();
+  assert.equal(get('yearResults').children.length,24);
+  assert.equal(c.state.discussion.focus,get('yearResults').children[0]);
+  assert.equal(c.state.discussion.yearTop,430);c.state.discussion=null;
+  first.click();assert.equal(discussions.length,0);
+  get('yearResults').children[0].click();assert.equal(discussions[0][1],'live-3');
+  get('yearMore').click();assert.equal(pages[3].args.offset,24);
+  c.noteOwnRevision('live-4',true);
+  pages[3].resolve(years(24,5,29,'live-3'));await flush();
+  assert.equal(get('yearResults').childElementCount,0);
+  pages[4].resolve(years(0,28,28,'live-4'));await flush();
+  assert.equal(get('yearResults').childElementCount,28);
+  get('yearQuery').value='other';get('yearQuery').oninput();c.noteOwnRevision('live-5',true);
+  assert.equal(pages.length,5);
+});

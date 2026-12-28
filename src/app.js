@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.35.0';
+      var VERSION = '6.36.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-28',
         timezone: 'Asia/Seoul',
         notes: [
-          '소식과 답글에서 스티커가 잘리지 않고, [푹 자]로 검색해도 찾은 부분이 보여요.',
-          '작은 화면에서 첫 기록이 더 잘 보여요. 위쪽 제목을 누르면 새 안내를 볼 수 있어요.',
-          '출생일 확인이 필요하면 홈에서 바로 설정으로 갈 수 있어요.'
+          '답글을 취소하면 대상이 다시 붙지 않고, 댓글을 고치면 검색 결과도 갱신돼요.',
+          '출생일과 첫돌 안내를 맞추고, 태어난 날에는 첫 기록으로 안내해요.',
+          'AI 해설을 보내기 전에 연결이 끊겨도 선택한 항목을 다시 확인할 수 있어요.'
         ],
         history: [
+          {version:'6.35.0',date:'2026-12-28',notes:[
+            '소식과 답글에서 스티커가 잘리지 않고, [푹 자]로 검색해도 찾은 부분이 보여요.',
+            '작은 화면에서 첫 기록이 더 잘 보여요. 위쪽 제목을 누르면 새 안내를 볼 수 있어요.',
+            '출생일 확인이 필요하면 홈에서 바로 설정으로 갈 수 있어요.'
+          ]},
           {version:'6.34.0',date:'2026-12-28',notes:[
             '밀린 댓글이 전송돼도 수정 중인 문장과 커서를 지켜요.',
             '사진에서도 누구에게 답하는지 보고 스티커를 담거나 뺄 수 있어요.',
@@ -1472,7 +1477,7 @@
           if(age===50) return '일콩이 생후 50일 💛';
           if(age===100) return '일콩이 100일 축하해요 🎂';
           if(age===200) return '일콩이 생후 200일 🎉';
-          if(age===365) return '일콩이 첫돌 🎂💛';
+          if(age===firstBirthdayDays636(pregnancy)) return '일콩이 첫돌 🎂💛';
           return '';
         }
         var week=Number(pregnancy.week), day=Number(pregnancy.day), dday=Number(pregnancy.dday);
@@ -2237,6 +2242,7 @@
           var card=inputs[i].closest('.post');
           if(card){
             var postId=card.getAttribute('data-post-id');
+            if(state.discussion&&state.discussion.post&&state.discussion.id===postId)continue;
             var draft=inputs[i].value;
             if(draft) state.commentDrafts[postId]=draft;
             else delete state.commentDrafts[postId];
@@ -2483,8 +2489,9 @@
           card.appendChild(grid);
         }
         card.appendChild(buildEngagement(post));
-        var searchJump=card.querySelector('.search-comment-jump');
-        if(searchJump) searchJump.addEventListener('click',function(){ revealSearchComments(card); });
+        if(searchQuery)card.addEventListener('click',function(e){
+          if(e.target.closest('.search-comment-jump'))revealSearchComments(card);
+        });
         var favorite=card.querySelector('.favorite');
         if(favorite) favorite.addEventListener('click',function(){
           // v3.9.2: 오래된 카드 데이터가 아니라 항상 현재 기록 상태를 기준으로 토글한다.
@@ -2513,7 +2520,7 @@
         input.value=value.slice(0,300);
         try { input.setSelectionRange(Math.min(start,300),Math.min(end,300)); } catch(e){}
       }
-      function rememberCommentDraft(input){
+      function rememberCommentDraft(input,nextParent){
         if(!input||!input.isConnected||!state.session) return;
         var postId=String(input.getAttribute('data-post-id')||'');
         if(!postId) return;
@@ -2523,7 +2530,7 @@
         var unsure=old&&old.operation?unsureComment(old):state.commentOperations[postId+'\n'+(info.id||'')];
         // 다 지우고 다시 써도 앞서 보낸 댓글의 확인 번호를 잃지 않는다.
         if(unsure)state.commentOperations[postId+'\n'+(info.id||'')]=unsure;
-        writeThreadDraft(postId,info.id,value,false,Object.assign({name:info.name,quote:info.quote},unsure));
+        writeThreadDraft(postId,info.id,value,false,Object.assign({name:info.name,quote:info.quote},unsure),nextParent);
         replyStatus(input);
       }
       function resizeCommentInput(input){
@@ -2653,7 +2660,7 @@
           var owner=state.session.token;
           save.disabled=input.disabled=cancel.disabled=true;
           callApi('apiEditCommentV370',[state.session.token,comment.id,value],20000).then(unwrap)
-            .then(function(data){ if(!state.session||state.session.token!==owner)return;close();toast('댓글을 수정했어 ✍️'); updateEngagement(postId,data); })
+            .then(function(data){ if(!state.session||state.session.token!==owner)return;close();toast('댓글을 수정했어 ✍️'); updateEngagement(postId,data,{commentChange:true}); })
             .catch(function(error){if(state.session&&state.session.token===owner){toast(errorMessage(error));save.disabled=input.disabled=cancel.disabled=false;}})
             .then(function(){if(state.session&&state.session.token===owner)setEngagementBusy(postId,false);});
         }
@@ -2852,8 +2859,10 @@
 
       function updateEngagement(postId,data,options){
         options=options||{};
+        if(!data)return;
+        if(data.revision||options.commentChange)noteOwnRevision(data.revision,options.commentChange);
         var post=findPost(postId);
-        if(!post||!data) return;
+        if(!post)return;
         findPost(postId,function(copy){
           if(Array.isArray(data.comments)) copy.comments=data.comments;
           if(data.commentState) copy.commentState=data.commentState;
@@ -2863,7 +2872,6 @@
         post.commentState=post.commentState||{count:post.comments.length};
         post.reactions=post.reactions||{counts:{},my:''};
         if(state.viewerPost&&state.viewerPost.id===postId)paintPhotoReactions();
-        if(data.revision) noteOwnRevision(data.revision);
         state.homeFingerprint=fingerprintHome(state.home);
         var cards=threadRoot().querySelectorAll('.post');
         for(var i=0;i<cards.length;i++){
@@ -2888,6 +2896,15 @@
         var engagement=card&&card.querySelector('.engagement');
         if(!engagement) return;
         var postId=String(post.id||'');
+        var query=recordSearchQuery();
+        if(query){
+          var old=card.querySelector('.search-comment-jump'),body=card.querySelector('.post-body');
+          if(old)old.remove();
+          if(body){
+            var content=body.querySelector('.post-text');
+            (content||body).insertAdjacentHTML(content?'beforebegin':'beforeend',searchCommentSummaryHtml(post,query));
+          }
+        }
         var busy=!!state.engagementBusy[postId];
         engagement.classList.toggle('engagement-busy',busy);
         engagement.setAttribute('aria-busy',busy?'true':'false');
@@ -2972,7 +2989,7 @@
               text(el('photoWrite'),'접기');
               text(el('photoComment').querySelector('.reply-status'),'댓글을 남겼어.');
             }
-            updateEngagement(postId,data);
+            updateEngagement(postId,data,{commentChange:true});
           })
           .catch(function(error){
             if(!state.session||owner!==state.session.token)return;
@@ -2996,7 +3013,7 @@
           .then(unwrap)
           .then(function(data){
             if(!state.session||state.session.token!==owner)return;
-            updateEngagement(postId,data);refreshNews(true);
+            updateEngagement(postId,data,{commentChange:true});refreshNews(true);
           })
           .catch(function(error){if(state.session&&state.session.token===owner)toast(errorMessage(error));})
           .then(function(){if(state.session&&state.session.token===owner)setEngagementBusy(postId,false);});
@@ -3227,6 +3244,7 @@
         return 3;
       }
       function currentPregnancyWeekInfo(){
+        if(needsBirth635())return {phase:'BORN',missing:true};
         var pregnancy=pregnancyForToday(state.home&&state.home.app&&state.home.app.pregnancy,state.home&&state.home.asOfDate);
         if(!pregnancy||pregnancy.valid===false) return null;
         if(pregnancy.phase==='BORN')return {phase:'BORN',week:NaN,day:0};
@@ -3247,11 +3265,11 @@
         });
       }
       function openGuidebook(){
-        openOverlaySheet('guidebook'); renderGuidebook();
-        var born=(currentPregnancyWeekInfo()||{}).phase==='BORN';
+        openOverlaySheet('guidebook');
+        var info=renderGuidebook()||{},born=info.phase==='BORN';
         text(el('guidebookTitle'),born?'돌봄 안내 🌱':'임신 가이드 📚');
         el('guidePastTitle').classList.toggle('hidden',!born);el('guidePast').open=!born;
-        el('guideResume').classList.toggle('hidden',!state.lastGuide);
+        el('guideResume').classList.toggle('hidden',!state.lastGuide||!!info.missing);
       }
       function renderGuidebook(){
         var info=currentPregnancyWeekInfo();
@@ -3266,7 +3284,13 @@
           if(upcoming) headHtml+='<br>다음 검사: '+escapeHtml(upcoming.name)+' ('+upcoming.from+(upcoming.to>upcoming.from?'~'+upcoming.to:'')+'주)';
           head.innerHTML=headHtml;
         } else {
-          if(info&&info.phase==='BORN'){
+          if(info&&info.missing){
+            text(head,'실제 출생일을 확인하면 생후 일수와 성장 비교를 볼 수 있어.');
+            head.appendChild(reactionButton('secondary','출생일 확인',function(){
+              var focus=state.dialogReturnFocus;
+              hide(el('guidebook'));goBirth635();state.dialogReturnFocus=focus;
+            }));
+          }else if(info&&info.phase==='BORN'){
             head.innerHTML='<strong>함께 돌보는 하루</strong><p>돌봄을 기록하고 다음에 챙길 일을 인수인계에 남겨 줘. 받은 소식에서 서로의 확인 여부를 볼 수 있어.</p>';
             [['돌봄 기록',function(){openNursery();}],['인수인계 쓰기',function(){openNursery('인수인계');}],['받은 인수인계 보기',function(){openNews('handover');}],['함께 할 일',function(){openChecklist('tasks');}]].forEach(function(pair){
               head.appendChild(reactionButton('secondary',pair[0],function(){closeOverlaySheet('guidebook');pair[1]();}));
@@ -3294,6 +3318,7 @@
           p.innerHTML='<strong>'+(now?'👉 ':'')+t.from+'~'+t.to+'주</strong><br>'+escapeHtml(t.tip);
           partner.appendChild(p);
         });
+        return info;
       }
       function renderPregProgress(pregnancy){
         var box=el('pregProgress');
@@ -3733,7 +3758,8 @@
           window.addEventListener('online',function(){ renderOfflineBanner(); scheduleOfflineFlush(1200); scheduleCareFlush(1200); refreshHomeAgenda(true); });
           window.addEventListener('offline',renderOfflineBanner);
           document.addEventListener('visibilitychange',function(){ if(document.hidden) return; if(state.offlineQueued) scheduleOfflineFlush(1500); if(state.session) scheduleCareFlush(1500); });
-          window.addEventListener('online',renderOutbox);
+          window.addEventListener('online',resumeUnsent636);
+        window.addEventListener('online',renderOutbox);
           window.addEventListener('offline',renderOutbox);
         }catch(watcherError){}
       }

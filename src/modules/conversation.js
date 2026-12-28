@@ -11,11 +11,19 @@
       function draftFor(postId,parent,edit){
         return threadDrafts().find(function(d){return d.postId===postId&&d.parent===(parent||'')&&!!d.edit===!!edit;});
       }
-      function writeThreadDraft(postId,parent,value,edit,options){
+      function writeThreadDraft(postId,parent,value,edit,options,nextParent){
         if(!state.session||state.logoutBusy)return;
         var rows=threadDrafts(),old=draftFor(postId,parent,edit);
         if(old)rows.splice(rows.indexOf(old),1);
         if(value||edit&&options)rows.unshift(Object.assign({postId:postId,parent:parent||'',edit:!!edit,value:value},options||{}));
+        // 답글을 해제해도 보관함에는 둔다. 탭을 옮기거나 다시 열 때는 직접 고른 대상만 복원한다.
+        if(nextParent!==undefined){
+          rows.forEach(function(d){
+            if(d.postId===postId&&d.parent&&!d.edit)d.parked=d.parent!==nextParent;
+          });
+          var chosen=draftFor(postId,nextParent);
+          if(chosen)rows.unshift(rows.splice(rows.indexOf(chosen),1)[0]);
+        }
         var key='ilkong_discussion_'+currentUserId();
         state.threadStore.failed=!(rows.length?storageSet(key,JSON.stringify(rows)):removeDeviceDraft(key));
         if(state.threadStore.failed)toast('이 기기에 보관하지 못했어. 창을 닫기 전에 내용을 복사해 줘.');
@@ -23,7 +31,7 @@
       function restoreThread(post){
         var id=post.id;
         if(state.replyTargets[id]||Object.prototype.hasOwnProperty.call(state.commentDrafts,id))return;
-        var d=threadDrafts().find(function(row){return row.postId===id&&!row.edit;});
+        var d=threadDrafts().find(function(row){return row.postId===id&&!row.edit&&!row.parked;});
         if(!d)return;
         if(d.parent)state.replyTargets[id]={id:d.parent,name:d.name,quote:d.quote};
         state.commentDrafts[id]=d.value;
@@ -47,7 +55,7 @@
         if(!input||state.engagementBusy[postId])return;
         input.pendingComment=null;
         if(isImeComposing(input)){toast('한글 입력을 마친 뒤 다시 눌러 줘.');return;}
-        rememberCommentDraft(input);
+        rememberCommentDraft(input,comment?comment.id:'');
         if(comment)state.replyTargets[postId]={id:comment.id,name:comment.authorName||'상대',quote:previewText(stickerText(comment.content),55)};
         else delete state.replyTargets[postId];
         var d=draftFor(postId,comment&&comment.id),value=d?d.value:'';
@@ -320,6 +328,7 @@
         state.discussion=null;el('discussionBody').replaceChildren();
         hide(el('discussion'));
         if(discussion.back)show(el(discussion.back));
+        if(discussion.yearTop!==undefined)el('yearSheet').querySelector('.sheet').scrollTop=discussion.yearTop;
         if(discussion.focus&&discussion.focus.isConnected)discussion.focus.focus({preventScroll:true});
         var post=findPost(discussion.id);
         if(post){

@@ -287,3 +287,73 @@ test('records and questions have no implicit full-feed download path',()=>{
   assert.doesNotMatch(html.match(/^      function scheduleSearchApply\([^]*?^      }/m)[0],/ensureAllPostsForLibrary/);
   assert.match(html,/loadAllRecords'\)\.addEventListener\('click',refreshPagedFeed\)/);
 });
+
+test('comment saves re-read the loaded filtered range, including sticker candidates and photos',async()=>{
+  for(const n of [19,20,21,40])for(const query of ['가상산책','[푹 자]']){
+    const f=fixture();
+    Object.assign(f.state,{searchQuery:query,monthFilter:'2026-11',recordView:query[0]==='['?'photos':'list'});
+    const all=Array.from({length:n},(_,i)=>({id:'p'+(i+1)}));
+    const result=(offset,limit,rows,revision)=>({
+      posts:rows.slice(offset,offset+limit),revision,total:rows.length,
+      hasMore:rows.length>offset+limit,nextOffset:Math.min(offset+limit,rows.length)
+    });
+    async function answer(rows,revision){
+      const {resolve,args:{filters,offset,limit}}=f.requests.at(-1);
+      assert.equal(filters.query,query);assert.equal(filters.month,'2026-11');
+      assert.equal(filters.photo,query[0]==='[');
+      resolve(result(offset,limit,rows,revision));await f.c.pagedCache('records').promise;
+    }
+    f.c.fetchPagedFeed('records',false);await answer(all,'live-1');
+    if(n===40){f.c.fetchPagedFeed('records',true);await answer(all,'live-1');}
+    for(const [rows,revision] of [[all.slice(1),'live-2'],[all,'live-3']]){
+      const depth=Math.max(20,f.c.pagedCache('records').posts.length);
+      f.c.noteOwnRevision(revision,true);
+      assert.equal(f.requests.at(-1).args.offset,0);
+      assert.equal(f.requests.at(-1).args.limit,depth);
+      await answer(rows,revision);
+      while(f.c.pagedCache('records').hasMore){
+        f.c.fetchPagedFeed('records',true);await answer(rows,revision);
+      }
+      assert.deepEqual(Array.from(f.c.pagedCache('records').posts,p=>p.id),rows.map(p=>p.id));
+      assert.equal(f.c.pagedCache('records').total,rows.length);
+    }
+    const before=f.requests.length;
+    f.c.noteOwnRevision('live-4');
+    assert.equal(f.c.pagedCache('records').revision,'live-4');
+    assert.equal(f.requests.length,before,'reaction-only responses do not requery text searches');
+  }
+});
+test('out-of-order append, earlier refresh and retry never replace a newer comment search',async()=>{
+  const {c,state,requests}=fixture();
+  state.searchQuery='산책';
+  const first=c.fetchPagedFeed('records',false);requests[0].resolve(page(0,20,'live-1'));await first;
+  const append=c.fetchPagedFeed('records',true);
+  c.noteOwnRevision('live-2',true);
+  const refresh=c.pagedCache('records').promise;
+  c.noteOwnRevision('live-3',true);
+  const fresh=c.pagedCache('records');
+  assert.deepEqual(requests.slice(1).map(r=>[r.args.offset,r.args.limit]),[[20,20],[0,40],[0,40]]);
+  requests[3].reject(new Error('offline'));await fresh.promise;
+  assert.equal(fresh.retryRange.count,40);
+  assert.equal(fresh.revision,'live-1');assert.equal(fresh.posts.length,20);
+  c.noteOwnRevision('live-4',true);
+  assert.equal(requests[4].args.limit,40);
+  requests[4].resolve(page(2,42,'live-4'));await c.pagedCache('records').promise;
+  requests[2].resolve(page(1,41,'live-2'));requests[1].resolve(page(20,40,'live-1'));
+  await Promise.all([append,refresh]);
+  const current=c.pagedCache('records');
+  assert.equal(current.posts[0].id,'p2');assert.equal(current.posts.length,40);
+  assert.equal(current.revision,'live-4');assert.equal(current.retryRange,undefined);
+});
+test('comment retry outside the visible feed invalidates a saved text search only on return',async()=>{
+  const {c,state,requests}=fixture();
+  state.searchQuery='산책';
+  const first=c.fetchPagedFeed('records',false);requests[0].resolve(page(0,20,'live-1'));await first;
+  state.activeTab='home';c.noteOwnRevision('live-2',true);
+  assert.equal(requests.length,1);assert.equal(state.recordsStale,true);
+  state.activeTab='records';c.syncRecords();
+  assert.equal(requests[1].args.offset,0);
+  requests[1].resolve(page(1,21,'live-2'));await c.pagedCache('records').promise;
+  assert.equal(c.pagedCache('records').posts[0].id,'p1');
+  assert.equal(state.recordsStale,false);
+});

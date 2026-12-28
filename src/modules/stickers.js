@@ -2,9 +2,15 @@
       var stickerLabels=['내가 할게','푹 자','고생했어','토닥토닥','출동할게','안아 줘',
         '콩닥콩닥','쑥쑥 자라','기다릴게','만나서 반가워','냠냠','새근새근',
         '백일 축하해','방긋방긋','데굴데굴','첫돌 축하해','짝짝짝','한 걸음씩'];
+      // 첫돌은 달력 기준. 평년에 없는 2월 29일과 날짜 없는 구버전은 기존 365일을 유지한다.
+      function firstBirthdayDays636(p){
+        var date=String(p.birthDate||'');
+        if(!date)return 365;
+        return calendarDay((Number(date.slice(0,4))+1)+date.slice(4))-calendarDay(date)||365;
+      }
       function stickerStage(p){
         if(!p||p.valid===false||p.phase!=='BORN'||p.ageDays==null||p.ageDays===''||!isFinite(p.ageDays)||p.ageDays<0)return 0;
-        return p.ageDays>=365?3:p.ageDays>=100?2:1;
+        return p.ageDays>=firstBirthdayDays636(p)?3:p.ageDays>=100?2:1;
       }
       function stickerToken(index){return '〔일콩·'+stickerLabels[index]+'〕';}
       function stickerMatches(value){

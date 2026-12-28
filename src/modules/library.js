@@ -112,6 +112,7 @@
         }
         if(cache.loading) return cache.promise;
         var token=state.session.token, offset=append?cache.offset:0;
+        if(kind==='records')cache.wanted=offset+20;
         var reloaded=false;
         cache.loading=true; cache.error=''; cache.refreshing=!!previous;
         if(previous&&state.activeTab===kind)renderPosts(state.home&&state.home.posts||[]);
@@ -152,12 +153,24 @@
         return cache.promise;
       }
       function revisionNumber(value){return Number((String(value||'').match(/live-(\d+)/)||[])[1])||0;}
-      // 내 댓글·공감은 화면에 이미 반영됐다. 그 사이 다른 변경이 없었다면 목록도 최신으로 본다.
-      function noteOwnRevision(value){
-        value=String(value);
+      // 댓글을 고치면 검색에 들거나 빠지는 글이 생긴다. 공감은 그 자리에서만 바꾼다.
+      function noteOwnRevision(value,commentChange){
+        if(value)state.revision=value=String(value);
         var cache=pagedCache('records');
-        if(cache&&cache.revision&&revisionNumber(value)===revisionNumber(cache.revision)+1)cache.revision=cache.checked=value;
-        state.revision=value;
+        if(commentChange){
+          if(state.yearJob&&state.yearJob.refreshSearch)state.yearJob.refreshSearch();
+          if(cache&&state.searchQuery&&cache.signature===pagedSignature('records')){
+            var count=cache.loading?cache.wanted:cache.retryRange?cache.retryRange.count:cache.posts.length;
+            // 이전 페이지·새로고침·버전 확인 응답은 원래 캐시에만 도착한다.
+            state.pagedFeeds.records=Object.assign({},cache,{loading:false,reloading:false,checking:false});
+            if(state.activeTab==='records'||cache.loading||cache.retryRange||!cache.revision){
+              state.recordsStale=false;
+              reloadRecords(count||20);
+            }else state.recordsStale=true;
+            return;
+          }
+        }
+        if(value&&cache&&cache.revision&&revisionNumber(value)===revisionNumber(cache.revision)+1)cache.revision=cache.checked=value;
       }
       function recordKey(post){
         return JSON.stringify([post.id,post.recordDate,post.title,post.body,post.category,post.mood,(post.images||[]).map(function(i){return i.id;}),
@@ -173,7 +186,7 @@
         if(!state.session||!cache)return Promise.resolve(false);
         if(cache.reloading)return cache.promise;
         var token=state.session.token,wanted=Math.max(20,count),tries=0;
-        cache.loading=cache.reloading=cache.refreshing=true;cache.error='';
+        cache.wanted=wanted;cache.loading=cache.reloading=cache.refreshing=true;cache.error='';
         if(state.activeTab==='records')renderLoadMore();
         function valid(){return pagedResponseIsCurrent('records',cache,token);}
         function changed(){

@@ -9,7 +9,8 @@ const names=['photosByRecordMonth','renderRecordPhotos','albumPhotoPost','photoT
   'openPhotoViewer','closePhotoViewer','setViewerRecordMode','moveViewer',
   'paintPhotoReactions','togglePhotoWriting','bindPhotoReply','submitCommentWhenReady'];
 const art=readFileSync(new URL('../src/modules/reactions.js',import.meta.url),'utf8');
-const source=art.slice(0,art.indexOf('      function reactionButton('))+art.slice(art.indexOf('      function beanSlot('),art.indexOf('      function beanScene('))+names.map(name=>{
+const stickers=readFileSync(new URL('../src/modules/stickers.js',import.meta.url),'utf8');
+const source=stickers.slice(0,stickers.indexOf('function stickerPreview('))+'\n'+art.slice(0,art.indexOf('      function reactionButton('))+art.slice(art.indexOf('      function beanSlot('),art.indexOf('      function beanScene('))+names.map(name=>{
   const match=html.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'));
   assert.ok(match,name);
   return match[0];
@@ -142,4 +143,15 @@ test('ordinary post and record panel keep their original navigation boundaries',
   assert.equal(el('viewerTitle').textContent,'기록 사진');
   c.moveViewer(-1);state.viewerRecordOpen=true;c.moveViewer(1);
   assert.deepEqual(painted,['b1','b2']);assert.equal(state.viewerPost,post);
+});
+
+test('photo captions preserve whole emoji and sticker labels without editing the post',()=>{
+  for(const tail of ['👍','👍🏿','👨‍👩‍👧','🇰🇷','[푹 자]']){
+    const {cache,el,open}=setup(),prefix='가'.repeat(99),original=prefix+tail+' 뒤';
+    cache.posts[0].title='';
+    cache.posts[0].body=original;
+    open(0);
+    assert.equal(el('viewerCaption').textContent,prefix+'…');
+    assert.equal(cache.posts[0].body,original);
+  }
 });

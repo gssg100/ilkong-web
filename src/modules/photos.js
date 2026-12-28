@@ -618,7 +618,7 @@
         var post=!open&&state.viewerAlbum&&state.viewerPost;
         text(el('viewerAction'),open?'사진으로 돌아가기':'이 기록 보기');
         var caption=post&&(titleForDisplay(post.title,post.body)||String(post.body||'').trim().split('\n')[0])||'';
-        text(el('viewerCaption'),caption.slice(0,100));
+        text(el('viewerCaption'),previewText(caption,100));
         el('viewerCaption').classList.toggle('hidden',!caption);
         text(el('viewerTitle'),open?'사진을 남긴 기록':post?[String(post.recordDate||'').replace(/-/g,'.'),post.authorName].filter(Boolean).join(' · ')||'기록 사진':'기록 사진');
         panel.classList.toggle('hidden',!open);

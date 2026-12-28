@@ -38,16 +38,43 @@ const properties=[
   'resolve','loading','append','offlineFlushBusy','then','innerHTML','activeTab',
   'isConnected','activeElement','filter','isArray','editExistingImages',
   'engagementBusy','discussion','slice','checked','sheetReturn','homeApplyGeneration',
-  'postId','recordDateManual','length'
+  'postId','recordDateManual','length',
+  'contains','toggle','composerMutationGeneration','checkupDate','indexOf',
+  'pregnancy','includes','editAttempt','commentDrafts','replyTargets',
+  'viewerPost','loginAttemptGeneration','editExpectedImageIds','toUpperCase','recordFavorite',
+  'composerOriginDay','nextOffset','homeSummaryChecklistError','pendingPersistChain','pendingFeedRenderTimer',
+  'comments','dialogReturnFocus','requestId','newsSummary','isSafeInteger',
+  'signature','checkinAttempt','remaining','selectedMood','toISOString',
+  'prepState','homeSummaryChecklistLoading','uploadedImageId','pastPhotos','commentComposing',
+  'checkinCondition','visualViewport','recordFilterDraft','pendingSaveStatus','lastInteractionAt',
+  'hasMore','imagePersistentKnown','recordSegment','homeSummaryChecklistAt','pendingRestored',
+  'focus','searchApplyTimer','scrollTop','pendingEngagementUpdates','pendingComment',
+  'newsFilter','authorName','checkupBusy','compositionSerial','onchange',
+  'conflict','uploadedPostId','reactions','posts','homeFingerprint',
+  'composerBackup','checklistSerial','thumbnailDataUrl','nursery','openComments',
+  'answerPrompt','recordTrip','currentQuantity','viewFilter','homeFromSnapshot',
+  'baseline','commentId','catFilter','assign','content',
+  'toLowerCase','startWeight','searchQuery','monthFilter','targetQuantity',
+  'editingPostId','editingId','nativeCacheCleanupWarning','isComposing','draftSavePending',
+  'checkinWish','checkinMood','authorId','drafts','profileSaving',
+  'localeCompare','letterAttempt','dispatchEvent','changedFields','visibleMarks',
+  'loadError','imagePersistentReads','homeSummaryChecklist','compositionWatchdogTimer','commentState',
+  'category','pendingFeedRender','offlineFlushTimer','imageCache','closest',
+  'viewerAlbum','imageCacheOrder','checkinBusy','pendingConversation'
 ];
 const letters='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const aliases=new Map(properties.map((name,i)=>[name,'$'+letters[i]]));
-if(properties.length>letters.length||aliases.size!==properties.length)throw Error('Invalid property alias table');
+// Use a second letter for additional frequent names, keeping existing aliases stable.
+function propertyAlias(i){
+  const n=letters.length;
+  return '$'+(i<n?'':letters[Math.floor(i/n)-1])+letters[i%n];
+}
+const aliases=new Map(properties.map((name,i)=>[name,propertyAlias(i)]));
+if(properties.length>letters.length*(letters.length+1)||aliases.size!==properties.length)throw Error('Invalid property alias table');
 const declarations='const '+properties.map(name=>aliases.get(name)+"='"+name+"'").join(',')+';';
 const scope="    (function () {\n      'use strict';";
 export function compactDomCalls(source){
   if(!source.trimStart().startsWith(scope.trimStart()))throw Error('Expected strict app scope');
-  if(/\$(?:[a-zA-Z]\b|\\u)|\\u(?:0024|\{0*24\})/.test(source))throw Error('Reserved DOM alias');
+  if(/\$(?:[a-zA-Z]{1,2}\b|\\u)|\\u(?:0024|\{0*24\})/.test(source))throw Error('Reserved DOM alias');
   // No escaped quotes, comments or regular expressions on eligible lines.
   // Skip quoted literals as units, optional chains and longer Unicode names.
   const pattern=/'[^']*'|"[^"]*"|(?<=[\w$)\]])\.([a-zA-Z]+)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;

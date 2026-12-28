@@ -152,16 +152,27 @@
         month.add(new Option(job.key+'년 전체',''));
         for(var i=1;i<=end;i++)month.add(new Option(i+'월',String(i).padStart(2,'0')));
         month.add(new Option('모든 연도','all'));
-        var request=null,offset=0,revision='',ids=new Set();
+        var request=null,offset=0,revision='',ids=new Set(),depth=0,top=0;
         function clear(){
-          offset=0;request=null;revision='';ids.clear();list.replaceChildren();hide(more);
+          depth=offset=0;request=null;revision='';ids.clear();list.replaceChildren();hide(more);
           text(status,'검색어를 비워 두면 선택한 기간의 모든 글을 찾아.');
         }
+        job.refreshSearch=function(){
+          if(!yearIsActive(job)||!input.value.trim()||!request&&!revision&&!depth)return;
+          var count=Math.max(depth,offset+(request?12:0),12);
+          if(state.discussion&&state.discussion.back==='yearSheet'){
+            state.discussion.yearTop=top;state.discussion.focus=submit;
+          }else top=root.closest('.sheet').scrollTop;
+          clear();depth=count;load();
+        };
         function item(p,q){
           var matched=searchCommentMatches(p,q)[0];
           var btn=duoButton('',function(){
-            if(yearIsActive(job)&&list.contains(btn))openDiscussion(p.id,matched&&matched.id||'',{back:'yearSheet'});
+            if(!yearIsActive(job)||!list.contains(btn))return;
+            top=root.closest('.sheet').scrollTop;
+            openDiscussion(p.id,matched&&matched.id||'',{back:'yearSheet'});
           },'year-result');
+          if(state.discussion&&state.discussion.yearTop!==undefined&&state.discussion.id===p.id)state.discussion.focus=btn;
           var line=duoNode('span'),snippet=matched?'댓글 · '+stickerText(matched.content):[p.title,p.body].filter(Boolean).join(' · ');
           line.innerHTML=searchHighlightedHtml(searchSnippet(snippet||'사진 기록',q),q);
           btn.append(duoNode('small',[p.recordDate,p.authorName,p.images&&p.images.length?'사진 '+p.images.length+'장':''].filter(Boolean).join(' · ')),line);
@@ -172,7 +183,7 @@
           var filters=yearSearchFilters(job.key,month.value,photo.checked,input.value),tag=request={};
           function current(){return request===tag&&yearIsActive(job);}
           text(status,'기록을 찾고 있어…');hide(more);
-          pagedRequest('search_posts',{filters:filters,offset:offset,limit:12}).then(function(page){
+          pagedRequest('search_posts',{filters:filters,offset:offset,limit:depth?Math.min(50,depth-offset):12}).then(function(page){
             if(!current())return;
             if(!page||!Array.isArray(page.posts)||!Number.isSafeInteger(page.total)||page.total<0||
               page.nextOffset!==offset+page.posts.length||page.hasMore!==(page.nextOffset<page.total)||
@@ -186,6 +197,8 @@
             }
             var rows=searchVisiblePosts(page.posts,filters.query).map(function(p){return item(p,filters.query);});
             list.append.apply(list,rows);ids=next;request=null;offset=page.nextOffset;revision=page.revision;
+            if(page.hasMore&&offset<depth){load();return;}
+            if(depth){root.closest('.sheet').scrollTop=top;depth=0;}
             var count=list.childElementCount;
             if((count<offset||stickerCandidate635(filters.query))&&page.hasMore)text(status,'지금까지 찾은 기록 '+count+'개 · 더 보려면 아래를 눌러 줘.');
             else text(status,count?'전체 '+(page.hasMore?page.total:count)+'개 중 '+count+'개 표시':'조건에 맞는 기록이 없어.');
