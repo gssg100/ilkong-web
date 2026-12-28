@@ -647,6 +647,7 @@
       }
       function moveViewer(delta,settled){
         if(state.viewerRecordOpen||!state.viewerImages.length) return;
+        el('photoMessage').pendingComment=null;
         var next=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length;
         if(state.viewerAlbum){
           if(!photoTargetReady())return;

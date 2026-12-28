@@ -166,7 +166,10 @@
         dialog.showModal();dialog.scrollTop=0;
       }
       function insertButton(post,input){
-        var button=reactionButton('insert-emoji','스티커',function(){openReactionPicker(post,null,input);});
+        var button=reactionButton('insert-emoji','스티커',function(){
+          var target=post||state.viewerPost;
+          if(target&&(post||input.dataset.postId===target.id&&photoTargetReady()))openReactionPicker(target,null,input);
+        });
         button.prepend(stickerIcon(3));
         button.setAttribute('aria-label','스티커와 이모티콘 넣기');
         button.setAttribute('aria-haspopup','dialog');

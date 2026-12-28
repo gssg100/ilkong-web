@@ -97,7 +97,7 @@
           if(!d.open||!state.session||state.session.token!==owner)return;
           d.close();
           if(!input.isConnected||input.disabled||state.engagementBusy[post.id]||!input.getClientRects().length||
-            input.dataset.postId&&target!==state.replyTargets[post.id])return;
+            input.dataset.postId&&(input.dataset.postId!==post.id||target!==state.replyTargets[post.id]))return;
           insertReplyEmoji(input,token);
         }
         function paint(){

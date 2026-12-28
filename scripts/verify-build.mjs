@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import vm from 'node:vm';
 import {guideLiteral} from './pack-guides.mjs';
-import {buildPage,compactScript,compactAttributes,packStyles,styleMatches} from './build-web.mjs';
+import {buildPage,compactScript,compactDomCalls,compactAttributes,packStyles,styleMatches} from './build-web.mjs';
 
 const readable=buildPage({compact:false}),shipped=readFileSync(new URL('../index.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const part=(html,tag)=>html.split('<'+tag+'>')[1].split('</'+tag+'>')[0];
@@ -17,6 +17,44 @@ function restoreStyles(page){
   vm.runInNewContext(scripts[0][1],{document:{currentScript:{previousElementSibling:style}}},{timeout:2000});
   return style.textContent;
 }
+// Recover the ordinary property calls before the existing line-by-line ASI
+// check. Read back the emitted constants independently from the built script.
+function expandDomCalls(script){
+  const header="(function () {'use strict';";
+  assert.ok(script.startsWith(header));
+  const declaration=script.slice(header.length).match(/^const ((?:\$[a-z]='[a-zA-Z]+',)*\$[a-z]='[a-zA-Z]+');/);
+  assert.ok(declaration);
+  const names=new Map();
+  for(const part of declaration[1].split(',')){
+    const [key,value]=part.split('=');
+    assert.ok(!names.has(key));
+    names.set(key,value.slice(1,-1));
+  }
+  const body=script.slice(header.length+declaration[0].length);
+  return header+body.replace(/\[(\$[a-z])\]\(/g,(all,key)=>'.'+names.get(key)+'(');
+}
+
+test('DOM calls preserve the receiver and leave strings, comments, regex and optional chains intact',()=>{
+  const src=[
+    '    (function () {',"      'use strict';",
+    "var o={value:3,appendChild:function(n){return this.value+n;}};",
+    "var a=o.appendChild(4);",
+    "var t='x.appendChild(1)';",
+    'var s="a.createElement(2)";',
+    "var r=/x.appendChild(1)/; // test o.appendChild(1)",
+    "var v=o?.appendChild(5);",
+    "var b=o.appendChild?.(6);",
+    "return [a,t,s,r.source,v,b];","    })();"
+  ].join('\n');
+  const out=compactDomCalls(src);
+  assert.ok(out.includes('var a=o[$b](4);'));
+  for(const line of src.split('\n').slice(4,9))assert.ok(out.includes(line));
+  assert.deepEqual(Array.from(vm.runInNewContext(out)),Array.from(vm.runInNewContext(src)));
+  assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
+  assert.throws(()=>compactDomCalls(src.replace('var a=', 'var $a=')),/Reserved DOM/);
+  assert.throws(()=>compactDomCalls("not an IIFE"),/strict app scope/);
+});
+
 // Compare every character at the original line boundaries. A missing newline
 // is legal only after punctuation that cannot end a comment or rely on ASI.
 function verifyScript(lines,script){
@@ -36,7 +74,9 @@ test('restored styles and shipped script match the readable build line by line',
   const styles=part(readable,'style').split('\n').map(line=>line.trimStart()).filter(Boolean);
   assert.deepEqual(restoreStyles(shipped).trim().split('\n'),styles);
   const lines=part(readable,'script').split('\n').map(line=>line.trimStart()).filter(line=>line&&!line.startsWith('//'));
-  verifyScript(lines,part(shipped,'script').trim());
+  const app=part(shipped,'script').trim(),expanded=expandDomCalls(app);
+  verifyScript(lines,expanded);
+  assert.ok(Buffer.byteLength(expanded)-Buffer.byteLength(app)>12000);
   new vm.Script(part(shipped,'script'));new vm.Script(part(readable,'script'));
   assert.ok(Buffer.byteLength(shipped)<1_900_000,'keep room for the next features');
 });

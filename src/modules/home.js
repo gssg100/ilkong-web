@@ -178,7 +178,7 @@
         if(!button||!status) return;
         var queued=!!state.offlineQueued, draft=!!(state.session&&hasComposerContent()), checkin=hasCheckinDraft();
         var busy=!!(state.saving||state.offlineFlushBusy);
-        text(button,state.saving?'저장 중…':draft?'이어서 쓰기':'기록 남기기');
+        text(button,state.saving?'저장 중…':queued?'전송 대기 글 확인':draft?'이어서 쓰기':'기록 남기기');
         var libraryWrite=el('libraryCompose');
         if(libraryWrite){libraryWrite.disabled=busy;text(libraryWrite,queued?'전송 대기 글 확인':draft?'기록 이어 쓰기':'＋ 기록 쓰기');}
         var line=el('quickLine');
@@ -188,7 +188,9 @@
         var photo=el('quickPhoto');
         if(photo){
           photo.disabled=busy;
-          var blocked=queued||state.composerMode==='edit'||(state.saveAttempt&&state.saveAttempt.postId);
+          // While queued, both actions would open the same pending post.
+          photo.classList.toggle('hidden',queued);
+          var blocked=state.composerMode==='edit'||(state.saveAttempt&&state.saveAttempt.postId);
           var label=blocked?'글 확인':draft?'초안에 추가':'사진';
           if(photo.dataset.label!==label){
             photo.dataset.label=label;

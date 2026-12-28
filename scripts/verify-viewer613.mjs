@@ -7,7 +7,7 @@ import {buildPage} from './build-web.mjs';
 const html=buildPage({compact:false});
 const names=['photosByRecordMonth','renderRecordPhotos','albumPhotoPost','photoTargetReady',
   'openPhotoViewer','closePhotoViewer','setViewerRecordMode','moveViewer',
-  'paintPhotoReactions','togglePhotoWriting','bindPhotoReply'];
+  'paintPhotoReactions','togglePhotoWriting','bindPhotoReply','submitCommentWhenReady'];
 const art=readFileSync(new URL('../src/modules/reactions.js',import.meta.url),'utf8');
 const source=art.slice(0,art.indexOf('      function reactionButton('))+art.slice(art.indexOf('      function beanSlot('),art.indexOf('      function beanScene('))+names.map(name=>{
   const match=html.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'));
@@ -21,10 +21,10 @@ function setup(){
     const classes=new Set();
     return {children:[],dataset:{},attrs:{},isConnected:true,value:'',classList:{
       contains:k=>classes.has(k),toggle(k,v){if(v)classes.add(k);else classes.delete(k);},
-      remove:k=>classes.delete(k)
+      remove:k=>classes.delete(k),add:k=>classes.add(k)
     },setAttribute(k,v){this.attrs[k]=v;},append(...children){this.children.push(...children);},
     replaceChildren(...els){this.children=els;},appendChild(child){this.children.push(child);},addEventListener(k,f){this[k]=f;},
-    querySelector:()=>el('status'),querySelectorAll:()=>[mood],
+    closest:()=>el('form'),prepend(n){this.children.unshift(n);},querySelector:()=>el('status'),querySelectorAll:()=>[mood],
     getBoundingClientRect:()=>({top:800,bottom:880}),scrollIntoView(){scrolled.push(this);},
     blur(){},focus(){focused.push(this);c.document.activeElement=this;}};
   }
@@ -43,6 +43,8 @@ function setup(){
     pagedCache:()=>cache,pagedSignature:()=>state.signature,titleForDisplay:t=>t,
     observeImage(){},cssEscape:x=>x,viewerZoom:{},zoomReset(){},focusFirstInDialog(){},
     setTimeout:f=>timers.push(f),text:(n,s)=>n.textContent=s,show:n=>n.classList.toggle('hidden',false),hide:n=>n.classList.toggle('hidden',true),
+    insertButton:()=>node(),attachStickerDraft(input){input.stickerBox=node();},
+    renderReplyTarget(postId,box,input){input.placeholder=state.replyTargets[postId]?'답글 남기기':'한마디 남기기';},
     restoreThread(){},replyStatus(){},fitPhotoReply(){},syncPhotoDraft(){},toast(){},
     isImeComposing:()=>!!state.composing,
     rememberCommentDraft:n=>{state.commentDrafts[n.dataset.postId]=n.value;},

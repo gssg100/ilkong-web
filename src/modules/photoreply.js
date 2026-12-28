@@ -17,11 +17,13 @@
         var input=el('photoMessage');
         if(input.dataset.postId===postId&&input.value!==value)input.value=value;
         var field=threadRoot().querySelector('.post[data-post-id="'+cssEscape(postId)+'"] .comment-form textarea');
-        if(field&&field.value!==value){field.value=value;resizeCommentInput(field);replyStatus(field);}
-        if(input.dataset.postId===postId){
-          replyStatus(input);
-          if(!value&&!state.replyTargets[postId])input.placeholder='한마디 남기기';
-        }
+        [field,input].forEach(function(node){
+          if(!node||node.dataset.postId!==postId)return;
+          if(node.value!==value){node.value=value;if(node!==input)resizeCommentInput(node);}
+          var parent=state.replyTargets[postId];
+          if(node.replyParent!==parent)renderReplyTarget(postId,node.closest('.comments-panel').querySelector('.reply-target'),node);
+          else replyStatus(node);
+        });
       }
       function fitPhotoReply(){
         var viewer=el('photoViewer'),v=window.visualViewport;
@@ -37,18 +39,21 @@
         el('photoWrite').setAttribute('aria-expanded',on?'true':'false');
         text(el('photoWrite'),on?'접기':'한마디');
         if(!on){
+          input.pendingComment=null;
+          input.replyParent=null;
           input.value='';delete input.dataset.postId;
+          var quote=el('photoReplyTarget');
+          quote.replaceChildren();quote.classList.add('hidden');
+          if(input.stickerBox){input.stickerBox.replaceChildren();input.stickerBox.raw='';}
           text(el('photoComment').querySelector('.reply-status'),'');
           box.classList.remove('short-view');
           return;
         }
         restoreThread(post);
-        var parent=state.replyTargets[post.id];
         input.dataset.postId=post.id;
-        input.placeholder=parent?'답글 남기기':'한마디 남기기';
-        if(parent)text(el('photoWrite'),'답글 접기');
         input.value=state.commentDrafts[post.id]||'';
-        replyStatus(input);fitPhotoReply();input.focus({preventScroll:true});
+        renderReplyTarget(post.id,el('photoReplyTarget'),input);
+        fitPhotoReply();input.focus({preventScroll:true});
       }
       function bindPhotoReply(){
         el('photoActions').querySelectorAll('[data-mood]').forEach(function(button){
@@ -57,13 +62,19 @@
         el('photoWrite').onclick=function(){
           if(state.viewerPost&&photoTargetReady())togglePhotoWriting(el('photoComment').classList.contains('hidden'));
         };
-        var input=el('photoMessage');
+        var input=el('photoMessage'),form=input.closest('.comment-form');
+        form.prepend(insertButton(null,input));
+        attachStickerDraft(input,form);
         input.addEventListener('input',function(){
           if(!input.dataset.postId)return;
           rememberCommentDraft(input);syncPhotoDraft(input.dataset.postId,input.value);
         });
         el('photoSend').onclick=function(){
-          if(state.viewerPost&&input.dataset.postId===state.viewerPost.id&&photoTargetReady())addCommentAction(state.viewerPost.id,input.value,input);
+          var post=state.viewerPost;
+          if(!post||input.dataset.postId!==post.id)return;
+          submitCommentWhenReady(input,post.id,function(){
+            if(state.viewerPost===post&&input.dataset.postId===post.id&&photoTargetReady())addCommentAction(post.id,input.value,input);
+          });
         };
         window.addEventListener('resize',fitPhotoReply);
         if(window.visualViewport){

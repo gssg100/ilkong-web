@@ -36,7 +36,7 @@
             types.forEach(function(type){add('육아 기록 · '+type+' 이어 쓰기',function(){openNursery(type);});});
           }
           else if(key===careQueueKey()){
-            var waiting=readCareQueue().length;if(waiting)add('돌봄 전송 대기 · '+waiting+'건',openNursery);
+            var waiting=readCareQueue();if(waiting.length)add('돌봄 · '+queueDisplay(waiting,!!state.careFlush).label,openNursery);
           }
           else if(key===kickStorageKey()){
             var kick=loadKickSession();if(kick)add(kick.posted?'태동 시간 다시 저장':'태동 이어 세기',openKickCounter);

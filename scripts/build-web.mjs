@@ -23,6 +23,27 @@ export function compactScript(source) {
   }
   return script;
 }
+// The shipped IIFE reuses constant property names for common DOM calls.
+// obj[$a](...) keeps the same receiver and lookup timing as obj.method(...).
+// Leave optional calls, comments, regexes, escapes and quoted content alone.
+// This runs before line joining and before insertion of the opaque HEIF blob.
+const methods=['addEventListener','appendChild','createElement','setAttribute',
+  'querySelector','replaceChildren','getAttribute','removeAttribute',
+  'getBoundingClientRect','scrollIntoView','preventDefault','removeEventListener'];
+const aliases=new Map(methods.map((name,i)=>[name,'$'+String.fromCharCode(97+i)]));
+const declarations='const '+methods.map(name=>aliases.get(name)+"='"+name+"'").join(',')+';';
+const scope="    (function () {\n      'use strict';";
+export function compactDomCalls(source){
+  if(!source.trimStart().startsWith(scope.trimStart()))throw Error('Expected strict app scope');
+  if(/\$[a-l]\b|\\u(?:0024|0{0,2}[46][1-9a-c]|\{)/i.test(source))throw Error('Reserved DOM alias');
+  const pattern=new RegExp("'[^']*'|\"[^\"]*\"|([\\w$)\\]])\\.("+methods.join('|')+")(?![\\w$])(?=\\()",'g');
+  const result=source.split('\n').map(line=>{
+    if(/[\/\\]/.test(line))return line;
+    return line.replace(pattern,(token,receiver,name)=>name?receiver+'['+aliases.get(name)+']':token);
+  }).join('\n');
+  return result.replace("'use strict';",()=>"'use strict';"+declarations);
+}
+
 const compactLines = source => source.split('\n').map(line => line.trimStart()).filter(Boolean).join('\n');
 
 // Static markup only. Keep quoted content, metadata, ids and self-closing tags intact.
@@ -197,7 +218,7 @@ export function buildPage({ compact = true } = {}) {
   let styles = read('src/styles.css') + '\n' + beanStyles() + '\n' + stickerStyles(), page = read('src/index.template.html');
   if (compact) {
     if (/<(pre|textarea)\b[^>]*>[^<]*\n/.test(page)) throw new Error('Preformatted HTML is not supported by the compact build.');
-    app = compactScript(app); styles = compactLines(styles); page = compactAttributes(compactLines(page));
+    app = compactScript(compactDomCalls(app)); styles = compactLines(styles); page = compactAttributes(compactLines(page));
   }
   return page
     .replace(/<style>[\s\S]*?<\/style>/, () => compact ? packStyles(styles) : '<style>' + styles + '</style>')

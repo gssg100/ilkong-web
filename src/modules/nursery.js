@@ -33,9 +33,9 @@
         updateCareHome(born,false);
         if(typeof careSync623==='function'&&state.nursery)careSync623(false);
         var button=el('openNursery');
-        var queued=state.session?readCareQueue():[],failed=queued.some(function(row){return row.error;});
+        var queued=state.session?readCareQueue():[];
         button.classList.toggle('hidden',!born&&!readNursery()&&!queued.length);
-        text(button,queued.length?'돌봄 '+queued.length+(failed?'건 확인 필요　›':'건 전송 대기 · 연결되면 자동 전송　›'):readNursery()?'육아 초안 이어 쓰기　›':'수유 · 기저귀 · 수면 · 인수인계　›');
+        text(button,queued.length?'돌봄 · '+queueDisplay(queued,state.careFlush).label+'　›':readNursery()?'육아 초안 이어 쓰기　›':'수유 · 기저귀 · 수면 · 인수인계　›');
         var retry=el('retryItems');
         retry.classList.toggle('hidden',!state.homeSummaryChecklistError||shortcutPreferences().home!=='checklist');
         if(state.homeSummaryChecklistError){
@@ -333,6 +333,14 @@
         renderCareQueue();
         return job.promise;
       }
+      // Group only for display. Retain the order used for sending and for duplicate time labels.
+      function queueDisplay(rows,busy){
+        var failed=[],waiting=[],labels=[];
+        rows.forEach(function(row){(row.error?failed:waiting).push(row);});
+        if(failed.length)labels.push('확인 필요 '+failed.length+'건');
+        if(waiting.length)labels.push((busy?'전송 중 · 남은 ':'자동 전송 대기 ')+waiting.length+'건');
+        return {rows:failed.concat(waiting),waiting:waiting.length,label:labels.join(' · ')};
+      }
       function careQueueLabels(rows){
         var labels=new Map(),counts=new Map();
         rows.forEach(function(row){
@@ -356,26 +364,29 @@
         var root=el('careQueue'),rows=state.session?readCareQueue():[],busy=!!state.careFlush;
         root.replaceChildren();root.classList.toggle('hidden',!rows.length);
         if(rows.length){
-          var labels=careQueueLabels(rows),owner=currentUserId();
-          var title=document.createElement('strong');text(title,busy?'보내는 중…':'전송 대기 '+rows.length+'건');root.appendChild(title);
-          rows.forEach(function(row){
+          var labels=careQueueLabels(rows),owner=currentUserId(),view=queueDisplay(rows,busy);
+          var title=document.createElement('strong');text(title,view.label);root.appendChild(title);
+          view.rows.forEach(function(row){
             var line=document.createElement('div'),label=document.createElement('span');line.className='duo-tools';
-            text(label,labels.get(row.id)+(row.error?'\n보내지 못했어: '+row.error:''));line.appendChild(label);
-            if(row.error)line.appendChild(reactionButton('secondary','고쳐 쓰기',function(){
-              var c=state.nursery;
-              if(!c||!careCurrent(c)||owner!==currentUserId()||state.careFlush)return;
-              if(c.dirty&&!rememberCare()||c.drafts[row.type]){toast('쓰던 '+row.type+' 입력을 먼저 정리해 줘.');return;}
-              c.drafts[row.type]=Object.assign({type:row.type},row.draft);
-              if(!storeCareSet(c)){delete c.drafts[row.type];toast('기기에 보관하지 못했어.');return;}
-              patchCareRow(careQueueKey(),row.id,null);fillCare(c,c.drafts[row.type]);renderCareQueue();
-            }));
+            text(label,labels.get(row.id)+(row.error?'\n확인 필요 · '+row.error:''));line.appendChild(label);
+            if(row.error){
+              var fix=reactionButton('secondary','고쳐 쓰기',function(){
+                var c=state.nursery;
+                if(!c||!careCurrent(c)||owner!==currentUserId()||state.careFlush)return;
+                if(c.dirty&&!rememberCare()||c.drafts[row.type]){toast('쓰던 '+row.type+' 입력을 먼저 정리해 줘.');return;}
+                c.drafts[row.type]=Object.assign({type:row.type},row.draft);
+                if(!storeCareSet(c)){delete c.drafts[row.type];toast('기기에 보관하지 못했어.');return;}
+                patchCareRow(careQueueKey(),row.id,null);fillCare(c,c.drafts[row.type]);renderCareQueue();
+              });
+              fix.disabled=busy;line.appendChild(fix);
+            }
             var drop=reactionButton('home-text-button','지우기',function(){
               if(owner!==currentUserId()||state.careFlush||!confirmCareCancel(labels.get(row.id)))return;
               patchCareRow(careQueueKey(),row.id,null);renderCareQueue();
             });
             drop.disabled=busy;line.appendChild(drop);root.appendChild(line);
           });
-          if(careWaiting()){var retry=reactionButton('secondary','지금 보내기',function(){flushCareQueue();});retry.disabled=busy||navigator.onLine===false;root.appendChild(retry);}
+          if(view.waiting){var retry=reactionButton('secondary','지금 보내기',function(){flushCareQueue();});retry.disabled=busy||navigator.onLine===false;root.appendChild(retry);}
         }
         renderFamilyActions(state.home&&state.home.app&&state.home.app.pregnancy);
       }

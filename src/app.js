@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.33.1';
+      var VERSION = '6.34.0';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-12-27',
+        date: '2026-12-28',
         timezone: 'Asia/Seoul',
         notes: [
-          '내 반응과 상대의 반응을 한 줄씩 나눠서 보여 줘요.',
-          '같은 표정을 한 번 더 누르면 내 반응만 취소돼요.',
-          '댓글 검색 결과와 소식에서 스티커를 [푹 자]처럼 짧게 표시해요.'
+          '밀린 댓글이 전송돼도 수정 중인 문장과 커서를 지켜요.',
+          '사진에서도 누구에게 답하는지 보고 스티커를 담거나 뺄 수 있어요.',
+          '전송을 기다리는 기록과 확인이 필요한 기록을 나눠서 보여 줘요.'
         ],
         history: [
+          {version:'6.33.1',date:'2026-12-27',notes:[
+            '내 반응과 상대의 반응을 한 줄씩 나눠서 보여 줘요.',
+            '같은 표정을 한 번 더 누르면 내 반응만 취소돼요.',
+            '댓글 검색 결과와 소식에서 스티커를 [푹 자]처럼 짧게 표시해요.'
+          ]},
           {version:'6.33.0',date:'2026-12-27',notes:[
             '댓글 옆 스티커를 누르면 새싹콩과 꽃콩이 그림으로 마음을 전해요.',
             '성장 탭에서 임신부터 첫돌까지 아기콩 스티커 12개를 만나 보세요.',
@@ -179,9 +184,10 @@
         if(draftTarget) scheduleDraftSave();
         else if(searchTarget) scheduleSearchApply(target,0);
         else if(checkinTarget) persistCheckinDraft();
-        else if(target.classList&&target.classList.contains('comment-input')){
+        else if(target.isConnected&&target.classList&&target.classList.contains('comment-input')){
           limitCommentInput(target);
-          rememberCommentDraft(target);
+          if(target.saveEditDraft)target.saveEditDraft();
+          else rememberCommentDraft(target);
         }
         if(state.draftSavePending&&!draftTarget) scheduleDraftSave();
         if(state.searchApplyPending&&!searchTarget) scheduleSearchApply(el('searchInput'),0);
@@ -199,6 +205,7 @@
         state.compositionTarget=null;
         state.commentComposing=false;
         afterCompositionSettled(target);
+        if(target.pendingComment)target.pendingComment();
       }
       function armCompositionWatchdog(target,serial,attempt){
         clearCompositionWatchdog();
@@ -258,6 +265,7 @@
         document.addEventListener('compositionstart',function(event){
           var target=event.target;
           if(!isTextEntry(target)) return;
+          target.pendingComment=null;
           var previous=state.compositionTarget;
           if(previous&&previous!==target){
             previous.__ilkongImeComposing=false;
@@ -2496,7 +2504,7 @@
         var postId=String(input.getAttribute('data-post-id')||'');
         if(!postId) return;
         var value=input.value,info=state.replyTargets[postId]||{},old=draftFor(postId,info.id);
-        if(value) state.commentDrafts[postId]=value;
+        if(value||state.commentDrafts[postId]==='') state.commentDrafts[postId]=value;
         else delete state.commentDrafts[postId];
         var unsure=old&&old.operation?unsureComment(old):state.commentOperations[postId+'\n'+(info.id||'')];
         // 다 지우고 다시 써도 앞서 보낸 댓글의 확인 번호를 잃지 않는다.
@@ -2571,6 +2579,22 @@
       }
 
       // v3.7.0: 댓글 수정 — 말풍선 자리에서 바로 고친다.
+      // A submit during IME composition belongs to this one field, account and reply.
+      function submitCommentWhenReady(input,postId,submit){
+        if(!state.session||state.engagementBusy[postId]||input.pendingComment||input.disabled)return;
+        if(!isImeComposing(input))return submit();
+        if(state.compositionTarget!==input)return;
+        var owner=state.session.token,parent=state.replyTargets[postId];
+        function finish(){
+          input.pendingComment=null;
+          if(!state.session||state.session.token!==owner||state.logoutBusy||state.expiring||
+            state.engagementBusy[postId]||parent!==state.replyTargets[postId]||
+            !input.isConnected||input.disabled||!input.getClientRects().length)return;
+          submit();
+        }
+        input.pendingComment=finish;
+        setTimeout(function(){if(input.pendingComment===finish)input.pendingComment=null;},1800);
+      }
       function startCommentEdit(postId,comment,item,resume){
         var bubble=item.querySelector('.comment-bubble');
         if(!bubble||bubble.querySelector('.comment-edit-input')) return;
@@ -2583,13 +2607,17 @@
         input.maxLength=300;
         var draft=draftFor(postId,comment.id,true),original=draft?draft.original:comment.content;
         input.value=draft?draft.value:String(comment.content||'');
-        input.addEventListener('input',function(){writeThreadDraft(postId,comment.id,input.value,true,{original:original});});
+        input.saveEditDraft=function(){writeThreadDraft(postId,comment.id,input.value,true,{original:original});};
+        input.addEventListener('input',function(e){
+          if(!e.isComposing&&!isImeComposing(input))input.saveEditDraft();
+        });
         input.setAttribute('aria-label','댓글 수정');
         var row=document.createElement('div');
         row.style.display='flex'; row.style.gap='6px'; row.style.marginTop='6px';
         var save=document.createElement('button'); save.type='button'; save.className='comment-send'; save.textContent='저장';
         var cancel=document.createElement('button'); cancel.type='button'; cancel.className='comment-action cancel-comment-edit'; cancel.textContent='취소';
         function close(){
+          input.pendingComment=null;
           writeThreadDraft(postId,comment.id,'',true);
           if(input.stickerBox)input.stickerBox.remove();
           if(input.parentNode) input.parentNode.removeChild(input);
@@ -2597,21 +2625,25 @@
           if(textBox) textBox.classList.remove('hidden');
           if(actions) actions.classList.remove('hidden');
         }
-        cancel.addEventListener('click',close);
-        save.addEventListener('click',function(){
+        function cancelEdit(){close();flushPendingEngagementUpdate(postId);}
+        cancel.addEventListener('click',cancelEdit);
+        function saveEdit(){
           var value=String(input.value||'').trim();
           if(!value){ toast('댓글 내용을 입력해 줘.'); return; }
-          if(value===String(comment.content||'')){ close(); return; }
-          if(state.engagementBusy[postId]) return;
+          var post=findPost(postId);
+          var latest=post&&(post.comments||[]).find(function(c){return c.id===comment.id&&!c.deleted;});
+          if(!latest){toast('삭제된 댓글이야. 내용을 복사한 뒤 닫아 줘.');return;}
+          if(value===String(latest.content||'')){cancelEdit();return;}
+          if(original!==latest.content&&!confirm('원문이 바뀌었어. 현재 댓글을 내 수정본으로 바꿀까?'))return;
           setEngagementBusy(postId,true);
-          if(original!==comment.content&&!confirm('원문이 바뀌었어. 현재 댓글을 내 수정본으로 바꿀까?')){setEngagementBusy(postId,false);return;}
           var owner=state.session.token;
           save.disabled=input.disabled=cancel.disabled=true;
           callApi('apiEditCommentV370',[state.session.token,comment.id,value],20000).then(unwrap)
             .then(function(data){ if(!state.session||state.session.token!==owner)return;close();toast('댓글을 수정했어 ✍️'); updateEngagement(postId,data); })
-            .catch(function(error){ toast(errorMessage(error)); save.disabled=input.disabled=cancel.disabled=false; })
-            .then(function(){ setEngagementBusy(postId,false); });
-        });
+            .catch(function(error){if(state.session&&state.session.token===owner){toast(errorMessage(error));save.disabled=input.disabled=cancel.disabled=false;}})
+            .then(function(){if(state.session&&state.session.token===owner)setEngagementBusy(postId,false);});
+        }
+        save.addEventListener('click',function(){submitCommentWhenReady(input,postId,saveEdit);});
         row.appendChild(insertButton({id:postId},input)); row.appendChild(save); row.appendChild(cancel);
         bubble.appendChild(input); bubble.appendChild(row);
         attachStickerDraft(input,input);
@@ -2674,20 +2706,14 @@
         send.type='button';
         send.className='comment-send';
         send.textContent='등록';
-        var pendingSubmit=false;
         function rememberDraft(){
           rememberCommentDraft(input);
         }
         function submit(){
-          if(state.commentComposing||isImeComposing(input)){
-            if(!pendingSubmit){
-              pendingSubmit=true;
-              setTimeout(function(){ pendingSubmit=false; if(!state.commentComposing&&!isImeComposing(input)) submit(); },170);
-            }
-            return;
-          }
-          rememberDraft();
-          addCommentAction(postId,getCommentValue(input),input);
+          submitCommentWhenReady(input,postId,function(){
+            rememberDraft();
+            addCommentAction(postId,getCommentValue(input),input);
+          });
         }
         send.addEventListener('click',submit);
         input.addEventListener('input',function(e){ state.lastInteractionAt=Date.now(); if(e.isComposing||isImeComposing(input)) return; limitCommentInput(input); rememberDraft(); });
@@ -2727,7 +2753,14 @@
       function renderReplyTarget(postId,target,input){
         if(!target) return;
         var info=state.replyTargets[String(postId)];
-        if(input){replyStatus(input);input.placeholder=info?'답글을 남겨봐':'댓글을 남겨봐';input.setAttribute('aria-label',info?'답글 입력':'댓글 입력');}
+        if(input){
+          replyStatus(input);
+          input.replyParent=info;
+          var photo=input.id==='photoMessage';
+          input.placeholder=photo?(info?'답글 남기기':'한마디 남기기'):(info?'답글을 남겨봐':'댓글을 남겨봐');
+          input.setAttribute('aria-label',(photo?'사진을 보며 ':'')+(info?'답글 입력':'댓글 입력'));
+          if(photo)text(el('photoWrite'),info?'답글 접기':'접기');
+        }
         if(!info){ target.classList.add('hidden'); target.innerHTML=''; return; }
         var post=findPost(postId);
         var original=post&&(post.comments||[]).find(function(c){return c.id===info.id&&!c.deleted;});
@@ -2739,7 +2772,9 @@
           target.querySelector('span').textContent='삭제된 댓글에 쓰던 답글이야.';
           target.appendChild(reactionButton('comment-action','일반 댓글로 옮기기',function(){
             if(draftFor(postId,'')){toast('쓰던 일반 댓글이 있어. 미저장함에서 먼저 정리해 줘.');return;}
+            if(state.engagementBusy[postId]||isImeComposing(input))return;
             var value=input.value;selectReply(postId,null,input);input.value=value;rememberCommentDraft(input);
+            if(photo)syncPhotoDraft(postId,value);
             if(!state.threadStore.failed)writeThreadDraft(postId,info.id,'',false);
           }));
         }
@@ -2779,8 +2814,10 @@
       }
 
       function commentInputOwnsIme(card){
+        // A blur can also mean the editor's save, cancel or sticker button was tapped.
+        if(card&&card.querySelector('.comment-edit-input'))return true;
         var input=card&&card.querySelector('.comment-form .comment-input');
-        return !!(input&&(document.activeElement===input||state.compositionTarget===input||input.__ilkongImeComposing));
+        return !!(input&&(document.activeElement===input||state.compositionTarget===input||input.__ilkongImeComposing||input.pendingComment));
       }
 
       function flushPendingEngagementUpdate(postId){

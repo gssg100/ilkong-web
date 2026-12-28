@@ -22,7 +22,7 @@
       }
       function restoreThread(post){
         var id=post.id;
-        if(state.replyTargets[id]||state.commentDrafts[id])return;
+        if(state.replyTargets[id]||Object.prototype.hasOwnProperty.call(state.commentDrafts,id))return;
         var d=threadDrafts().find(function(row){return row.postId===id&&!row.edit;});
         if(!d)return;
         if(d.parent)state.replyTargets[id]={id:d.parent,name:d.name,quote:d.quote};
@@ -45,6 +45,8 @@
       }
       function selectReply(postId,comment,input){
         if(!input||state.engagementBusy[postId])return;
+        input.pendingComment=null;
+        if(isImeComposing(input)){toast('한글 입력을 마친 뒤 다시 눌러 줘.');return;}
         rememberCommentDraft(input);
         if(comment)state.replyTargets[postId]={id:comment.id,name:comment.authorName||'상대',quote:stickerText(comment.content).slice(0,55)};
         else delete state.replyTargets[postId];
@@ -52,7 +54,9 @@
         state.commentDrafts[postId]=value;
         input.value=value;
         renderReplyTarget(postId,input.closest('.comments-panel').querySelector('.reply-target'),input);
-        input.focus();keepReplyVisible();
+        if(input.id==='photoMessage')syncPhotoDraft(postId,value);
+        input.focus();
+        if(input.id!=='photoMessage')keepReplyVisible();
       }
       function showThreadDrafts(root){
         threadDrafts().slice().forEach(function(row){

@@ -90,7 +90,9 @@ test('queued stickers have a readable preview without changing queued text or or
   const read=name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8');
   const outbox=read('outbox').match(/^      function renderOutbox\(\)\{[^]*?^      }/m);
   assert.ok(outbox);
-  vm.runInContext(read('stickers')+outbox[0],ctx);
+  const queueDisplay=read('nursery').match(/^      function queueDisplay\(rows,busy\)\{[^]*?^      }/m);
+  assert.ok(queueDisplay);
+  vm.runInContext(read('stickers')+queueDisplay[0]+outbox[0],ctx);
   ctx.renderOutbox();
   assert.equal(list.children[0].children[0].textContent,'답글 · 어서 와 [내가 할게]');
   assert.equal(list.children[1].children[0].textContent,'기록 · '+raw);
