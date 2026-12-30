@@ -43,7 +43,6 @@
           input.value='';delete input.dataset.postId;
           var quote=el('photoReplyTarget');
           quote.replaceChildren();quote.classList.add('hidden');
-          if(input.stickerBox){input.stickerBox.replaceChildren();input.stickerBox.raw='';}
           text(el('photoComment').querySelector('.reply-status'),'');
           box.classList.remove('short-view');
           return;
@@ -52,7 +51,7 @@
         input.dataset.postId=post.id;
         input.value=state.commentDrafts[post.id]||'';
         renderReplyTarget(post.id,el('photoReplyTarget'),input);
-        fitPhotoReply();input.focus({preventScroll:true});
+        fitPhotoReply();(input.editor||input).focus({preventScroll:true});
       }
       function bindPhotoReply(){
         el('photoReact').onclick=function(){

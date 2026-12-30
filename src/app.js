@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.40.0';
+      var VERSION = '6.41.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-30',
         timezone: 'Asia/Seoul',
         notes: [
+          '글과 댓글에서 같은 그림 넣기 버튼으로 일콩이 스티커와 이모지를 골라요.',
+          '문장 사이에 넣은 그림은 그대로 보여요. 그림을 누르면 빼고, ↶로 되돌릴 수 있어요.',
+          '그날 기분은 본문과 따로 남겨요. 글은 저장할 때, 댓글은 등록할 때 보내요.'
+        ],
+        history: [
+          {version:'6.40.0',date:'2026-12-30',notes:[
           '글과 사진에서 같은 공감 여섯 가지를 골라요. 같은 표정을 다시 누르면 내 공감만 취소돼요.',
           '댓글의 그림 넣기에서 고른 그림과 이모지는 등록할 때 보내요.',
           '글을 쓸 때 본문 바로 아래에서 그날 기분을 고를 수 있어요.'
-        ],
-        history: [
+          ]},
           {version:'6.39.0',date:'2026-12-30',notes:[
             '출산 준비에서 산모·아기·보호자 가방과 집에 필요한 물건을 골라 담을 수 있어요.',
             '일정·할 일에서 출산 전부터 귀가까지 담당자와 메모를 확인하고 저장해요.',
@@ -234,6 +239,7 @@
         state.imeComposing=false;
         state.compositionTarget=null;
         state.commentComposing=false;
+        if(target.finishSticker)target.finishSticker();
         afterCompositionSettled(target);
         if(target.pendingComment)target.pendingComment();
       }
@@ -245,7 +251,7 @@
             if(state.compositionTarget!==target) target.__ilkongImeComposing=false;
             return;
           }
-          var targetStillActive=!!(target.isConnected&&document.activeElement===target);
+          var targetStillActive=!!(target.isConnected&&document.activeElement===(target.editor||target));
           if(targetStillActive){
             // 포커스가 살아 있는 동안에는 시간이 오래 지나도 한글 조합을 강제로 끝내지 않는다.
             // compositionend가 누락된 경우에도 버튼을 누르거나 입력칸을 벗어나면 focusout이 안전하게 정리한다.
@@ -293,12 +299,13 @@
           kickImeConnection(target);
         },true);
         document.addEventListener('compositionstart',function(event){
-          var target=event.target;
+          var target=event.target.stickerSource||event.target;
           if(!isTextEntry(target)) return;
           target.pendingComment=null;
           var previous=state.compositionTarget;
           if(previous&&previous!==target){
             previous.__ilkongImeComposing=false;
+            if(previous.finishSticker)previous.finishSticker();
             afterCompositionSettled(previous);
           }
           clearCompositionWatchdog();
@@ -312,7 +319,7 @@
           armCompositionWatchdog(target,serial,0);
         },true);
         document.addEventListener('compositionend',function(event){
-          var target=event.target;
+          var target=event.target.stickerSource||event.target;
           if(!isTextEntry(target)) return;
           if(state.compositionTarget!==target){ target.__ilkongImeComposing=false; return; }
           clearCompositionWatchdog();
@@ -328,15 +335,15 @@
           },120);
         },true);
         document.addEventListener('focusout',function(event){
-          var target=event.target;
+          var target=event.target.stickerSource||event.target;
           if(target===state.compositionTarget){
             var serial=state.compositionSerial;
             setTimeout(function(){
-              if(serial===state.compositionSerial&&state.compositionTarget===target&&document.activeElement!==target) settleComposition(target,serial);
+              if(serial===state.compositionSerial&&state.compositionTarget===target&&document.activeElement!==(target.editor||target)) settleComposition(target,serial);
             },160);
           }
           if(state.draftSavePending&&target&&(target.id==='postBody'||target.id==='answerBody'||target.id==='postTitle')) scheduleDraftSave();
-          else if(target&&target.classList&&target.classList.contains('comment-input')&&!isImeComposing(target)) rememberCommentDraft(target);
+          else if(target&&target.classList&&target.classList.contains('comment-input')&&!isImeComposing(target)) (target.saveEditDraft?target.saveEditDraft():rememberCommentDraft(target));
           schedulePendingFeedRender(100);
         },true);
       }
@@ -349,7 +356,7 @@
           state.searchApplyTimer=null;
           if(isImeComposing(input)) return;
           state.searchApplyPending=false;
-          state.searchQuery=String(input.value||'').trim().toLowerCase();
+          state.searchQuery=postStickerText(input.value).trim().toLowerCase();
           renderPosts(state.home&&state.home.posts||[]);
         },typeof delay==='number'?delay:120);
       }
@@ -893,6 +900,7 @@
         },{passive:true});
         el('logout').addEventListener('click',logout);
         bindDraftStatus629();
+        bindPostStickers();
         el('postBody').addEventListener('input',function(e){ state.lastInteractionAt=Date.now(); markComposerMutation(); if(!e.isComposing&&!isImeComposing(this)) scheduleDraftSave(); });
         if(window.visualViewport){
           window.visualViewport.addEventListener('resize',syncComposerViewport);
@@ -2076,7 +2084,7 @@
           if(libraryActive&&state.searchQuery){
             var commentText='';
             if(Array.isArray(post.comments)) for(var ci=0;ci<post.comments.length;ci++) if(post.comments[ci]&&!post.comments[ci].deleted)commentText+=' '+stickerText(post.comments[ci].content);
-            var hay=[post.title,post.body,post.category,post.authorName,post.recordDate,commentText].join(' ').toLowerCase();
+            var hay=[post.title,postStickerText(post.body),post.category,post.authorName,post.recordDate,commentText].join(' ').toLowerCase();
             if(hay.indexOf(state.searchQuery)<0) return false;
           }
           return true;
@@ -2274,7 +2282,7 @@
             var draft=inputs[i].value;
             if(draft) state.commentDrafts[postId]=draft;
             else delete state.commentDrafts[postId];
-            if(document.activeElement===inputs[i]) view.focusedCommentId=postId;
+            if(document.activeElement===(inputs[i].editor||inputs[i])) view.focusedCommentId=postId;
           }
         }
         var topbar=el('appPage').querySelector('.topbar');
@@ -2307,7 +2315,7 @@
           if(view.focusedCommentId&&hasFinePointer()&&(!document.activeElement||document.activeElement===document.body)){
             var focusedCard=el('feed').querySelector('[data-post-id="'+cssEscape(view.focusedCommentId)+'"]');
             var focusedInput=focusedCard&&focusedCard.querySelector('.comment-form .comment-input');
-            if(focusedInput) focusedInput.focus();
+            if(focusedInput) (focusedInput.editor||focusedInput).focus();
           }
           if(view.anchorId){
             var cards=el('feed').querySelectorAll('.post,.memory-tile');
@@ -2494,7 +2502,7 @@
         var shownTitle=titleForDisplay(post.title,post.body);
         var searchQuery=recordSearchQuery();
         var titleHtml=shownTitle?'<h3>'+searchHighlightedHtml(shownTitle,searchQuery)+'</h3>':'';
-        var bodyHtml=String(post.body||'').trim()?'<div class="post-text">'+searchHighlightedHtml(post.body,searchQuery)+'</div>':'';
+        var bodyHtml=String(post.body||'').trim()?'<div class="post-text">'+postStickerMarkup(post,searchQuery)+'</div>':'';
         var mine=state.session&&state.session.user.id===post.authorId;
         var actions='<div class="post-actions"><button class="post-action favorite'+(post.favorite?' active':'')+'" type="button" aria-pressed="'+(post.favorite?'true':'false')+'" aria-label="'+(post.favorite?'즐겨찾기 해제':'즐겨찾기에 담기')+'">'+(post.favorite?'★':'☆')+'</button>'+(mine?'<button class="post-action edit-post" type="button" aria-label="기록 수정">✎</button><button class="post-action delete-post" type="button" aria-label="기록 삭제">🗑</button>':'')+'</div>';
         card.innerHTML='<div class="post-head"><div class="author"><div class="avatar">'+emoji+'</div><div class="meta"><strong>'+escapeHtml(post.authorName)+'</strong><span>'+escapeHtml(date)+(timeText?' · '+escapeHtml(timeText):'')+(post.edited?'<em class="edited">수정됨</em>':'')+'</span></div></div>'+actions+'</div>'+
@@ -2569,7 +2577,7 @@
       function focusTextEntryForDesktop(input,delay,heading){
         if(heading)heading.focus({preventScroll:true});
         if(!input||!hasFinePointer()) return;
-        setTimeout(function(){ if((!heading||document.activeElement===heading)&&input.isConnected&&typeof input.focus==='function') input.focus(); },typeof delay==='number'?delay:80);
+        setTimeout(function(){ if((!heading||document.activeElement===heading)&&input.isConnected&&typeof input.focus==='function') (input.editor||input).focus(); },typeof delay==='number'?delay:80);
       }
 
       function renderCommentList(list,post,readOnly){
@@ -2637,7 +2645,7 @@
           input.pendingComment=null;
           if(!state.session||state.session.token!==owner||state.logoutBusy||state.expiring||
             state.engagementBusy[postId]||parent!==state.replyTargets[postId]||
-            !input.isConnected||input.disabled||!input.getClientRects().length)return;
+            !input.isConnected||input.disabled||!(input.editor||input).getClientRects().length)return;
           submit();
         }
         input.pendingComment=finish;
@@ -2695,7 +2703,7 @@
         row.appendChild(insertButton({id:postId},input)); row.appendChild(save); row.appendChild(cancel);
         bubble.appendChild(input); bubble.appendChild(row);
         attachStickerDraft(input,input);
-        if(!resume)setTimeout(function(){ try{ input.focus(); }catch(focusError){} },60);
+        if(!resume)setTimeout(function(){ try{ (input.editor||input).focus(); }catch(focusError){} },60);
       }
 
       function buildEngagement(post){
@@ -2730,7 +2738,7 @@
         var list=document.createElement('div');
         list.className='comment-list';
         renderCommentList(list,post);
-        if((post.comments||[]).length>=4)panel.appendChild(reactionButton('home-text-button','댓글 쓰러 가기 ↓',function(){input.focus();keepReplyVisible();}));
+        if((post.comments||[]).length>=4)panel.appendChild(reactionButton('home-text-button','댓글 쓰러 가기 ↓',function(){(input.editor||input).focus();keepReplyVisible();}));
         panel.appendChild(list);
         var replyTarget=document.createElement('div'); replyTarget.className='reply-target hidden'; panel.appendChild(replyTarget);
         if(post.title==='오늘 한 줄 체크인'&&post.authorId!==currentUserId())suggestReplies(post,panel);
@@ -2765,7 +2773,7 @@
         send.addEventListener('click',submit);
         input.addEventListener('input',function(e){ state.lastInteractionAt=Date.now(); if(e.isComposing||isImeComposing(input)) return; limitCommentInput(input); rememberDraft(); });
         input.addEventListener('focus',function(){ state.lastInteractionAt=Date.now();keepReplyVisible(); });
-        input.addEventListener('focusout',function(){
+        form.addEventListener('focusout',function(){
           setTimeout(function(){ flushPendingEngagementUpdate(postId); },220);
         });
         input.addEventListener('keydown',function(e){
@@ -2775,7 +2783,7 @@
         form.appendChild(insertButton(post,input));
         form.appendChild(send);
         panel.appendChild(form);
-        attachStickerDraft(input,form);
+        attachStickerDraft(input,form,submit);
         var status=document.createElement('div');status.className='reply-status';status.setAttribute('role','status');panel.appendChild(status);
         renderReplyTarget(postId,replyTarget,input);
         engagement.appendChild(panel);
@@ -2864,7 +2872,7 @@
         // A blur can also mean the editor's save, cancel or sticker button was tapped.
         if(card&&card.querySelector('.comment-edit-input'))return true;
         var input=card&&card.querySelector('.comment-form .comment-input');
-        return !!(input&&(document.activeElement===input||state.compositionTarget===input||input.__ilkongImeComposing||input.pendingComment));
+        return !!(input&&(document.activeElement===(input.editor||input)||state.compositionTarget===input||input.__ilkongImeComposing||input.pendingComment));
       }
 
       function flushPendingEngagementUpdate(postId){
@@ -2974,6 +2982,8 @@
       // @include modules/outbox.js
       // @include modules/reactions.js
       // @include modules/stickers.js
+      // @include modules/inline.js
+      // @include modules/poststickers.js
       // @include modules/whatsnew.js
 
       function addCommentAction(postId,content,input){
@@ -4341,7 +4351,7 @@
         for(var i=0;i<posts.length;i++){
           var post=posts[i]||{}, images=Array.isArray(post.images)?post.images:[], imageHtml=[];
           for(var j=0;j<images.length;j++) imageHtml.push('<img src="'+htmlEscape(images[j])+'" alt="기록 사진">');
-          sections.push('<article><p class="meta">'+htmlEscape(post.date)+' · '+htmlEscape(post.authorName)+(post.mood?' · '+htmlEscape(post.mood):'')+'</p>'+(post.title?'<h2>'+htmlEscape(post.title)+'</h2>':'')+'<div class="body">'+htmlEscape(post.body).replace(/\n/g,'<br>')+'</div>'+(imageHtml.length?'<div class="photos">'+imageHtml.join('')+'</div>':'')+'</article>');
+          sections.push('<article><p class="meta">'+htmlEscape(post.date)+' · '+htmlEscape(post.authorName)+(post.mood?' · '+htmlEscape(post.mood):'')+'</p>'+(post.title?'<h2>'+htmlEscape(post.title)+'</h2>':'')+'<div class="body">'+htmlEscape(postStickerText(post.body)).replace(/\n/g,'<br>')+'</div>'+(imageHtml.length?'<div class="photos">'+imageHtml.join('')+'</div>':'')+'</article>');
         }
         return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>'+htmlEscape((data&&data.babyName)||'일콩')+' 기록 책</title><style>body{max-width:760px;margin:0 auto;padding:32px;font-family:system-ui,-apple-system,sans-serif;color:#312c27;line-height:1.65}.cover{text-align:center;padding:54px 0;border-bottom:1px solid #ddd}.cover h1{font-size:32px;margin:0 0 10px}article{padding:28px 0;border-bottom:1px solid #e8e1d8}.meta{color:#746b60;font-size:14px}h2{font-size:22px;margin:8px 0}.body{white-space:normal}.photos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.photos img{width:100%;max-height:360px;object-fit:contain;border-radius:8px;background:#f5f2ed}@media print{body{max-width:none;padding:0}.cover{page-break-after:always}article{break-inside:avoid}}</style></head><body><section class="cover"><h1>우리 둘과 '+htmlEscape((data&&data.babyName)||'일콩')+'의 기록</h1><p>'+htmlEscape((data&&data.from)||'')+' ~ '+htmlEscape((data&&data.to)||'')+'</p><p>인쇄 메뉴에서 PDF로 저장할 수 있어요.</p></section>'+sections.join('')+'</body></html>';
       }

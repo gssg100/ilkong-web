@@ -125,10 +125,10 @@
         if(!input.isConnected)return;
         if(isImeComposing(input)){
           // Some mobile IMEs emit the final input after compositionend.
-          var owner=state.session&&state.session.token,serial=state.compositionSerial;
+          var owner=state.session&&state.session.token,serial=state.compositionSerial,scope=input.stickerScope;
           var postId=input.dataset.postId,target=postId&&state.replyTargets[postId];
           setTimeout(function(){
-            if(!input.isConnected||!state.session||owner!==state.session.token||!input.getClientRects().length)return;
+            if(!input.isConnected||input.stickerScope!==scope||!state.session||owner!==state.session.token||!(input.editor||input).getClientRects().length)return;
             if(isImeComposing(input)||state.compositionSerial!==serial||postId&&(state.replyTargets[postId]!==target||state.engagementBusy[postId])){
               toast('한글 입력을 마치고 이모티콘을 다시 골라 줘.');return;
             }
@@ -136,6 +136,7 @@
           },190);
           return;
         }
+        if(input.drawText)return input.drawText(emoji);
         var start=input.selectionStart,end=input.selectionEnd;
         if(input.value.length-(end-start)+emoji.length>input.maxLength){
           toast('글자 수가 꽉 찼어. 조금만 줄여 줘.');return;
@@ -155,7 +156,7 @@
         var scene=beanScene(target.reactions);
         if(scene)drawBeans(stage,scene);
         text(el('reactionTitle'),'이 '+reactionKind(comment)+'에 공감');
-        text(el('reactionContext'),(target.authorName?target.authorName+' · ':'')+(comment?stickerText(comment.content):post.title||post.body||'사진 기록'));
+        text(el('reactionContext'),(target.authorName?target.authorName+' · ':'')+(comment?stickerText(comment.content):post.title||postStickerText(post.body)||'사진 기록'));
         text(el('reactionHelp'),mine?'바로 반영돼요. 같은 표정을 누르면 내 공감만 취소돼요.':'표정을 고르면 바로 공감해요.');
         grid.replaceChildren();
         reactionOptions.forEach(function(option,index){

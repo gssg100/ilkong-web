@@ -77,6 +77,7 @@
             discussionNotice('대화가 바뀌었어. 입력을 마치고 새로고침해 줘.');return;
           }
           var field=card.querySelector('.comment-form textarea'),sheet=el('discussion').querySelector('.sheet');
+          field=field&&(field.editor||field);
           var anchor=document.activeElement===field?field:Array.from(card.querySelectorAll('.comment-item[data-comment-id]')).find(function(n){
             var rect=n.getBoundingClientRect();return rect.top>=sheet.getBoundingClientRect().top+62&&rect.top<innerHeight;
           });

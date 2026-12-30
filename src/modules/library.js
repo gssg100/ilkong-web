@@ -342,14 +342,14 @@
       // Skip records matched only by a sticker's storage prefix, keeping server paging intact.
       function searchVisiblePosts(posts,query){
         var bracket=stickerCandidate635(query);
-        if(!bracket&&(!query||!/[〔〕일콩·]/.test(query)))return posts;
+        if(!bracket&&(!query||!/[〔〕일콩·\u2063]/.test(query)))return posts;
         var needle=query.trim().toLowerCase();
         return posts.filter(function(post){
-          if(!bracket&&!(post.comments||[]).some(function(c){
+          if(!bracket&&!needle.includes('\u2063')&&!(post.comments||[]).some(function(c){
             var raw=String(c.content||'');
             return raw.includes('〔일콩·')&&raw.toLowerCase().includes(needle)&&!stickerText(raw).toLowerCase().includes(needle);
           }))return true;
-          return [post.title,post.body,post.category,post.authorName,post.recordDate].join(' ').toLowerCase().includes(needle)||searchCommentMatches(post,query).length>0;
+          return [post.title,postStickerText(post.body),post.category,post.authorName,post.recordDate].join(' ').toLowerCase().includes(needle)||searchCommentMatches(post,query).length>0;
         });
       }
       function searchCommentMatches(post,query){

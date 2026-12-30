@@ -23,6 +23,7 @@ const code=[
   methods('modules/preparation','loadPreparationPlan'),
   methods('modules/experience','latestCareEntry fetchCareType updateCareHome'),
   methods('modules/duo','duoNode duoButton openShift'),
+  methods('modules/stickers','newsPreview'),
   methods('modules/newposts','newPosts holdFeed loadNewPostPhoto paintNewPosts'),
   methods('modules/conversation','openDiscussion'),
   methods('modules/pwa','onWebReturn scheduleReturnCheck'),

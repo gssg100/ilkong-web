@@ -92,11 +92,15 @@ test('queued stickers have a readable preview without changing queued text or or
   assert.ok(outbox);
   const queueDisplay=read('nursery').match(/^      function queueDisplay\(rows,busy\)\{[^]*?^      }/m);
   assert.ok(queueDisplay);
-  vm.runInContext(read('stickers')+queueDisplay[0]+outbox[0],ctx);
+  vm.runInContext(read('stickers')+read('poststickers')+queueDisplay[0]+outbox[0],ctx);
+  const sourceText='가상 \u2063[푹 자]\u2063';
+  waiting.push({kind:'post',payload:{body:sourceText}});
   ctx.renderOutbox();
   assert.equal(list.children[0].children[0].textContent,'답글 · 어서 와 [내가 할게]');
   assert.equal(list.children[1].children[0].textContent,'기록 · '+raw);
   assert.equal(waiting[0].content,raw);
+  assert.equal(list.children[2].children[0].textContent,'기록 · 가상 [푹 자]');
+  assert.equal(waiting[2].payload.body,sourceText);
 });
 
 function pickerFixture(){
@@ -113,7 +117,7 @@ function pickerFixture(){
   const state={session:{token:'mock'},engagementBusy:{},viewerPost:post,replyTargets:{}};
   const ctx=vm.createContext({state,el,document:{createElement:element},text:(node,s)=>node.textContent=s,
     currentUserId:()=>1,photoTargetReady:()=>true});
-  vm.runInContext(source+readFileSync(new URL('../src/modules/stickers.js',import.meta.url),'utf8'),ctx);
+  vm.runInContext(source+['stickers','poststickers'].map(name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8')).join('\n'),ctx);
   ctx.toggleReactionAction=(...args)=>picks.push(args);
   ctx.insertReplyEmoji=(_,v)=>inserted.push(v);
   return {ctx,post,state,el,element,picks,inserted};

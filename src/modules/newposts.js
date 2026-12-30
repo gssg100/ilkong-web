@@ -62,7 +62,7 @@
           var words=document.createElement('span'),kind=document.createElement('small'),line=document.createElement('strong');
           var what=n.type==='answer'?'의 새 답변':n.title==='오늘 한 줄'?'의 새 한 줄':'의 새 글';
           text(kind,(n.authorName||'상대')+what+(n.photos?' · 사진 '+n.photos+'장':'')+(n.createdAt?' · '+shortDateTime(n.createdAt):''));
-          text(line,n.preview||'기록 보기');words.append(kind,line);
+          text(line,newsPreview(n)||'기록 보기');words.append(kind,line);
           var arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');text(arrow,'›');
           card.append(words,arrow);
           card.onclick=function(){openDiscussion(n.postId,'',{homePreview:true});};

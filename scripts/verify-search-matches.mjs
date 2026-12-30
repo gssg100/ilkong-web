@@ -7,7 +7,7 @@ import {buildPage} from './build-web.mjs';
 const html=buildPage({compact:false});
 function run(names,deps={}){
   const context=vm.createContext({String,Array,RegExp,...deps});
-  vm.runInContext(readFileSync(new URL('../src/modules/stickers.js',import.meta.url),'utf8'),context);
+  for(const name of ['stickers','poststickers'])vm.runInContext(readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8'),context);
   for(const name of names){
     const source=html.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'))?.[0];
     assert.ok(source,'missing '+name);vm.runInContext(source,context);
@@ -93,7 +93,8 @@ test('post and comment renderers use the same escaped search helper and expose a
   const post=html.match(/^      function postCard\([^]*?^      }/m)[0];
   const comment=html.match(/^      function commentNode\([^]*?^      }/m)[0];
   assert.match(post,/searchHighlightedHtml\(shownTitle,searchQuery\)/);
-  assert.match(post,/searchHighlightedHtml\(post.body,searchQuery\)/);
+  assert.match(post,/postStickerMarkup\(post,searchQuery\)/);
+  assert.match(run([]).postStickerMarkup.toString(),/searchHighlightedHtml\(post\.body,query\)/);
   assert.match(post,/searchCommentSummaryHtml\(post,searchQuery\)/);
   assert.match(post,/revealSearchComments\(card\)/);
   assert.match(comment,/searchHighlightedHtml\(comment.content\|\|'',searchQuery\)/);

@@ -10,7 +10,7 @@ const names=['photosByRecordMonth','renderRecordPhotos','albumPhotoPost','photoT
   'paintPhotoReactions','togglePhotoWriting','bindPhotoReply','submitCommentWhenReady'];
 const art=readFileSync(new URL('../src/modules/reactions.js',import.meta.url),'utf8');
 const stickers=readFileSync(new URL('../src/modules/stickers.js',import.meta.url),'utf8');
-const source=stickers.slice(0,stickers.indexOf('function stickerPreview('))+'\n'+art.slice(0,art.indexOf('      function reactionButton('))+art.slice(art.indexOf('      function beanSlot('),art.indexOf('      function beanScene('))+names.map(name=>{
+const source=readFileSync(new URL('../src/modules/poststickers.js',import.meta.url),'utf8')+'\n'+stickers.slice(0,stickers.indexOf('function stickerPreview('))+'\n'+art.slice(0,art.indexOf('      function reactionButton('))+art.slice(art.indexOf('      function beanSlot('),art.indexOf('      function beanScene('))+names.map(name=>{
   const match=html.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'));
   assert.ok(match,name);
   return match[0];
@@ -146,7 +146,7 @@ test('ordinary post and record panel keep their original navigation boundaries',
 });
 
 test('photo captions preserve whole emoji and sticker labels without editing the post',()=>{
-  for(const tail of ['👍','👍🏿','👨‍👩‍👧','🇰🇷','[푹 자]']){
+  for(const tail of ['👍','👍🏿','👨‍👩‍👧','🇰🇷','[푹 자]','\u2063[푹 자]\u2063']){
     const {cache,el,open}=setup(),prefix='가'.repeat(99),original=prefix+tail+' 뒤';
     cache.posts[0].title='';
     cache.posts[0].body=original;

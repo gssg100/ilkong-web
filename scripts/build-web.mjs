@@ -104,7 +104,30 @@ const properties=[
   'photoSearch','parentId','openDate','milkMissing','innerHeight',
   'getUTCMonth','foodMissing','checkupDday','baseVersion','arrayBuffer',
   'selectedIndex','saveEditDraft','reverse','profileLatest','lastRefreshAt',
-  'getUTCMinutes','getTime','draft','bloodPressure','ageDays'
+  'getUTCMinutes','getTime','draft','bloodPressure','ageDays',
+  'replace','home','push','type','trim',
+  'selectionStart','body','date','open','selectionEnd',
+  'busy','join','editor','data',
+  'commentOperations','kind','from','createObjectURL','some',
+  'round','notes','find','label','split',
+  'width','total','stickerSource','ready','code',
+  'post','isTypeSupported','valid','every','favorite',
+  'setSelectionRange','multiUntil','weekGuideOpen','touched','rows',
+  'priorToJisu','finishSticker','weight','posted','offset',
+  'labor','floor','toFixed','style','sourceUrl',
+  'photos','operation','limit','keys','fromCharCode',
+  'bottom','bodySaved','plan','name','fetal',
+  'result','reduce','planLoading','getUTCHours','comment',
+  'back','timing','snapshot','shiftKey','questionsOpen',
+  'pushBusy','otherFeed','observer','notifyJob','newsOwner',
+  'month','measured','lines','letterSeq','insertAdjacentHTML',
+  'image','heightCm','findIndex','fillText','dateOnly',
+  'clipboardData','checking','viewerReturnFocus','taskNotice','sort',
+  'retryCount','request','prepend','lastUsedAt','laborTimer',
+  'firstChild','faultTimes','checkupSuggestion','changed','replaceState',
+  'pairQuestion','opened','imeComposing','favoriteBusy','days',
+  'anchor','week','user','subarray','scrollTo',
+  'question','pins','pastPost','eligible'
 ];
 const letters='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // Use a second letter for additional frequent names, keeping existing aliases stable.
@@ -121,9 +144,20 @@ function valueAlias(index){
   const digit=String(slot%10),letter=letters[n%letters.length];
   return '$'+(slot<10?digit+letter:letter+digit);
 }
-const aliases=new Map(properties.map((name,i)=>[name,propertyAlias(i)]));
-if(properties.length>letters.length*(letters.length+1)||aliases.size!==properties.length)throw Error('Invalid property alias table');
-const declarations='const '+properties.map(name=>aliases.get(name)+"='"+name+"'").join(',')+';';
+if(properties.length>letters.length*(letters.length+1)||new Set(properties).size!==properties.length)throw Error('Invalid property alias table');
+// Keep the first 52 names. Use a shorter constant for later properties only
+// when absent as a whole word anywhere in the source, even quoted or nested.
+// Escaped A-Z can hide an identifier. Fall back to the reserved names then
+// and whenever the unused two-letter pool runs out.
+function propertyNames(source){
+  const free=[];
+  if(!/\\u(?:00[45][\da-fA-F]|\{0*[45][\da-fA-F]\})/.test(source)){
+    const used=new Set(source.match(/\b[A-Z]{2}\b/g));
+    const caps='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    for(const a of caps)for(const b of caps)if(!used.has(a+b))free.push(a+b);
+  }
+  return new Map(properties.map((name,i)=>[name,free[i-letters.length]||propertyAlias(i)]));
+}
 const scope="    (function () {\n      'use strict';";
 export function compactDomCalls(source){
   if(!source.trimStart().startsWith(scope.trimStart()))throw Error('Expected strict app scope');
@@ -132,7 +166,7 @@ export function compactDomCalls(source){
   // requires an expression. Leave keys, directives, API names and release
   // guards literal. Nothing here evaluates a string or retains a DOM node.
   if(/\$(?:[2-9]|[01](?:[\da-zA-Z]|\\u)|[a-zA-Z]\d)/.test(source))throw Error('Reserved id alias');
-  const pattern=/(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'[^']*'|"[^"]*"|(?<=[\w$)\]])\.([a-zA-Z]+)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
+  const pattern=/(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|(?<=[\w$)\]])\.([a-zA-Z]+)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
   const lines=source.split('\n'),counts=new Map(),values=new Map();
   const reserved=new Set(['call','MODE','logout','loading','#moodChoices .mood-btn']);
   function literal(token,line,i){
@@ -147,7 +181,10 @@ export function compactDomCalls(source){
   const eligible=lines.map(line=>{
     if(/^\s*var RELEASE_INFO\s*=/.test(line))end=/^\s*};\s*$/;
     if(/^\s*async function decodeHeifBitmap\(/.test(line))end=/^\s*async function runHeifWorker\(/;
-    const ok=!end&&!/[\/\\]/.test(line);
+    // Only quoted slashes are safe. Opening regex, comment and division
+    // tokens remain visible even when their bodies contain quote marks.
+    const ok=!end&&(!/[\/\\]/.test(line)||
+      !/['"\/\\]/.test(line.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g,'')));
     if(end&&end.test(line))end=null;
     return ok;
   });
@@ -159,7 +196,8 @@ export function compactDomCalls(source){
       if(value)counts.set(value,(counts.get(value)||0)+1);
     }
   });
-  let constants=declarations.slice(0,-1);
+  const aliases=propertyNames(source);
+  let constants='const '+properties.map(name=>aliases.get(name)+"='"+name+"'").join(',');
   for(const [value,n] of [...counts].sort((a,b)=>b[1]-a[1])){
     const alias=valueAlias(values.size+2);
     const entry=','+alias+"='"+value+"'";

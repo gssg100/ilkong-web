@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import vm from 'node:vm';
 
-const source=['home','nursery','outbox','stickers'].map(name=>
+const source=['home','nursery','outbox','stickers','poststickers'].map(name=>
   readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8')).join('\n');
 
 function element(){

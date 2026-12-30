@@ -49,6 +49,14 @@ test('reply context and grouped reactions use sticker labels without changing po
   assert.equal(f.c.stickerPreview('ㄱ'.repeat(44)+'〔일콩·',48),'ㄱ'.repeat(44)+'…');
 });
 
+test('a comment can quote a post drawing while keeping its own comment sticker format',async()=>{
+  const f=fixture(),event={...row('test'),title:'댓글',context:f.c.postStickerToken(1),preview:f.c.stickerToken(3)};
+  const before=JSON.stringify(event);
+  f.c.chooseNews('all');f.request().resolve(data([event]));await tick();
+  assert.deepEqual(f.el('newsList').children[0].children[0].children.slice(-2).map(x=>x.textContent),['“[푹 자]”','[토닥토닥]']);
+  assert.equal(JSON.stringify(event),before);
+});
+
 test('draft list uses a readable reply label, confirms dismissal, and keeps original retry data',()=>{
   const f=fixture(),r={postId:'p',parent:'c',name:'별',value:f.c.stickerToken(1)};
   const before=JSON.stringify(r),list=f.el('drafts');

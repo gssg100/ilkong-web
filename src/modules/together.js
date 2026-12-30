@@ -163,7 +163,9 @@
             if(field.disabled||state.commentComposing)return;
             var value=field.value+(field.value?' ':'')+phrase;
             if(value.length>field.maxLength){toast('입력할 수 있는 글자 수를 넘었어.');return;}
-            field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();keepReplyVisible();
+            if(field.drawText)field.drawText(value.slice(field.value.length),field.value.length,field.value.length);
+            else{field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();}
+            keepReplyVisible();
           }));
         });
         panel.appendChild(box);

@@ -211,6 +211,7 @@
       }
       function syncAnswerField(){
         var match=el('postBody').value.match(/^Q\.[ \t]+([^\r\n]+)\r?\nA\.[ \t]?([\s\S]*)$/);
+        if(match&&el('postBody').editor)match=null;
         state.answerPrompt=match?match[1]:'';
         text(el('answerPrompt'),state.answerPrompt);
         showAnswerContext();

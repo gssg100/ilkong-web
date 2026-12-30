@@ -617,7 +617,7 @@
         button.setAttribute('aria-expanded',open?'true':'false');
         var post=!open&&state.viewerAlbum&&state.viewerPost;
         text(el('viewerAction'),open?'사진으로 돌아가기':'이 기록 보기');
-        var caption=post&&(titleForDisplay(post.title,post.body)||String(post.body||'').trim().split('\n')[0])||'';
+        var caption=post&&(titleForDisplay(post.title,post.body)||postStickerText(post.body).trim().split('\n')[0])||'';
         text(el('viewerCaption'),previewText(caption,100));
         el('viewerCaption').classList.toggle('hidden',!caption);
         text(el('viewerTitle'),open?'사진을 남긴 기록':post?[String(post.recordDate||'').replace(/-/g,'.'),post.authorName].filter(Boolean).join(' · ')||'기록 사진':'기록 사진');
@@ -638,7 +638,7 @@
         text(el('viewerRecordMeta'),[isFinite(calendarDay(post.recordDate))?formatKoreanDate(post.recordDate):'',post.authorName,post.category].filter(Boolean).join(' · '));
         text(el('viewerRecordTitle'),title||'사진 기록');
         var body=String(post.body||'').trim();
-        el('viewerRecordBody').innerHTML=body?searchHighlightedHtml(body,recordSearchQuery()):title?'':'이 기록은 사진만 남겼어.';
+        el('viewerRecordBody').innerHTML=body?postStickerMarkup(post,recordSearchQuery()):title?'':'이 기록은 사진만 남겼어.';
         var comments=Array.isArray(post.comments)?post.comments:[];
         el('viewerRecordDiscussion').classList.toggle('hidden',!comments.some(function(comment){return !comment.deleted;}));
         if(comments.length) renderCommentList(el('viewerRecordComments'),post,true);
@@ -660,7 +660,7 @@
                 if(settled)return;
                 // 조합 종료 뒤 늦게 오는 마지막 글자까지 원래 글에 저장한다.
                 var sequence=state.viewerSequence,album=state.viewerAlbum;
-                input.blur();
+                (input.editor||input).blur();
                 setTimeout(function(){
                   if(state.viewerAlbum===album&&sequence===state.viewerSequence)moveViewer(delta,true);
                 },210);

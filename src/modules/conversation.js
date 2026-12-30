@@ -63,7 +63,7 @@
         input.value=value;
         renderReplyTarget(postId,input.closest('.comments-panel').querySelector('.reply-target'),input);
         if(input.id==='photoMessage')syncPhotoDraft(postId,value);
-        input.focus();
+        (input.editor||input).focus();
         if(input.id!=='photoMessage')keepReplyVisible();
       }
       function showThreadDrafts(root){
@@ -92,7 +92,7 @@
       }
       function keepReplyVisible(){
         var field=document.activeElement;
-        if(!field||!field.classList.contains('comment-input'))return;
+        if(!field||!field.classList.contains('comment-input')&&!field.stickerSource)return;
         clearTimeout(state.replyViewportTimer);
         state.replyViewportTimer=setTimeout(function(){
           if(document.activeElement!==field||!field.isConnected)return;
@@ -273,7 +273,14 @@
           title.textContent=newsReactionTitle(n)+'  ›';
           snippet.textContent=newsPreview(n)||'기록 보기';
           jump.append(meta,title);
-          if(n.context){var context=document.createElement('small');context.textContent='“'+(n.commentId&&(n.title==='답글'||n.kind)?stickerPreview(n.context,48):n.context)+'”';jump.appendChild(context);}
+          if(n.context){
+            var context=document.createElement('small'),quote=n.context;
+            if(n.commentId){
+              if(n.title!=='답글'&&quote.includes('\u2063['))quote=stickerPreview(quote,48,true);
+              else if(n.title==='답글'||n.kind)quote=stickerPreview(quote,48);
+            }
+            context.textContent='“'+quote+'”';jump.appendChild(context);
+          }
           jump.appendChild(snippet);row.appendChild(jump);
           if(n.type==='handover'&&!n.mine&&!n.confirmed){
             var ack=reactionButton('secondary','확인했어',function(){
@@ -402,10 +409,10 @@
           }
           if(options.source)checkTaskOrigin(options.source,post,commentId);
           paintNewsSummary();
-          if(options.write||d&&!d.edit)card.querySelector('.comment-form textarea').focus();
+          if(options.write||d&&!d.edit){var entry=card.querySelector('.comment-form textarea');(entry.editor||entry).focus();}
           if(d&&d.edit){
             var item=card.querySelector('[data-comment-id="'+cssEscape(d.parent)+'"]');
-            if(item&&item.querySelector('.comment-edit-input'))item.querySelector('.comment-edit-input').focus();
+            if(item&&item.querySelector('.comment-edit-input')){var edit=item.querySelector('.comment-edit-input');(edit.editor||edit).focus();}
             else{var saved=document.createElement('p');text(saved,'기기에 남은 수정본 · '+d.value);root.prepend(saved);}
           }
         }).catch(function(error){

@@ -20,7 +20,7 @@ function fixture(news,over={}){
     callApi:(name,args)=>{calls.push([name,...args]);return over.fail&&over.fail()?Promise.reject(Error('x')):Promise.resolve({ok:1});},unwrap:v=>v,
     paintNewsSummary(){c.paintNewPosts();},overlayOpen:()=>!!c.overlay,cssEscape:v=>v,composerDraftLocked:()=>false,
     openHomeComposer:()=>composer++,openComposer:()=>{composer++;el('composer').hidden=false;},addFiles:f=>added.push(...f)});
-  vm.runInContext(module,c);
+  vm.runInContext(read('modules/stickers.js')+module,c);
   return {c,el,calls,opened,later:ms=>{now+=ms;},get clicks(){return clicks;},get composer(){return composer;},added};
 }
 const fresh=(id,extra={})=>({type:'post',postId:id,title:'새 기록',preview:id+' 글',authorName:'하콩',createdAt:1,isNew:true,...extra});
@@ -33,6 +33,13 @@ test('the newest unseen record is on the home card, with its first photo, and op
   assert.equal(photo.image,'i1');assert.equal(words.children[0].textContent,'하콩의 새 글 · 사진 2장 · 09:20');assert.equal(words.children[1].textContent,'a 글');
   assert.equal(f.el('allNewPosts').textContent,'새 글 2개 모두 보기 ›');
   f.el('openNewPost').onclick();assert.deepEqual(f.opened,['a']);
+});
+test('the home card reads the post label while keeping the full post token for later',()=>{
+  const n=fresh('a',{preview:'앞 \u2063[푹 자]\u2063 뒤'}),f=fixture([n]);
+  const before=JSON.stringify(n);
+  f.c.paintNewPosts();
+  assert.equal(f.el('openNewPost').children[0].children[1].textContent,'앞 [푹 자] 뒤');
+  assert.equal(JSON.stringify(n),before);
 });
 test('nothing new shows no card, and an old server without the mark changes nothing',()=>{
   const f=fixture([{...fresh('a'),isNew:undefined}]);f.c.paintNewPosts();

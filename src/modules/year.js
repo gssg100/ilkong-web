@@ -133,7 +133,7 @@
         if(size>120)root.appendChild(duoNode('p','글이 120개를 넘어서 각 달의 화면에서 나눠 책을 만들 수 있어.','year-note'));
       }
       function yearSearchFilters(year,month,photo,query){
-        var filters={photo:photo,query:query.trim()};
+        var filters={photo:photo,query:postStickerText(query).trim()};
         if(month!=='all'){
           if(month)filters.month=year+'-'+month;
           else {filters.from=year+'-01-01';filters.to=year+'-12-31';}
@@ -173,7 +173,7 @@
             openDiscussion(p.id,matched&&matched.id||'',{back:'yearSheet'});
           },'year-result');
           if(state.discussion&&state.discussion.yearTop!==undefined&&state.discussion.id===p.id)state.discussion.focus=btn;
-          var line=duoNode('span'),snippet=matched?'댓글 · '+stickerText(matched.content):[p.title,p.body].filter(Boolean).join(' · ');
+          var line=duoNode('span'),snippet=matched?'댓글 · '+stickerText(matched.content):[p.title,postStickerText(p.body)].filter(Boolean).join(' · ');
           line.innerHTML=searchHighlightedHtml(searchSnippet(snippet||'사진 기록',q),q);
           btn.append(duoNode('small',[p.recordDate,p.authorName,p.images&&p.images.length?'사진 '+p.images.length+'장':''].filter(Boolean).join(' · ')),line);
           return btn;
