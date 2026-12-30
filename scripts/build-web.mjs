@@ -85,13 +85,41 @@ const properties=[
   'viewerSequence','verification','tripBaseline','toLocaleString','taskChanging',
   'selectedUser','restorePoint','restoreFilters','refreshPromise','pushLocalError',
   'lastTapAt','hasOwnProperty','fillStyle','draftSaveTimer','rangeTo',
-  'lastPlanErrorCode','imageBatchSupport','dueDate'
+  'lastPlanErrorCode','imageBatchSupport','dueDate',
+  'message','title','status','items','children',
+  'newsJob','expiring','height','homeSnapshotPersistChain','careHome',
+  'start','parse','imagePersistChain','loaded','close',
+  'systolic','startAt','requestedDate','reason','promise',
+  'parentElement','letterInfo','lastSyncError','getPropertyValue','focusedCommentId',
+  'editExistingPhotoCount','dataUrl','confirmedBase','autoRefreshTimer','supplements',
+  'removeChild','planPromise','pinsVersion','loadingMore','lastGuide',
+  'checkupEdit','beginPath','yearJob','variant','oninput',
+  'missing','getSubscription','topics','sections','questionText',
+  'pullDistance','planRevision','parent','changeReturn','autocomplete',
+  'unshift','startsWith','seenPosts','screen','scheduleFailed',
+  'replaceImageId','queuedView','planError','pinning','newsPaging',
+  'maxLength','index','imageFallbackTimers','histories','getUTCDate',
+  'expiredComment','enabled','clientY','clientX','changedTouches',
+  'careFlushTimer','caption','baseFields','strokeStyle','shiftJob',
+  'photoSearch','parentId','openDate','milkMissing','innerHeight',
+  'getUTCMonth','foodMissing','checkupDday','baseVersion','arrayBuffer',
+  'selectedIndex','saveEditDraft','reverse','profileLatest','lastRefreshAt',
+  'getUTCMinutes','getTime','draft','bloodPressure','ageDays'
 ];
 const letters='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // Use a second letter for additional frequent names, keeping existing aliases stable.
 function propertyAlias(i){
   const n=letters.length;
   return '$'+(i<n?'':letters[Math.floor(i/n)-1])+letters[i%n];
+}
+// Two suffix positions also allow a digit next to a letter. These names
+// are distinct from the all-letter property aliases and the decimal ids.
+function valueAlias(index){
+  if(index<100)return '$'+index;
+  const n=index-100,slot=Math.floor(n/letters.length);
+  if(slot>=20)return '$'+(index-20*letters.length);
+  const digit=String(slot%10),letter=letters[n%letters.length];
+  return '$'+(slot<10?digit+letter:letter+digit);
 }
 const aliases=new Map(properties.map((name,i)=>[name,propertyAlias(i)]));
 if(properties.length>letters.length*(letters.length+1)||aliases.size!==properties.length)throw Error('Invalid property alias table');
@@ -103,7 +131,7 @@ export function compactDomCalls(source){
   // Pool plain quoted values only where the adjacent punctuation already
   // requires an expression. Leave keys, directives, API names and release
   // guards literal. Nothing here evaluates a string or retains a DOM node.
-  if(/\$(?:[2-9]|[01]\d)/.test(source))throw Error('Reserved id alias');
+  if(/\$(?:[2-9]|[01](?:[\da-zA-Z]|\\u)|[a-zA-Z]\d)/.test(source))throw Error('Reserved id alias');
   const pattern=/(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'[^']*'|"[^"]*"|(?<=[\w$)\]])\.([a-zA-Z]+)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
   const lines=source.split('\n'),counts=new Map(),values=new Map();
   const reserved=new Set(['call','MODE','logout','loading','#moodChoices .mood-btn']);
@@ -133,7 +161,7 @@ export function compactDomCalls(source){
   });
   let constants=declarations.slice(0,-1);
   for(const [value,n] of [...counts].sort((a,b)=>b[1]-a[1])){
-    const alias='$'+(values.size+2);
+    const alias=valueAlias(values.size+2);
     const entry=','+alias+"='"+value+"'";
     if((Buffer.byteLength(value)+2-alias.length)*n<=Buffer.byteLength(entry))continue;
     values.set(value,alias);constants+=entry;

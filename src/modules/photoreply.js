@@ -1,16 +1,15 @@
       function paintPhotoReactions(){
         var post=state.viewerPost,busy=!!(post&&state.engagementBusy[post.id]);
-        el('photoActions').querySelectorAll('[data-mood]').forEach(function(button){
-          var index=reactionOptions.findIndex(function(option){return option[0]===button.dataset.mood;});
-          var selected=!!(post&&post.reactions&&post.reactions.my===button.dataset.mood);
-          if(index>=0){
-            button.replaceChildren(beanIcon(beanSlot(),index));
-            button.title=reactionActionLabel(button.dataset.mood,selected);
-            button.setAttribute('aria-label',button.title);
-          }
-          button.disabled=busy;
-          button.setAttribute('aria-pressed',String(selected));
-        });
+        var button=el('photoReact'),mine=post&&post.reactions&&post.reactions.my;
+        var index=reactionOptions.findIndex(function(option){return option[0]===mine;});
+        var label=mine?'내 공감 · '+(index<0?mine:reactionOptions[index][1]):'이 글에 공감';
+        button.replaceChildren();
+        if(index>=0)button.appendChild(beanIcon(beanSlot(),index));
+        button.append(label);
+        button.setAttribute('aria-label',mine?'이 글에 공감 · '+label+' · 변경 또는 취소':label);
+        button.setAttribute('aria-pressed',String(!!mine));
+        // Keep keyboard focus on the opener while the selected reaction is saving.
+        button.setAttribute('aria-disabled',String(busy));
         el('photoSend').disabled=busy;
       }
       function syncPhotoDraft(postId,value){
@@ -37,7 +36,7 @@
         box.classList.toggle('writing',on);
         el('photoComment').classList.toggle('hidden',!on);
         el('photoWrite').setAttribute('aria-expanded',on?'true':'false');
-        text(el('photoWrite'),on?'접기':'한마디');
+        text(el('photoWrite'),on?'접기':'댓글 쓰기');
         if(!on){
           input.pendingComment=null;
           input.replyParent=null;
@@ -56,14 +55,14 @@
         fitPhotoReply();input.focus({preventScroll:true});
       }
       function bindPhotoReply(){
-        el('photoActions').querySelectorAll('[data-mood]').forEach(function(button){
-          button.onclick=function(){if(state.viewerPost&&photoTargetReady())toggleReactionAction(state.viewerPost.id,button.dataset.mood);};
-        });
+        el('photoReact').onclick=function(){
+          if(state.viewerPost&&!state.engagementBusy[state.viewerPost.id]&&photoTargetReady())openReactionPicker(state.viewerPost,null,null,true);
+        };
         el('photoWrite').onclick=function(){
           if(state.viewerPost&&photoTargetReady())togglePhotoWriting(el('photoComment').classList.contains('hidden'));
         };
         var input=el('photoMessage'),form=input.closest('.comment-form');
-        form.prepend(insertButton(null,input));
+        input.after(insertButton(null,input));
         attachStickerDraft(input,form);
         input.addEventListener('input',function(){
           if(!input.dataset.postId)return;

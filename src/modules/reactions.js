@@ -3,7 +3,7 @@
         ['❤️','사랑해'],['🤗','안아줄게'],['💪','힘내']
       ];
       function reactionOwner(person){
-        return person.mine?'내 반응':(String(person.name||'').trim()||'상대')+'의 반응';
+        return person.mine?'내 공감':(String(person.name||'').trim()||'상대')+'의 공감';
       }
       function reactionQuote(emoji){
         var option=reactionOptions.find(function(o){return o[0]===emoji;});
@@ -58,7 +58,7 @@
           var slot=person.mine?mine:1-mine;
           var index=reactionOptions.findIndex(function(o){return o[0]===person.emoji;});
           if(index<0||slots[slot])return null;
-          slots[slot]={slot:slot,index:index,owner:reactionOwner(person),quote:reactionQuote(person.emoji)};
+          slots[slot]={slot:slot,index:index,owner:reactionOwner(person),label:reactionOptions[index][1]};
         }
         var beans=slots.filter(Boolean);
         if(!beans.length)return null;
@@ -67,12 +67,12 @@
         var kind=x===3&&y===3?'love whole':x===4||y===4?'love hug':x===3||y===3?'love':'shine';
         return {beans:beans,kind:kind+(slots[0].index===4?' left-hug':'')+(slots[1].index===4?' right-hug':''),title:beanTitles[x][y-x]};
       }
-      function drawBeans(root,scene){
+      function drawBeans(root,scene,compact){
         var art=document.createElement('span'),words=document.createElement('span');
         art.className='bean-pair '+scene.kind;
         words.className='bean-words';
         scene.beans.forEach(function(b){art.appendChild(beanIcon(b.slot,b.index));});
-        if(scene.title){
+        if(scene.title&&!compact){
           var title=document.createElement('b');
           title.textContent=scene.title;
           words.appendChild(title);
@@ -80,27 +80,39 @@
         scene.beans.forEach(function(b){
           var line=document.createElement('span'),owner=document.createElement('span'),quote=document.createElement('strong');
           line.className='bean-line';
-          owner.textContent=b.owner+' ';
-          quote.textContent=b.quote;
+          owner.textContent=b.owner+' · ';
+          quote.textContent=b.label;
           line.append(owner,quote);
           words.appendChild(line);
         });
         root.append(art,words);
       }
+      function reactionKind(comment){
+        return comment?(comment.parentId?'답글':'댓글'):'글';
+      }
       function paintPeople(root,reactions,post,comment){
         root.replaceChildren();
         var scene=beanScene(reactions);
-        if(scene){
-          var badge=post?reactionButton('bean-scene','',function(){openReactionPicker(post,comment);}):document.createElement('span');
+        if(post){
+          var kind=reactionKind(comment),mine=reactions&&reactions.my;
+          var button=reactionButton(comment?'comment-action comment-react':'reaction-btn reaction-more','',function(){openReactionPicker(post,comment);});
+          if(scene){
+            button.className+=' bean-scene';
+            drawBeans(button,scene,true);
+          }
+          if(!scene)button.append(comment?'공감':'이 글에 공감');
+          button.setAttribute('aria-haspopup','dialog');
+          button.setAttribute('aria-pressed',String(!!mine));
+          var label=scene?(scene.title?scene.title+' · ':'')+scene.beans.map(function(b){return b.owner+' · '+b.label;}).join(', '):'';
+          button.setAttribute('aria-label','이 '+kind+'에 공감'+(label?' · '+label:'')+(mine?' · 변경 또는 취소':''));
+          root.appendChild(button);
+        }else if(scene){
+          var badge=document.createElement('span');
           badge.className='bean-scene';
           drawBeans(badge,scene);
-          if(post){
-            badge.setAttribute('aria-haspopup','dialog');
-            badge.setAttribute('aria-label',(scene.title?scene.title+' · ':'')+scene.beans.map(function(b){return b.owner+' '+b.quote;}).join(', ')+' · 공감 크게 보기');
-          }
           root.appendChild(badge);
-          return;
         }
+        if(scene)return;
         // Unknown icons from another version retain the original text presentation.
         reactionPeople(reactions).forEach(function(person){
           var label=document.createElement('span');
@@ -132,7 +144,7 @@
         input.dispatchEvent(new Event('input',{bubbles:true}));
         input.focus();
       }
-      function openReactionPicker(post,comment,input){
+      function openReactionPicker(post,comment,input,photo){
         if(!state.session||state.engagementBusy[post.id]) return;
         if(input)return openStickerPicker(post,input);
         var dialog=el('reactionPicker'),grid=el('reactionChoices');
@@ -142,19 +154,15 @@
         stage.replaceChildren();
         var scene=beanScene(target.reactions);
         if(scene)drawBeans(stage,scene);
-        var kind=comment?(comment.parentId?'답글':'댓글'):'기록';
-        text(el('reactionTitle'),scene&&scene.title?'짝꿍 공감':kind+'에 공감하기');
+        text(el('reactionTitle'),'이 '+reactionKind(comment)+'에 공감');
         text(el('reactionContext'),(target.authorName?target.authorName+' · ':'')+(comment?stickerText(comment.content):post.title||post.body||'사진 기록'));
-        text(el('reactionHelp'),mine?'다른 표정을 누르면 바뀌고, 같은 표정을 다시 누르면 내 반응만 취소돼.':'표정을 고르면 바로 공감해. 둘이 공감하면 짝꿍 장면이 완성돼.');
-        var tag=document.createElement('div');
-        tag.className='bean-tag';
-        tag.textContent=(slot?'꽃콩':'새싹콩')+'으로 공감하기';
-        stage.appendChild(tag);
+        text(el('reactionHelp'),mine?'바로 반영돼요. 같은 표정을 누르면 내 공감만 취소돼요.':'표정을 고르면 바로 공감해요.');
         grid.replaceChildren();
         reactionOptions.forEach(function(option,index){
           var emoji=option[0],button=reactionButton('reaction-choice','',function(){
-            if(!dialog.open||!state.session||state.session.token!==owner)return;
+            if(!dialog.open||!grid.contains(button)||!state.session||state.session.token!==owner)return;
             dialog.close();
+            if(photo&&(state.viewerPost!==post||!photoTargetReady()))return;
             toggleReactionAction(post.id,emoji,id);
           });
           button.appendChild(beanIcon(slot,index));
@@ -166,34 +174,18 @@
         dialog.showModal();dialog.scrollTop=0;
       }
       function insertButton(post,input){
-        var button=reactionButton('insert-emoji','스티커',function(){
+        var button=reactionButton('insert-emoji','그림 넣기',function(){
           var target=post||state.viewerPost;
           if(target&&(post||input.dataset.postId===target.id&&photoTargetReady()))openReactionPicker(target,null,input);
         });
         button.prepend(stickerIcon(3));
-        button.setAttribute('aria-label','스티커와 이모티콘 넣기');
+        button.setAttribute('aria-label','그림 넣기 · 스티커와 이모지');
         button.setAttribute('aria-haspopup','dialog');
         return button;
       }
       function renderQuickReactions(engagement,post){
         var root=engagement.querySelector('.reaction-row'),reactions=post.reactions||{};
-        root.replaceChildren();
-        reactionOptions.slice(0,3).forEach(function(option,index){
-          var emoji=option[0],mine=reactions.my===emoji;
-          var button=reactionButton('reaction-btn'+(mine?' active':''),'',function(){toggleReactionAction(post.id,emoji);});
-          button.appendChild(beanIcon(beanSlot(),index));
-          button.title=reactionActionLabel(emoji,mine);
-          button.dataset.emoji=emoji;
-          button.setAttribute('aria-label',button.title);
-          button.setAttribute('aria-pressed',String(mine));
-          root.appendChild(button);
-        });
-        var more=reactionButton('reaction-btn reaction-more','더보기',function(){openReactionPicker(post);});
-        more.setAttribute('aria-label','공감할 표정 더 보기');
-        more.setAttribute('aria-haspopup','dialog');
-        more.setAttribute('aria-pressed',String(!!reactions.my&&!root.querySelector('.active')));
-        root.appendChild(more);
-        paintPeople(engagement.querySelector('.post-people'),reactions,post);
+        paintPeople(root,reactions,post);
         var summary=engagement.querySelector('.thread-reactions');
         summary.replaceChildren();
         var received=[];
@@ -267,11 +259,11 @@
               if(pair)pair.classList.add('bean-join');
             }
             if(focused&&card.isConnected){
-              var selector=commentId?'[data-comment-id="'+cssEscape(commentId)+'"] .comment-react':'.reaction-btn[data-emoji="'+emoji+'"]';
-              var button=card.querySelector(selector)||card.querySelector('.reaction-more');
+              var selector=commentId?'[data-comment-id="'+cssEscape(commentId)+'"] .comment-react':'.reaction-more';
+              var button=card.querySelector(selector);
               if(button) button.focus({preventScroll:true});
             }
-            toast(desired?(current?'내 반응을 '+reactionQuote(desired)+'로 바꿨어.':reactionQuote(desired)+'로 공감했어.'):'내 반응을 취소했어.');
+            toast(desired?(current?'내 공감을 '+reactionQuote(desired)+'로 바꿨어.':reactionQuote(desired)+'로 공감했어.'):'내 공감을 취소했어.');
           })
           .catch(function(error){
             if(!state.session||state.session.token!==token) return;

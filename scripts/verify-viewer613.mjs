@@ -25,12 +25,12 @@ function setup(){
       remove:k=>classes.delete(k),add:k=>classes.add(k)
     },setAttribute(k,v){this.attrs[k]=v;},append(...children){this.children.push(...children);},
     replaceChildren(...els){this.children=els;},appendChild(child){this.children.push(child);},addEventListener(k,f){this[k]=f;},
-    closest:()=>el('form'),prepend(n){this.children.unshift(n);},querySelector:()=>el('status'),querySelectorAll:()=>[mood],
+      closest:()=>el('form'),after(n){this.next=n;},querySelector:()=>el('status'),
     getBoundingClientRect:()=>({top:800,bottom:880}),scrollIntoView(){scrolled.push(this);},
     blur(){},focus(){focused.push(this);c.document.activeElement=this;}};
   }
   const el=id=>nodes[id]||=node();
-  const mood=node();mood.dataset.mood='❤️';
+  const mood=el('photoReact');
   const posts=[
     {id:'a',recordDate:'2026-12-02',authorName:'A',title:'first',images:[{id:'a1'}],reactions:{my:'❤️'}},
     {id:'b',recordDate:'2026-11-14',authorName:'B',title:'',body:'second\nthird',images:[{id:'b1'},{id:'b2'}]},
@@ -45,11 +45,11 @@ function setup(){
     observeImage(){},cssEscape:x=>x,viewerZoom:{},zoomReset(){},focusFirstInDialog(){},
     setTimeout:f=>timers.push(f),text:(n,s)=>n.textContent=s,show:n=>n.classList.toggle('hidden',false),hide:n=>n.classList.toggle('hidden',true),
     insertButton:()=>node(),attachStickerDraft(input){input.stickerBox=node();},
-    renderReplyTarget(postId,box,input){input.placeholder=state.replyTargets[postId]?'답글 남기기':'한마디 남기기';},
+    renderReplyTarget(postId,box,input){input.placeholder=state.replyTargets[postId]?'답글 남기기':'댓글 남기기';},
     restoreThread(){},replyStatus(){},fitPhotoReply(){},syncPhotoDraft(){},toast(){},
     isImeComposing:()=>!!state.composing,
     rememberCommentDraft:n=>{state.commentDrafts[n.dataset.postId]=n.value;},
-    addCommentAction:(id,s)=>sent.push([id,s]),toggleReactionAction:(id,s)=>sent.push([id,s]),
+    addCommentAction:(id,s)=>sent.push([id,s]),openReactionPicker:(post,comment,input,photo)=>sent.push(['picker',post.id,comment,input,photo]),
     renderViewer(){state.viewerSequence=(state.viewerSequence||0)+1;painted.push(state.viewerImages[state.viewerIndex].id);}
   });
   vm.runInContext(source,c);
@@ -67,20 +67,20 @@ test('album follows displayed month order and deduplicated photo ids; wrap updat
   assert.equal(el('viewerTitle').textContent,'2026.12.02 · A');
   assert.equal(el('viewerCaption').textContent,'first');
   assert.equal(mood.attrs['aria-pressed'],'true');
-  assert.equal(mood.attrs['aria-label'],'“사랑해” 공감 취소하기');
+  assert.equal(mood.attrs['aria-label'],'이 글에 공감 · 내 공감 · 사랑해 · 변경 또는 취소');
   assert.equal(mood.children[0].className,'bean sprout3');
   c.moveViewer(1);
   assert.equal(state.viewerPost.id,'b');
   assert.equal(el('viewerTitle').textContent,'2026.11.14 · B');
   assert.equal(el('viewerCaption').textContent,'second');
   assert.equal(mood.attrs['aria-pressed'],'false');
-  assert.equal(mood.attrs['aria-label'],'“사랑해”로 공감하기');
+  assert.equal(mood.attrs['aria-label'],'이 글에 공감');
   c.moveViewer(1);c.moveViewer(1);
   assert.equal(state.viewerPost.id,'c');
   c.moveViewer(1);
   assert.deepEqual(painted,['a1','b1','b2','c1','a1']);
 });
-test('comment and reaction belong to the visible post, preserving separate drafts and reply parent',()=>{
+test('comment and picker belong to the visible post, preserving separate drafts and reply parent',()=>{
   const {open,c,state,el,sent,mood}=setup();
   state.replyTargets.a={id:'parent'};
   open(0);el('photoWrite').onclick();
@@ -95,7 +95,7 @@ test('comment and reaction belong to the visible post, preserving separate draft
   el('photoSend').onclick();mood.onclick();
   c.moveViewer(-1);c.moveViewer(-1);el('photoWrite').onclick();
   assert.equal(input.value,'초안 A');assert.equal(input.placeholder,'답글 남기기');
-  assert.deepEqual(sent,[['b','초안 B'],['b','❤️']]);
+  assert.deepEqual(sent,[['b','초안 B'],['picker','b',null,null,true]]);
 });
 test('delayed final Korean composition stays with A; closing prevents delayed movement',()=>{
   const {open,c,state,el,painted,step}=setup();

@@ -22,7 +22,7 @@ function restoreStyles(page){
 function expandDomCalls(script){
   const header="(function () {'use strict';";
   assert.ok(script.startsWith(header));
-  const declaration=script.slice(header.length).match(/^const ((?:\$(?:[a-zA-Z]{1,2}|\d+)='[a-zA-Z0-9가-힣. #?!:_·…()_-]+',)*\$(?:[a-zA-Z]{1,2}|\d+)='[a-zA-Z0-9가-힣. #?!:_·…()_-]+');/);
+  const declaration=script.slice(header.length).match(/^const ((?:\$(?:[a-zA-Z]{1,2}|\d[a-zA-Z]|[a-zA-Z]\d|\d+)='[a-zA-Z0-9가-힣. #?!:_·…()_-]+',)*\$(?:[a-zA-Z]{1,2}|\d[a-zA-Z]|[a-zA-Z]\d|\d+)='[a-zA-Z0-9가-힣. #?!:_·…()_-]+');/);
   assert.ok(declaration);
   const names=new Map();
   for(const part of declaration[1].split(',')){
@@ -33,7 +33,7 @@ function expandDomCalls(script){
   const body=script.slice(header.length+declaration[0].length);
   // An arbitrary five- or six-byte sequence, including "[$H]", can occur by
   // coincidence inside the base-90 HEIF archive. Compare it verbatim.
-  return header+body.replace(/unpack90\('[^']*'\)|(\$(?:[2-9]\d*|[01]\d+))|\[(\$[a-zA-Z]{1,2})\]/g,(all,id,key)=>{
+  return header+body.replace(/unpack90\('[^']*'\)|(\$(?:\d[a-zA-Z]|[a-zA-Z]\d|[2-9]\d*|[01]\d+))|\[(\$[a-zA-Z]{1,2})\]/g,(all,id,key)=>{
     if(id){assert.ok(names.has(id));return "'"+names.get(id)+"'";}
     if(!key)return all;
     assert.ok(names.has(key));
@@ -111,6 +111,22 @@ test('id aliases share only names and leave strings, member calls and repeated l
   assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
   assert.throws(()=>compactDomCalls(src.replace('var hits','var $2')),/Reserved id/);
 });
+test('mixed id aliases round-trip every boundary before returning to decimal ids',()=>{
+  const rows=Array.from({length:1150},(_,i)=>"'선택 항목 "+i+"'").join(',');
+  const src=["    (function () {","      'use strict';",
+    "var one=["+rows+"],two=["+rows+"],three=["+rows+"];",
+    "var lookup={},values=one.map(function(x,i){lookup[x]=i;return lookup[two[i]]+lookup[three[i]];});",
+    "return values.join(',')+'a'.replace(/(a)/,'$1');","    })();"].join('\n');
+  const out=compactDomCalls(src);
+  for(const [i,key] of [[99,'$99'],[100,'$0a'],[619,'$9Z'],[620,'$a0'],[1139,'$Z9'],[1140,'$100']]){
+    assert.ok(out.includes(key+"='선택 항목 "+(i-2)+"'"),key);
+  }
+  assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
+  assert.equal(vm.runInNewContext(out),vm.runInNewContext(src));
+  for(const key of ['$0a','$1Z','$9Z','$a0','$Z9','$1\\u005A']){
+    assert.throws(()=>compactDomCalls(src.replace('var one=', 'var '+key+'=')),/Reserved id/);
+  }
+});
 test('pooled labels remain ordinary string values without changing keys, directives or function names',()=>{
   const src=["    (function () {","      'use strict';",
     "var a=['가상 항목','가상 항목','가상 항목'];",
@@ -144,7 +160,7 @@ test('release metadata, API calls and isolated worker text do not rely on pooled
 test('serialized HEIF worker functions do not depend on app-scope aliases',()=>{
   const worker=part(shipped,'script').split('async function decodeHeifBitmap(')[1].split('async function runHeifWorker(')[0];
   assert.ok(worker.includes('async function heifWorkerMessage('));
-  assert.doesNotMatch(worker,/\[\$[A-Za-z]{1,2}\]|\$\d+/);
+  assert.doesNotMatch(worker,/\[\$[A-Za-z]{1,2}\]|\$\d+|\$[A-Za-z]\d/);
 });
 
 // Compare every character at the original line boundaries. A missing newline

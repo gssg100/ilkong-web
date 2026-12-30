@@ -40,8 +40,8 @@ test('all 36 pairs look the same to either viewer, in either server order',()=>{
       assert.equal(lines.length,2);
       for(const [n,line] of lines.entries()){
         assert.equal(line.className,'bean-line');
-        assert.equal(line.children[0].textContent,n===ctx.beanSlot()?'내 반응 ':'B의 반응 ');
-        assert.equal(line.children[1].textContent,'“'+labels[n===0?i:j]+'”');
+        assert.equal(line.children[0].textContent,n===ctx.beanSlot()?'내 공감 · ':'B의 공감 · ');
+        assert.equal(line.children[1].textContent,labels[n===0?i:j]);
       }
       const actual=[scene.title,scene.kind,art.children.map(x=>x.className)];
       if(reference)assert.deepEqual(actual,reference);
@@ -66,11 +66,11 @@ test('solo and blank scenes never manufacture the other person or imply a read',
       assert.equal(scene.beans.length,1);
       assert.equal(scene.beans[0].slot,mine?ctx.beanSlot():1-ctx.beanSlot());
       assert.equal(scene.title,'');
-      assert.equal(scene.beans[0].owner,mine?'내 반응':'B의 반응');
-      assert.equal(scene.beans[0].quote,'“'+labels[i]+'”');
+      assert.equal(scene.beans[0].owner,mine?'내 공감':'B의 공감');
+      assert.equal(scene.beans[0].label,labels[i]);
       const root=ctx.document.createElement('div');
-      ctx.paintPeople(root,{people:[person]},{id:'p'});
-      assert.equal(root.children[0].attrs['aria-label'],(mine?'내 반응':'B의 반응')+' “'+labels[i]+'” · 공감 크게 보기');
+      ctx.paintPeople(root,{my:mine?keys[i]:'',people:[person]},{id:'p'});
+      assert.equal(root.children[0].attrs['aria-label'],'이 글에 공감 · '+(mine?'내 공감':'B의 공감')+' · '+labels[i]+(mine?' · 변경 또는 취소':''));
       assert.equal(ctx.beanScene({people:[person,person]}),null);
     }
   }
@@ -90,13 +90,14 @@ test('unknown reactions render plain text only and read-only records have no cli
   const ctx=boot(),root=ctx.document.createElement('div');
   const bad='<img src=x>';
   ctx.paintPeople(root,{people:[{mine:false,emoji:bad,name:bad}]},{id:'p'});
-  assert.equal(root.children[0].textContent,bad+'의 반응 '+bad);
-  assert.equal(root.children[0].children.length,0);
+  assert.equal(root.children[0].tag,'button');
+  assert.equal(root.children[1].textContent,bad+'의 공감 '+bad);
+  assert.equal(root.children[1].children.length,0);
   ctx.paintPeople(root,{people:[{mine:false,emoji:keys[3],name:bad}]});
   const chip=root.children[0];
   assert.equal(chip.tag,'span');
   assert.equal(chip.click,undefined);
-  assert.deepEqual(chip.children[1].children[0].children.map(c=>c.textContent),[bad+'의 반응 ','“사랑해”']);
+  assert.deepEqual(chip.children[1].children[0].children.map(c=>c.textContent),[bad+'의 공감 · ','사랑해']);
   ctx.paintPeople(root,{people:[]});
   assert.equal(root.children.length,0);
 });
@@ -107,11 +108,11 @@ test('viewing an existing scene opens its own picker and performs no write',()=>
   const calls=[];
   ctx.openReactionPicker=(p,c)=>calls.push([p.id,c?.id]);
   for(const item of [undefined,comment]){
-    ctx.paintPeople(root,{people:[who(3,true),who(3,false)]},post,item);
+    ctx.paintPeople(root,{my:keys[3],people:[who(3,true),who(3,false)]},post,item);
     const chip=root.children[0];
     assert.equal(chip.tag,'button');
     assert.equal(chip.attrs['aria-haspopup'],'dialog');
-    assert.match(chip.attrs['aria-label'],/둘이 만든 하트.*내 반응 “사랑해”.*B의 반응 “사랑해”.*크게 보기/);
+    assert.match(chip.attrs['aria-label'],/둘이 만든 하트.*내 공감 · 사랑해.*B의 공감 · 사랑해.*변경 또는 취소/);
     chip.click();
   }
   assert.deepEqual(calls,[['a',undefined],['a','b']]);
@@ -135,14 +136,14 @@ test('every expression has distinct self-contained vector art, including the joi
 test('a missing name never changes whose reaction it is, including cached counts',()=>{
   const ctx=boot();
   for(const name of ['',null,undefined,'   ']){
-    assert.equal(ctx.reactionOwner({mine:false,name}),'상대의 반응');
-    assert.equal(ctx.reactionOwner({mine:true,name}),'내 반응');
+    assert.equal(ctx.reactionOwner({mine:false,name}),'상대의 공감');
+    assert.equal(ctx.reactionOwner({mine:true,name}),'내 공감');
   }
-  assert.equal(ctx.beanScene({counts:{'🫶':1}}).beans[0].owner,'상대의 반응');
+  assert.equal(ctx.beanScene({counts:{'🫶':1}}).beans[0].owner,'상대의 공감');
   assert.equal(ctx.reactionQuote('🌙'),'🌙');
 });
 
-test('picker, quick reactions and photo actions give a quoted action or cancellation',()=>{
+test('picker choices give a quoted action or cancellation',()=>{
   const ctx=boot();
   for(const [i,key] of keys.entries()){
     assert.equal(ctx.reactionActionLabel(key,false),'“'+labels[i]+'”로 공감하기');

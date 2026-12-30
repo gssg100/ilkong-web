@@ -4,21 +4,26 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.39.0';
+      var VERSION = '6.40.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2026-12-30',
         timezone: 'Asia/Seoul',
         notes: [
-          '출산 준비에서 산모·아기·보호자 가방과 집에 필요한 물건을 골라 담을 수 있어요.',
-          '일정·할 일에서 출산 전부터 귀가까지 담당자와 메모를 확인하고 저장해요.',
-          '부천시 산모·신생아 건강관리 신청 시작일을 예정일에 맞춰 보여 줘요.'
+          '글과 사진에서 같은 공감 여섯 가지를 골라요. 같은 표정을 다시 누르면 내 공감만 취소돼요.',
+          '댓글의 그림 넣기에서 고른 그림과 이모지는 등록할 때 보내요.',
+          '글을 쓸 때 본문 바로 아래에서 그날 기분을 고를 수 있어요.'
         ],
         history: [
+          {version:'6.39.0',date:'2026-12-30',notes:[
+            '출산 준비에서 산모·아기·보호자 가방과 집에 필요한 물건을 골라 담을 수 있어요.',
+            '일정·할 일에서 출산 전부터 귀가까지 담당자와 메모를 확인하고 저장해요.',
+            '부천시 산모·신생아 건강관리 신청 시작일을 예정일에 맞춰 보여 줘요.'
+          ]},
           {version:'6.38.0',date:'2026-12-28',notes:[
-          'AI가 고른 진료 질문 옆에서 어떤 기록을 참고했는지 볼 수 있어요.',
-          '성장곡선과 생활 비교에서도 질문을 검진노트 초안에 담을 수 있어요.',
-          '같은 기록의 최근 해설은 로그인한 동안 오늘 다시 봐도 횟수가 줄지 않아요.'
+            'AI가 고른 진료 질문 옆에서 어떤 기록을 참고했는지 볼 수 있어요.',
+            '성장곡선과 생활 비교에서도 질문을 검진노트 초안에 담을 수 있어요.',
+            '같은 기록의 최근 해설은 로그인한 동안 오늘 다시 봐도 횟수가 줄지 않아요.'
           ]},
           {version:'6.37.0',date:'2026-12-28',notes:[
             '생활 비교와 보고서에서 기록한 날, 합계, 기록일 평균을 구분해요.',
@@ -903,10 +908,7 @@
           el('recordDate').scrollIntoView({block:'center'});
         });
         el('category').addEventListener('change',function(){ markComposerMutation(); saveDraft(); });
-        // 작성 화면 기분 버튼만 연결한다. 체크인 버튼도 .mood-btn 클래스를 쓰기 때문에
-        // 전체 선택자를 쓰면 체크인 기분을 누를 때 작성 중 초안의 기분이 같이 바뀔 수 있다.
-        var moodButtons=document.querySelectorAll('#moodChoices .mood-btn');
-        for(var m=0;m<moodButtons.length;m++) moodButtons[m].addEventListener('click',function(){ selectMood(this.getAttribute('data-mood')); });
+        bindComposerMood();
         initPullRefresh();
         window.addEventListener('pageshow',syncComposerDate);
         document.addEventListener('visibilitychange',function(){
@@ -2496,7 +2498,7 @@
         var mine=state.session&&state.session.user.id===post.authorId;
         var actions='<div class="post-actions"><button class="post-action favorite'+(post.favorite?' active':'')+'" type="button" aria-pressed="'+(post.favorite?'true':'false')+'" aria-label="'+(post.favorite?'즐겨찾기 해제':'즐겨찾기에 담기')+'">'+(post.favorite?'★':'☆')+'</button>'+(mine?'<button class="post-action edit-post" type="button" aria-label="기록 수정">✎</button><button class="post-action delete-post" type="button" aria-label="기록 삭제">🗑</button>':'')+'</div>';
         card.innerHTML='<div class="post-head"><div class="author"><div class="avatar">'+emoji+'</div><div class="meta"><strong>'+escapeHtml(post.authorName)+'</strong><span>'+escapeHtml(date)+(timeText?' · '+escapeHtml(timeText):'')+(post.edited?'<em class="edited">수정됨</em>':'')+'</span></div></div>'+actions+'</div>'+
-          '<div class="post-body"><div class="badges">'+(isTripPost(post)?'<span class="badge trip">✈️ '+escapeHtml((tripInfo()&&tripInfo().name)||'여행')+'</span>':'')+'<span class="badge">'+escapeHtml(post.category||'일상')+'</span>'+(post.mood?'<span class="badge">'+escapeHtml(post.mood)+'</span>':'')+'</div>'+titleHtml+searchCommentSummaryHtml(post,searchQuery)+bodyHtml+'</div>';
+          '<div class="post-body"><div class="badges">'+(isTripPost(post)?'<span class="badge trip">✈️ '+escapeHtml((tripInfo()&&tripInfo().name)||'여행')+'</span>':'')+'<span class="badge">'+escapeHtml(post.category||'일상')+'</span>'+(post.mood?'<span class="badge">'+escapeHtml(moodLabels[post.mood]||post.mood)+'</span>':'')+'</div>'+titleHtml+searchCommentSummaryHtml(post,searchQuery)+bodyHtml+'</div>';
 
         if(headerOnly)return card;
         if(post.images&&post.images.length){
@@ -2602,17 +2604,15 @@
         var actions=item.querySelector('.comment-actions');
         if(!comment.deleted){
           item.dataset.commentId=comment.id;
-          var people=document.createElement('div');people.className='reaction-people';
-          paintPeople(people,comment.reactions,readOnly?null:post,comment);
-          actions.before(people);
+          if(readOnly){
+            var people=document.createElement('div');people.className='reaction-people';
+            paintPeople(people,comment.reactions);
+            actions.before(people);
+          }
           if(isReply)quoteComment(item,post,comment,readOnly);
         }
         if(!comment.deleted&&!readOnly){
-          var react=reactionButton('comment-action comment-react','공감',function(){openReactionPicker(post,comment);});
-          react.setAttribute('aria-label',(comment.mine?'내 ':(comment.authorName||'상대')+'의 ')+(isReply?'답글':'댓글')+'에 공감하기');
-          react.setAttribute('aria-haspopup','dialog');
-          react.setAttribute('aria-pressed',String(!!(comment.reactions&&comment.reactions.my)));
-          actions.appendChild(react);
+          paintPeople(actions,comment.reactions,post,comment);
           var reply=document.createElement('button'); reply.type='button'; reply.className='comment-action'; reply.textContent='답글'; reply.addEventListener('click',function(){ setReplyTarget(post.id,comment); }); actions.appendChild(reply);
           var menu=commentTools(actions,post,comment);
           if(comment.mine){
@@ -2661,7 +2661,7 @@
         });
         input.setAttribute('aria-label','댓글 수정');
         var row=document.createElement('div');
-        row.style.display='flex'; row.style.gap='6px'; row.style.marginTop='6px';
+        row.className='edit-actions';
         var save=document.createElement('button'); save.type='button'; save.className='comment-send'; save.textContent='저장';
         var cancel=document.createElement('button'); cancel.type='button'; cancel.className='comment-action cancel-comment-edit'; cancel.textContent='취소';
         function close(){
@@ -2709,7 +2709,7 @@
         var top=document.createElement('div');
         top.className='engagement-top';
         var reactionRow=document.createElement('div');
-        reactionRow.className='reaction-row';
+        reactionRow.className='reaction-row post-people';
         var panelId='commentsPanel_'+postId.replace(/[^a-zA-Z0-9_-]/g,'_');
         var toggle=document.createElement('button');
         toggle.type='button';
@@ -2720,9 +2720,8 @@
         top.appendChild(reactionRow);
         top.appendChild(toggle);
         engagement.appendChild(top);
-        var people=document.createElement('div');people.className='reaction-people post-people';
         var summary=document.createElement('div');summary.className='thread-reactions';
-        engagement.append(people,summary);
+        engagement.appendChild(summary);
         renderQuickReactions(engagement,post);
 
         var panel=document.createElement('div');
@@ -2772,8 +2771,8 @@
         input.addEventListener('keydown',function(e){
           if(hasFinePointer()&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!isImeComposing(input)&&!state.commentComposing&&e.keyCode!==229){ e.preventDefault(); submit(); }
         });
-        form.appendChild(insertButton(post,input));
         form.appendChild(input);
+        form.appendChild(insertButton(post,input));
         form.appendChild(send);
         panel.appendChild(form);
         attachStickerDraft(input,form);
@@ -2805,7 +2804,7 @@
           replyStatus(input);
           input.replyParent=info;
           var photo=input.id==='photoMessage';
-          input.placeholder=photo?(info?'답글 남기기':'한마디 남기기'):(info?'답글을 남겨봐':'댓글을 남겨봐');
+          input.placeholder=photo?(info?'답글 남기기':'댓글 남기기'):(info?'답글을 남겨봐':'댓글을 남겨봐');
           input.setAttribute('aria-label',(photo?'사진을 보며 ':'')+(info?'답글 입력':'댓글 입력'));
           if(photo)text(el('photoWrite'),info?'답글 접기':'접기');
         }
@@ -4360,6 +4359,7 @@
         hint.classList.toggle('hidden',!past);
         text(hint,past?formatKoreanDate(day)+'로 기록 · 날짜 변경':'');
         text(el('normalBodyField').querySelector('label'),past||ask?'기록 내용':'오늘의 기록');
+        text(el('moodLabel'),past?'그날 기분':'내 기분');
         return ask;
       }
       function chooseComposerDay(useToday){
@@ -4975,7 +4975,7 @@
         var forToday=chosen===now;
         panel.classList.toggle('hidden',!prompt);
         text(el('checkinTitle'),forToday?'오늘 한 줄 ☀️':'한 줄 ☀️');
-        text(el('checkinMoodLabel'),forToday?'오늘 기분 · 선택':'기분 · 선택');
+        text(el('checkinMoodLabel'),chosen&&!forToday?'그날 기분 · 선택':'내 기분 · 선택');
         text(el('checkinConditionLabel'),forToday?'오늘의 컨디션 · 선택':'컨디션 · 선택');
         text(el('checkin').querySelector('label[for="checkinNote"]'),forToday?'오늘의 한 줄 · 선택':'한 줄 · 선택');
         el('saveCheckin').disabled=!!state.checkinBusy||!chosen;
@@ -5271,15 +5271,29 @@
 
       function invalidateSaveAttempt(){ if(!state.saving&&!composerDraftLocked()) state.saveAttempt=null; }
 
+      var moodLabels=Object.create(null);
+      function bindComposerMood(){
+        // 체크인 초안과 분리한다. 기록과 필터에는 원래의 이모지만 유지한다.
+        var buttons=document.querySelectorAll('#moodChoices .mood-btn');
+        for(var i=0;i<buttons.length;i++){
+          moodLabels[buttons[i].getAttribute('data-mood')]=buttons[i].textContent;
+          buttons[i].addEventListener('click',function(){ selectMood(this.getAttribute('data-mood')); });
+        }
+        renderMoodChoices();
+      }
+
       function selectMood(mood){
         if(state.saving||state.composerClosing||composerDraftLocked()) return;
         markComposerMutation();
         state.selectedMood=state.selectedMood===String(mood||'')?'':String(mood||'');
         renderMoodChoices();
+        el('moodSummary').focus({preventScroll:true});
         saveDraft();
       }
 
       function renderMoodChoices(){
+        el('moodField').open=false;
+        text(el('moodValue'),moodLabels[state.selectedMood]||state.selectedMood||'선택');
         var buttons=document.querySelectorAll('#moodChoices .mood-btn');
         for(var i=0;i<buttons.length;i++){
           var active=buttons[i].getAttribute('data-mood')===state.selectedMood;

@@ -129,14 +129,17 @@
         var d=el('reactionPicker'),stage=el('beanStage'),grid=el('reactionChoices');
         var owner=state.session.token,target=state.replyTargets[post.id],chosen=0;
         var age=stickerStage(state.home&&state.home.app&&state.home.app.pregnancy),page=age;
-        text(el('reactionTitle'),'그림과 이모지');
+        var editing=input.classList.contains('comment-edit-input');
+        var reply=editing?input.closest('.comment-item').classList.contains('reply'):!!target;
+        text(el('reactionTitle'),(reply?'답글':'댓글')+'에 그림 넣기');
         text(el('reactionContext'),'');
+        text(el('reactionHelp'),editing?'저장할 때 반영돼요.':'입력칸에 담고 등록할 때 보내요.');
         stage.replaceChildren();
         var tabs=document.createElement('div'),groups=document.createElement('div');
         tabs.id='stickerTabs';groups.id='stickerStages';
         stage.append(tabs,groups);
         function choose(token){
-          if(!d.open||!state.session||state.session.token!==owner)return;
+          if(!d.open||!stage.contains(tabs)||!state.session||state.session.token!==owner)return;
           d.close();
           if(!input.isConnected||input.disabled||state.engagementBusy[post.id]||!input.getClientRects().length||
             input.dataset.postId&&(input.dataset.postId!==post.id||target!==state.replyTargets[post.id]))return;
@@ -148,10 +151,10 @@
           groups.hidden=chosen!==1;
           Array.from(groups.children).forEach(function(b,i){b.setAttribute('aria-pressed',String(i===page));});
           if(chosen===2){
-            reactionOptions.forEach(function(o){
-              var b=reactionButton('reaction-choice',o[0],function(){choose(o[0]);});
-              var label=document.createElement('span');label.textContent=o[1];b.appendChild(label);
-              b.setAttribute('aria-label',o[1]+' 넣기');grid.appendChild(b);
+            var names=['두 손 하트','웃는 얼굴','울먹이는 얼굴','하트','포옹','힘'];
+            reactionOptions.forEach(function(o,i){
+              var b=reactionButton('emoji-choice',o[0],function(){choose(o[0]);});
+              b.setAttribute('aria-label',names[i]+' 넣기');grid.appendChild(b);
             });
           }else{
             var start=chosen?6+3*page:0;
@@ -161,11 +164,9 @@
               b.append(stickerIcon(i),label);grid.appendChild(b);
             });
           }
-          text(el('reactionHelp'),(chosen===1?'다른 시기도 골라 볼 수 있어. ':'')+
-            (input.classList.contains('comment-edit-input')?'선택한 뒤 저장을 눌러 줘.':'고르면 입력창에 담겨. 등록할 때 보내.'));
           d.scrollTop=0;
         }
-        ['그림 답장','성장','이모지'].forEach(function(label,i){
+        ['그림','성장','이모지'].forEach(function(label,i){
           var b=reactionButton('',label,function(){chosen=i;paint();});
           b.id=['stickerTab','growthTab','emojiTab'][i];tabs.appendChild(b);
         });

@@ -42,7 +42,7 @@ test('post and reply scopes remain distinct and a second tap in flight is ignore
     ['apiSetCommentReactionV620','A','p','❤️','request','r']
   ]);
   assert.equal(updates.length,3);
-  assert.deepEqual(notices.slice(0,3),['내 반응을 취소했어.','내 반응을 “힘내”로 바꿨어.','내 반응을 “사랑해”로 바꿨어.']);
+  assert.deepEqual(notices.slice(0,3),['내 공감을 취소했어.','내 공감을 “힘내”로 바꿨어.','내 공감을 “사랑해”로 바꿨어.']);
 });
 test('an account switch drops a late response and a failed request unlocks without claiming success',async()=>{
   const {ctx,state,updates,notices}=fixture();
@@ -97,4 +97,84 @@ test('queued stickers have a readable preview without changing queued text or or
   assert.equal(list.children[0].children[0].textContent,'답글 · 어서 와 [내가 할게]');
   assert.equal(list.children[1].children[0].textContent,'기록 · '+raw);
   assert.equal(waiting[0].content,raw);
+});
+
+function pickerFixture(){
+  const nodes={},picks=[],inserted=[];
+  function element(){
+    return {children:[],attrs:{},dataset:{},classList:{contains:()=>false},isConnected:true,
+      replaceChildren(...values){this.children=values;},appendChild(v){this.children.push(v);},
+      append(...v){this.children.push(...v);},contains(v){return this.children.includes(v);},
+      setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){this[k]=fn;},
+      showModal(){this.open=true;},close(){this.open=false;},getClientRects(){return [{}];}};
+  }
+  const el=id=>nodes[id]??=element();
+  const post={id:'p',body:'가상 글',reactions:{my:'❤️'}};
+  const state={session:{token:'mock'},engagementBusy:{},viewerPost:post,replyTargets:{}};
+  const ctx=vm.createContext({state,el,document:{createElement:element},text:(node,s)=>node.textContent=s,
+    currentUserId:()=>1,photoTargetReady:()=>true});
+  vm.runInContext(source+readFileSync(new URL('../src/modules/stickers.js',import.meta.url),'utf8'),ctx);
+  ctx.toggleReactionAction=(...args)=>picks.push(args);
+  ctx.insertReplyEmoji=(_,v)=>inserted.push(v);
+  return {ctx,post,state,el,element,picks,inserted};
+}
+
+test('one opener per target, six consistent choices, actual target named even for a pair',()=>{
+  const {ctx,post,el,element,picks}=pickerFixture();
+  for(const [kind,id,parentId] of [['글','',''],['댓글','c',''],['답글','r','c']]){
+    const target=id?{id,parentId,content:'가상 댓글'}:post;
+    target.reactions={my:'❤️',counts:{'❤️':1,'💪':1}};
+    const root=element();
+    ctx.paintPeople(root,target.reactions,post,id?target:null);
+    assert.equal(root.children.length,1);
+    assert.match(root.children[0].attrs['aria-label'],/내 공감 · 사랑해/);
+    const before=picks.length;
+    root.children[0].click();
+    assert.equal(picks.length,before);
+    assert.equal(el('reactionTitle').textContent,'이 '+kind+'에 공감');
+    assert.match(el('reactionHelp').textContent,/바로.*취소/);
+    const list=el('reactionChoices').children;
+    assert.deepEqual(list.map(b=>b.children[1].textContent),['고마워','웃겨','감동이야','사랑해','안아줄게','힘내']);
+    assert.equal(list[3].attrs['aria-pressed'],'true');
+    list[0].click();list[0].click();
+    assert.equal(picks.length,before+1);
+    assert.deepEqual(picks.at(-1),['p','🫶',id]);
+  }
+});
+
+test('stale photo, expired session and an old picker button cannot submit a reaction',()=>{
+  const {ctx,post,state,el,picks}=pickerFixture();
+  const pick=()=>{ctx.openReactionPicker(post,null,null,true);return el('reactionChoices').children[0];};
+  const stale=pick();state.viewerPost={id:'other'};stale.click();
+  state.viewerPost=post;
+  const closed=pick();el('reactionPicker').close();
+  const expired=pick();closed.click();
+  state.session={token:'different'};expired.click();
+  assert.deepEqual(picks,[]);
+});
+
+test('reply drawings and native emoji go into the intended draft only, including dialog reuse',()=>{
+  const {ctx,post,state,el,element,picks,inserted}=pickerFixture();
+  const input=element();input.dataset.postId=post.id;
+  state.replyTargets.p={id:'c'};
+  ctx.openReactionPicker(post,null,input);
+  assert.equal(el('reactionTitle').textContent,'답글에 그림 넣기');
+  assert.match(el('reactionHelp').textContent,/등록/);
+  const tabs=el('beanStage').children[0].children;
+  assert.deepEqual(tabs.map(b=>b.textContent),['그림','성장','이모지']);
+  tabs[2].click();
+  const emoji=el('reactionChoices').children[0];
+  assert.equal(emoji.textContent,'🫶');
+  assert.equal(emoji.attrs['aria-label'],'두 손 하트 넣기');
+  emoji.click();
+  assert.deepEqual(inserted,['🫶']);
+  ctx.openReactionPicker(post,null,input);
+  const sticker=el('reactionChoices').children[1];
+  state.replyTargets.p={id:'other'};sticker.click();
+  ctx.openReactionPicker(post,null,input);
+  const old=el('reactionChoices').children[1];el('reactionPicker').close();
+  ctx.openReactionPicker(post);old.click();
+  assert.equal(el('reactionPicker').open,true);
+  assert.deepEqual(inserted,['🫶']);
+  assert.deepEqual(picks,[]);
 });
