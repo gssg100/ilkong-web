@@ -1292,3 +1292,16 @@
       #feed{clear:both}
       #feed>.feed-daygroup:first-child{margin-block:1px -7px}
     }
+
+    .prep-guide{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:12px 0;overflow:hidden}
+    .prep-guide summary{cursor:pointer;min-height:48px;padding:14px 0;font-size:14px;font-weight:750}
+    .prep-guide>summary{background:var(--accent2);padding:15px;color:var(--ink)}
+    .prep-guide-body{padding:0 14px 4px}
+    .prep-guide-body details,.prep-guide-line{border-top:1px solid var(--line)}
+    .prep-guide-body summary span{float:right;font-size:12px;color:var(--muted);font-weight:500}
+    .prep-guide-body p,.prep-guide-body small{display:block;color:var(--muted);font-size:13px;line-height:1.55;margin:3px 0 0}
+    .prep-guide-body p{margin:10px 0}
+    .prep-guide-body summary+p{margin-top:0}
+    .prep-guide-body a{display:inline-block;min-height:44px;color:var(--accent);font-size:14px;padding:10px 0;text-decoration:underline}
+    .prep-guide-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;font-size:14px;overflow-wrap:anywhere}
+    .prep-guide-action{min-height:44px;min-width:64px;flex:none;background:var(--accent2);color:var(--ink);border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}

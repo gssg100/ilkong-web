@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.38.0';
+      var VERSION = '6.39.0';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-12-28',
+        date: '2026-12-30',
         timezone: 'Asia/Seoul',
         notes: [
+          '출산 준비에서 산모·아기·보호자 가방과 집에 필요한 물건을 골라 담을 수 있어요.',
+          '일정·할 일에서 출산 전부터 귀가까지 담당자와 메모를 확인하고 저장해요.',
+          '부천시 산모·신생아 건강관리 신청 시작일을 예정일에 맞춰 보여 줘요.'
+        ],
+        history: [
+          {version:'6.38.0',date:'2026-12-28',notes:[
           'AI가 고른 진료 질문 옆에서 어떤 기록을 참고했는지 볼 수 있어요.',
           '성장곡선과 생활 비교에서도 질문을 검진노트 초안에 담을 수 있어요.',
           '같은 기록의 최근 해설은 로그인한 동안 오늘 다시 봐도 횟수가 줄지 않아요.'
-        ],
-        history: [
+          ]},
           {version:'6.37.0',date:'2026-12-28',notes:[
             '생활 비교와 보고서에서 기록한 날, 합계, 기록일 평균을 구분해요.',
             '성장곡선과 생활 비교 위에서 AI 해설로 바로 가요. 보내기 전에는 횟수가 줄지 않아요.',

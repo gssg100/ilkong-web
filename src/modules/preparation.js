@@ -9,6 +9,10 @@
       function preparationDisplayValue(key,value){var names=key==='prepState'?PREP_STATES:key==='method'?PREP_METHODS:key==='timing'?PREP_TIMINGS:key==='priority'?PREP_PRIORITIES:null;return value==null||value===''?'미확인':names?names[value]||String(value):Array.isArray(value)?value.join(', '):String(value);}
       var PREP_CATEGORIES=['수면·침구','의류·손수건','기저귀·위생','수유','목욕','외출·이동','산모용품','집안·수납','기타'];
       function resetPreparationContext(){
+        ['prepBagGuide','prepDayGuide'].forEach(function(id){
+          var guide=el(id);if(!guide)return;guide.open=false;
+          var body=guide.querySelector&&guide.querySelector('.prep-guide-body');if(body)body.innerHTML='';
+        });
         preparationState.planPromise=null;
         preparationState.taskNotice='';preparationState.taskChanging=false;preparationState.restoreFilters=null;preparationState.recentId='';el('taskScope').value='all';el('hideDone').checked=false;preparationState.seq++;preparationState.planSeq++;preparationState.owner='';preparationState.items=[];preparationState.plan=null;preparationState.planLoading=false;preparationState.planAt=0;preparationState.planRequestedAt=0;preparationState.planRevision='';preparationState.planError='';preparationState.tab='items';preparationState.itemDraft=null;preparationState.planDraft=null;preparationState.taskDraft=null;preparationState.loading=false;preparationState.saving=false;preparationState.loadError='';checklistBusy=false;
         ['prepItemEditor','prepCareForm','prepTaskEditor','prepTasks','prepEvidence','checklistList','prepSummary','prepServiceCalendar','prepTaskSummary'].forEach(function(id){if(el(id))el(id).innerHTML='';});
@@ -75,10 +79,142 @@
           if(row){ row.focus({preventScroll:true}); row.scrollIntoView({block:'nearest'}); }
         });
       }
+      // Suggestions stay outside shared counts and costs until the existing editor saves them.
+      function careApplicationStart(p){
+        if(!p||p.phase==='BORN'||p.birthDate)return '';
+        var day=calendarDay(p.dueDate);
+        return isFinite(day)?new Date((day-40)*86400000).toISOString().slice(0,10):'';
+      }
+      function preparationSuggestions(tab){
+        if(tab==='items')return [
+          ['산모 가방','입원 안내문에서 제공품을 먼저 확인해.',[
+            ['산모용 안심팬티','산모용품','병원에서 주는 수량 확인','안심팬티|산모안심팬티'],
+            ['오버나이트 생리대','산모용품','병원 제공 여부 확인'],
+            ['수유브라','산모용품','필요한 경우에만'],
+            ['세면도구','산모용품','칫솔, 치약, 세안용품, 수건','세면용품'],
+            ['슬리퍼','산모용품','신고 벗기 편한 것'],
+            ['텀블러','산모용품','필요하면 구부러지는 빨대도 챙기기'],
+            ['산모 퇴원복','산모용품','편한 옷과 속옷'],
+            ['입원 서류','기타','신분증, 산모수첩, 입원 안내문, 결제카드']
+          ]],
+          ['아기 가방','병원에서 조리원으로 이동할 때 필요한 옷을 확인해.',[
+            ['배냇저고리','의류·손수건','퇴원용 한 벌 확인','배냇세트|배넷저고리'],
+            ['속싸개','의류·손수건','제공 여부 확인'],
+            ['겉싸개','의류·손수건','퇴원일 날씨에 맞춰 준비'],
+            ['거즈 손수건','의류·손수건','세탁한 것만 가방에 담기','가제손수건|손수건'],
+            ['신생아 기저귀','기저귀·위생','병원과 조리원에 제공 여부 확인','기저귀'],
+            ['아기 물티슈','기저귀·위생','필요 수량 확인','물티슈']
+          ]],
+          ['보호자 가방','집에 있는 물건은 확보 방식을 기존 보유로 바꿔 줘.',[
+            ['보호자 여벌 옷','기타','속옷과 양말 포함'],
+            ['보호자 세면도구','기타','칫솔, 치약, 수건'],
+            ['휴대폰 충전기','기타','긴 케이블과 보조배터리','충전기'],
+            ['서류 파일','기타','출생증명서와 병원 서류 보관'],
+            ['보호자 신분증','기타','출입 등록 방법과 주차 안내 확인']
+          ]],
+          ['집과 이동','수유용품은 수유 방식이 정해지면 수량을 조정해.',[
+            ['아기 침대','수면·침구','단단하고 평평한 매트리스와 꼭 맞는 시트만 사용. 잠자리에서 베개·쿠션·이불 빼기','신생아침대'],
+            ['기저귀 정리함','집안·수납','갈아줄 자리 옆에 기저귀와 물티슈 두기'],
+            ['젖병','수유','수유 방식에 따라 필요한 만큼 준비'],
+            ['젖병솔','수유','세척하고 말릴 자리 확인','젖병세척솔'],
+            ['목욕 타월','목욕','목욕 후 바로 꺼낼 수 있는 자리에 두기','아기수건|밤부타올'],
+            ['카시트','외출·이동','퇴원 전 차량과 카시트 설명서에 따라 설치 확인','바구니카시트']
+          ],['아기 잠자리 안전 안내 · CDC','https://www.cdc.gov/sudden-infant-death/sleep-safely/index.html']]
+        ];
+        var start=careApplicationStart(state.home&&state.home.app&&state.home.app.pregnancy);
+        return [
+          ['출산 전','부천시 안내 기준으로 신청 시작일은 예정일 40일 전이야. 이용 전 최신 기준을 확인해.',[
+            ['산모·신생아 건강관리 지원 신청','함께','부천시보건소에서 신청 자격과 필요 서류 확인. 업체 예약은 별도로 진행.','산후도우미지원신청|산후도우미바우처신청',start],
+            ['분만실 연락처와 이동 경로 확인','아빠','야간 출입구, 주차, 대체 교통편을 함께 확인'],
+            ['입원 가방 최종 점검','함께','산모·아기·보호자 가방과 당일 챙길 물건 확인','출산가방점검'],
+            ['카시트 설치 확인','아빠','차량에서 고정 상태와 벨트 조절 방법 확인','카시트설치']
+          ],['부천시보건소 신청 안내','https://pubhealth.bucheon.go.kr/site/homepage/menu/viewMenu?menuid=161004004003001']],
+          ['출산 당일','예정된 입·퇴소일이 바뀌면 산후도우미 탭의 시작일도 조정해.',[
+            ['조리원에 출산 소식 알리기','아빠','입소 가능일과 준비물 확인','조리원연락|산후조리원연락'],
+            ['산후도우미 시작일 조율','아빠','업체에 퇴소 예정일을 알리고 방문 시간 확인','산후도우미업체연락'],
+            ['양가 가족에게 연락','아빠','공유할 소식과 방문 일정을 먼저 상의','양가부모님연락'],
+            ['학교에 출산 및 휴가 일정 알리기','함께','각자 학교 담당자에게 연락하고 제출 서류 확인']
+          ]],
+          ['퇴원 전','퇴원 수속 전에 필요한 서류를 한 번에 요청해.',[
+            ['출생증명서 발급','아빠','제출처별 원본 필요 여부와 부수 확인','출생증명서'],
+            ['보험 청구 서류 챙기기','아빠','개인·단체보험에 필요한 진료비 영수증, 세부내역서, 입퇴원확인서 등 확인'],
+            ['퇴원 안내와 다음 진료일 확인','함께','산모와 아기의 예약일, 검사 결과 확인 방법 기록']
+          ]],
+          ['출생신고와 귀가','지원 금액과 신청 기한은 출생일과 거주지 기준으로 확인해.',[
+            ['출생신고','아빠','행정복지센터에 준비 서류와 신고 기한 확인'],
+            ['행복출산 원스톱 신청','함께','정부24 또는 행정복지센터에서 해당하는 지원과 별도 신청 항목 확인','행복출산원스톱서비스신청'],
+            ['건강보험과 자녀 보험 확인','함께','건강보험 자격 반영과 가입한 보험의 출생 통지 절차 확인'],
+            ['학교 복지와 가족수당 확인','함께','각 학교에 출산 복지점수, 가족수당과 증빙서류 문의'],
+            ['전기요금 할인 확인','아빠','한전과 관리사무소에 출산가구 할인 적용 여부 문의'],
+            ['자동차보험 자녀 할인 확인','아빠','기존 특약 적용 여부와 필요한 서류 확인'],
+            ['어린이집 대기 신청 검토','함께','희망 입소 시기와 통학 동선을 정하고 아이사랑에서 확인'],
+            ['귀가 전 집 정리','아빠','아기 잠자리를 비우고 수유용품 세척, 기저귀 교체 공간과 목욕 수건 확인']
+          ]]
+        ];
+      }
+      function suggestedMatch(row,records,items){
+        function key(value){return String(value||'').replace(/[\s·,()\-]/g,'').toLowerCase();}
+        var names=[row[0]].concat((row[3]||'').split('|')).map(key).filter(Boolean);
+        return records.find(function(entry){
+          return !(entry.supersededBy||[]).length&&names.includes(key(items?entry.content:entry.title));
+        });
+      }
+      function renderPrepGuide(tab){
+        var guide=el(tab==='items'?'prepBagGuide':'prepDayGuide');
+        if(!guide||!guide.open)return;
+        var body=guide.querySelector('.prep-guide-body'),p=preparationState,items=tab==='items';
+        var expanded=Array.from(body.querySelectorAll('details[open]')).map(function(g){return g.dataset.group;});
+        body.replaceChildren();
+        function put(parent,tag,label){
+          var node=document.createElement(tag);node.textContent=label;parent.appendChild(node);return node;
+        }
+        var records=items?p.items:p.plan&&p.plan.data.tasks;
+        if(!records||(items?p.loadError:p.planError)){
+          put(body,'p','목록을 확인할 수 없어. 다시 불러온 뒤 시도해 줘.');return;
+        }
+        put(body,'p','필요한 항목만 골라 저장해. 같은 이름은 기존 기록을 보여 줘. 비슷한 이름도 먼저 확인해 줘.');
+        preparationSuggestions(tab).forEach(function(group,i){
+          var section=put(body,'details','');section.dataset.group=group[0];section.open=expanded.includes(group[0]);
+          var heading=put(section,'summary',group[0]),count=0;
+          put(section,'p',group[1]);
+          if(group[3])preparationLink(section,group[3][0],group[3][1]);
+          group[2].forEach(function(row){
+            var match=suggestedMatch(row,records,items),owner=items?['엄마','함께','아빠','함께'][i]:row[1];
+            var line=put(section,'div','');line.className='prep-guide-line';
+            var desc=put(line,'div','');put(desc,'strong',row[0]);
+            put(desc,'small',match?(items?match.content+' · '+(PREP_STATES[match.prepState]||'등록됨'):match.title+' · '+(match.done?'완료':'등록됨'))+' · '+row[2]:owner+' · '+(row[4]?row[4]+'부터 · ':'')+row[2]);
+            if(match)count++;
+            var button=reactionButton('prep-guide-action',match?'열기':'+ 담기',function(){
+              if(p.owner!==(state.session&&state.session.token)||p.saving||p.taskChanging)return;
+              if(items?p.loading||p.loadError:p.planLoading||p.planError){toast('목록을 다시 확인한 뒤 담아 줘.');return;}
+              var existing=suggestedMatch(row,items?p.items:p.plan.data.tasks,items);
+              var editor=el(items?'prepItemEditor':'prepTaskEditor');
+              if(items?p.itemDraft:p.taskDraft){
+                toast('쓰던 내용을 저장하거나 취소한 뒤 골라 줘.');editor.scrollIntoView({block:'start'});return;
+              }
+              if(items){
+                editPreparationItem(existing||{content:row[0],category:row[1],owner:owner,timing:'before',memo:group[0]+' · '+row[2]});
+              }else{
+                editPreparationTask(existing||{title:row[0],owner:owner,note:group[0]+' · '+row[2],dueDate:row[4]||'',certainty:row[4]?'conditional':'unverified'});
+                if(!existing&&p.taskDraft){
+                  p.taskDraft.dirty=true;
+                  if(!keepPrep('tasks',p.taskDraft))toast('기기에 보관하지 못했어. 닫기 전에 저장해 줘.');
+                }
+                editor.scrollIntoView({block:'start'});editor.querySelector('input').focus();
+              }
+            });
+            button.setAttribute('aria-label',row[0]+(match?' 열기':' 담기'));line.appendChild(button);
+          });
+          put(heading,'span',count+'/'+group[2].length+' 등록');
+        });
+      }
       function bindPreparation(){
         if(preparationState.bound)return;preparationState.bound=true;
         Array.prototype.forEach.call(document.querySelectorAll('[data-prep-tab]'),function(b){b.addEventListener('click',function(){preparationState.tab=b.getAttribute('data-prep-tab');renderPreparationTab();});});
         el('taskScope').onchange=el('hideDone').onchange=renderPreparationTasks;
+        ['items','tasks'].forEach(function(tab){
+          el(tab==='items'?'prepBagGuide':'prepDayGuide').addEventListener('toggle',function(){renderPrepGuide(tab);});
+        });
         el('prepRetry').addEventListener('click',function(){loadChecklist();loadPreparationPlan();});
         el('prepAddTask').addEventListener('click',function(){editPreparationTask(null);});
       }
@@ -100,7 +236,7 @@
             draft.conflict=true;draft.error='다른 기기에서 바뀐 준비물이야. 저장 전 최신 값과 비교해 줘.';renderPreparationItemEditor();
           }
           return true;
-        }).catch(function(error){if(state.session&&state.session.token===token&&seq===preparationState.seq){preparationState.loading=false;state.homeSummaryChecklistError=true;renderHomeSummary(state.home&&state.home.app&&state.home.app.pregnancy);preparationState.loadError=errorMessage(error);text(el('checklistStatus'),'불러오지 못했어. '+preparationState.loadError);show(el('prepRetry'));}return false;});
+        }).catch(function(error){if(state.session&&state.session.token===token&&seq===preparationState.seq){preparationState.loading=false;state.homeSummaryChecklistError=true;renderHomeSummary(state.home&&state.home.app&&state.home.app.pregnancy);preparationState.loadError=errorMessage(error);renderPrepGuide('items');text(el('checklistStatus'),'불러오지 못했어. '+preparationState.loadError);show(el('prepRetry'));}return false;});
       }
       function loadPreparationPlan(){
         var token=preparationOwner();if(!token)return Promise.resolve(false);
@@ -122,6 +258,7 @@
           if(!state.session||state.session.token!==token||seq!==preparationState.planSeq)return false;
           preparationState.planError=errorMessage(error);
           if(!el('checklist').classList.contains('hidden')){
+            renderPrepGuide('tasks');
             text(el('prepPlanStatus'),'계획을 불러오지 못했어. '+preparationState.planError);
             show(el('prepRetry'));
           }
@@ -150,6 +287,7 @@
       }
       function renderChecklist(items){
         preparationState.items=items||[];
+        renderPrepGuide('items');
         var active=items.filter(function(item){return !(item.supersededBy||[]).length;});
         var planned=active.filter(function(item){return !['hold','skip'].includes(item.prepState);});
         var complete=planned.filter(preparationReady).length;
@@ -370,6 +508,7 @@
         renderPreparationTasks();if(!preparationState.planDraft)renderPreparationCareForm();renderPreparationServiceCalendar(preparationState.planDraft||plan.data);renderPreparationEvidence();
       }
       function renderPreparationTasks(){
+        renderPrepGuide('tasks');
         if(!preparationState.taskDraft&&preparationState.plan){
           var stored;try{stored=JSON.parse(storageGet('ilkong_task_'+currentUserId()));}catch(e){}
           if(stored&&stored.id){delete stored.conflict;stored.dirty=true;editPreparationTask(stored);}

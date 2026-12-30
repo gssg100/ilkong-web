@@ -58,3 +58,22 @@ test('latest plan reads win and dirty consultation inputs survive refresh failur
 test('plan save failure preserves quote, zero deposit, schedule and conflict state',async()=>{
   const f=fixture();f.c.preparationState.plan={version:1,data:{tasks:[],referenceCost:'893000'}};f.c.preparationState.planDraft={version:1,dirty:true,provider:'상담 중',quotedTotal:'',deposit:'0',serviceStart:'2027-03-05',excludedDates:[]};const d=f.c.preparationState.planDraft;const pending=f.c.savePreparationPlanPatch(d,1,true);f.requests[0].reject(Object.assign(new Error('변경 충돌'),{code:'CONFLICT'}));assert.equal(await pending,false);assert.equal(d.deposit,'0');assert.equal(d.quotedTotal,'');assert.equal(d.serviceStart,'2027-03-05');assert.equal(d.conflict,true);assert.equal(f.c.preparationState.saving,false);
 });
+test('packing and timeline suggestions leave actual quantities, expenses and shared tasks untouched',()=>{
+  const {c,state}=fixture();
+  c.calendarDay=day=>Date.parse(day)/86400000;
+  const pregnancy=state.home.app.pregnancy={dueDate:'2027-03-03'};
+  const bags=c.preparationSuggestions('items').flatMap(group=>group[2]);
+  const timeline=c.preparationSuggestions('tasks').flatMap(group=>group[2]);
+  assert.equal(bags.length,25);
+  assert.equal(timeline.length,19);
+  assert.equal(timeline[0][4],'2027-01-22');
+  assert.equal(c.careApplicationStart({...pregnancy,phase:'BORN'}),'');
+  assert.equal(c.careApplicationStart({}),'');
+  assert.equal(c.preparationState.items.length,0);
+  assert.equal(c.preparationState.plan,null);
+  const row=bags.find(r=>r[0]==='거즈 손수건');
+  const existing={content:'가제 손수건',currentQuantity:5,spent:3000};
+  assert.equal(c.suggestedMatch(row,[{...existing,supersededBy:['x']},existing],true),existing);
+  assert.equal(c.suggestedMatch(row,[{content:'손수건 보관함'}],true),undefined);
+  assert.equal(c.suggestedMatch(timeline[0],[{title:'산후도우미 지원 신청',done:true}],false).done,true);
+});
