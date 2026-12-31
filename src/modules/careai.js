@@ -110,6 +110,7 @@
           var cached=revisit638(key);
           if(cached)return present(cached,true);
           if(waiting())return reset('이전 요청이 끝난 뒤 다시 확인해 줘.');
+          if(navigator.onLine===false)return reset('인터넷에 연결한 뒤 연결 상태를 확인해 줘.');
           reset('남은 횟수를 확인하고 있어.');
           var tag=checking={};sync();
           callApi('apiCareAIStatusV626',[token],9000).then(unwrap).then(function(r){
@@ -124,6 +125,7 @@
         }
         function generate(){
           if(!current()||!enabled||!left||checking||pending||answered||!agree.checked||waiting()||!growth&&metric!==picker.value)return;
+          if(navigator.onLine===false){status.textContent='오프라인이라 전송하지 않았어. 연결 후 다시 눌러 줘.';return;}
           var tag=pending=careRequest624={token:token};
           var payload={id:uuid(),confirmed:true,revision:revision,asOf:asOf,metric:metric,period:growth?-1:index,values:values};
           status.textContent='해설을 준비하고 있어.';sync();

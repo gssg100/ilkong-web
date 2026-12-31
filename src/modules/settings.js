@@ -8,6 +8,20 @@
         }catch(error){}
         return keys.filter(hasLocalDraft);
       }
+      function queueStatusLabel(){
+        var count=0,issues=[];
+        try{count=readOutbox().length;}catch(error){issues.push('일반');}
+        try{count+=readCareQueue(null,true).length;}catch(error){issues.push('돌봄');}
+        return [count?'전송 대기 '+count+'건':'',issues.length?issues.join('·')+' 대기 목록 확인 필요':''].filter(Boolean).join(' · ');
+      }
+      function openSharedQueue(){
+        renderOutbox();
+        var box=el('sharedQueue');
+        if(box.classList.contains('hidden')){toast('전송 대기 목록이 비었어.');return;}
+        box.open=true;
+        el('queueTitle').focus({preventScroll:true});
+        box.scrollIntoView({block:'center'});
+      }
       function renderDraftInbox(){
         var user=currentUserId(), root=el('familyDraftList');
         root.replaceChildren();
@@ -17,6 +31,8 @@
           button.textContent=label+'  ›';button.onclick=function(){if(currentUserId()===user){closeSettingsInner();open();}};
           root.appendChild(button);
         }
+        var waiting=queueStatusLabel();
+        if(waiting)add(waiting,openSharedQueue);
         showThreadDrafts(root);
         if(hasLocalDraft('ilkong_trip_'+user))add('여행 설정 이어 쓰기',openTripSheet);
         [['items','준비물'],['care','산후도우미 상담'],['tasks','할 일']].forEach(function(pair){
@@ -28,15 +44,12 @@
         if(planEditor.dirty||hasLocalDraft(familyDraftKey('plan')))add('출산 계획서',openBirthPlan);
         if(hasLocalDraft(familyDraftKey('letter')))add('타임캡슐 편지',openCapsule);
         scopedDraftKeys(user).forEach(function(key){
-          if(key===familyDraftKey('plan')||key===familyDraftKey('letter'))return;
+          if(key===familyDraftKey('plan')||key===familyDraftKey('letter')||key===outboxKey()||key===careQueueKey())return;
           if(key===laborStorageKey())add('진통 이어 보기',openLaborTimer);
           else if(key===nurseryKey()){
             var saved=readNursery(),types=Object.keys(saved&&saved.drafts||{});
             if(!types.length&&saved&&saved.type)types=[saved.type];
             types.forEach(function(type){add('육아 기록 · '+type+' 이어 쓰기',function(){openNursery(type);});});
-          }
-          else if(key===careQueueKey()){
-            var waiting=readCareQueue();if(waiting.length)add('돌봄 · '+queueDisplay(waiting,!!state.careFlush).label,openNursery);
           }
           else if(key===kickStorageKey()){
             var kick=loadKickSession();if(kick)add(kick.posted?'태동 시간 다시 저장':'태동 이어 세기',openKickCounter);
@@ -117,6 +130,9 @@
         return (d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 '+pad2(d.getUTCHours())+':'+pad2(d.getUTCMinutes());
       }
       function hasLocalDraft(key){
+        if(key.indexOf('ilkong_outbox_v681_')===0||key.indexOf('ilkong_care_queue_v672_')===0){
+          try{return storageGet(key,true)!=null;}catch(error){return true;}
+        }
         try { return !!storageGet(key); } catch(e){ return false; }
       }
       function renderOperationalHealth(){
@@ -127,20 +143,23 @@
         else details.push('아직 동기화 확인 전');
         if(state.lastSyncError) details.push('마지막 확인 실패: '+state.lastSyncError);
         var drafts=[];
-        if(userId&&scopedDraftKeys(userId).length) drafts.push('댓글·일정·건강·돌봄 등 기기 초안');
+        var waiting=userId&&queueStatusLabel();
+        if(waiting)details.push(waiting);
+        if(userId&&scopedDraftKeys(userId).some(function(key){return key!==outboxKey()&&key!==careQueueKey();})) drafts.push('댓글·일정·건강·돌봄 등 기기 초안');
         if(userId&&hasLocalDraft(draftKey(userId))) drafts.push('작성 중 기록');
         if(userId&&hasLocalDraft(checkinDraftKey(userId))) drafts.push('오늘 한 줄');
         if(state.pendingRestored||state.images.length||state.saveAttempt) drafts.push('사진 포함 임시저장');
-        details.push(drafts.length?('이 기기에 보관 중: '+drafts.join(' · ')):'보관 중인 임시저장 없음');
+        if(drafts.length||!waiting)details.push(drafts.length?('이 기기에 보관 중: '+drafts.join(' · ')):'보관 중인 임시저장 없음');
         var backupAt=userId?Number(storageGet(backupStatusKey(userId))||0):0;
         text(el('backupStatus'),backupAt?('이 기기에서 마지막 데이터 내보내기: '+formatOperationalTime(backupAt)):'이 기기에서 아직 데이터를 내보낸 적 없어');
         text(el('healthText'),summary);
         text(el('healthDetail'),details.join('\n'));
       }
 
-      function clearLogoutReadCache(){
-        // 사진 초안(pendingSaveKey)은 건드리지 않고, 로그인 없이 읽힐 수 있는
-        // 홈 스냅샷과 썸네일 IDB 캐시(인덱스 밖에 남은 항목 포함)만 지운다.
+      function clearLogoutReadCache(dropQueueOwner){
+        // 캐시와 별개로 전송 대기 사진은 명시적으로 삭제를 선택했을 때만 계정 키로 찾는다.
+        // 전송 요청 UUID에는 밑줄이 없으므로 비슷한 다른 계정의 접두사를 구분할 수 있다.
+        var prefix=dropQueueOwner?'ilkong_outbox_v681_'+dropQueueOwner+'_':'';
         return Promise.all([
           state.imagePersistChain.catch(function(){}),
           state.homeSnapshotPersistChain.catch(function(){}),
@@ -155,6 +174,7 @@
                 if(!item) return;
                 var key=String(item.key||'');
                 if(key===IMAGE_CACHE_INDEX_KEY||key.indexOf(IMAGE_CACHE_PREFIX)===0||key.indexOf('ilkong_home_snapshot_')===0) item.delete();
+                else if(prefix&&key.indexOf(prefix)===0&&key.lastIndexOf('_')===prefix.length-1)item.delete();
                 item.continue();
               };
               tx.oncomplete=function(){ db.close(); resolve(true); };
@@ -225,12 +245,10 @@
           });
         }).then(function(prepared){
           if(!prepared||currentUserId()!==oldUser) return false;
-          return clearLogoutReadCache().then(function(){
+          return clearLogoutReadCache(keepDrafts?'':oldUser).then(function(){
             clearLogoutNativeCache();
             if(keepDrafts) return true;
-            return (typeof discardOutboxPhotos==='function'?discardOutboxPhotos():Promise.resolve()).then(function(){
-              return idbRemove(pendingSaveKey(oldUser));
-            }).then(function(){
+            return idbRemove(pendingSaveKey(oldUser)).then(function(){
               storageRemove(draftKey(oldUser));
               storageRemove(checkinDraftKey(oldUser));
               scopedDraftKeys(oldUser).forEach(storageRemove);

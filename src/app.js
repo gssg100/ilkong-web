@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.41.0';
+      var VERSION = '6.42.0';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-12-30',
+        date: '2026-12-31',
         timezone: 'Asia/Seoul',
         notes: [
+          '지금 PIN을 잘못 입력해도 다시 로그인하지 않고 고칠 수 있어요.',
+          '미저장함에서 전송을 기다리는 기록을 확인하고, 연결이 끊기면 AI 해설은 보내지 않아요.',
+          '출생 뒤에는 배 사진에 날짜를 보여요. 설치형 앱 알림에서는 기록 내용을 숨겨요.'
+        ],
+        history: [
+          {version:'6.41.0',date:'2026-12-30',notes:[
           '글과 댓글에서 같은 그림 넣기 버튼으로 일콩이 스티커와 이모지를 골라요.',
           '문장 사이에 넣은 그림은 그대로 보여요. 그림을 누르면 빼고, ↶로 되돌릴 수 있어요.',
           '그날 기분은 본문과 따로 남겨요. 글은 저장할 때, 댓글은 등록할 때 보내요.'
-        ],
-        history: [
+          ]},
           {version:'6.40.0',date:'2026-12-30',notes:[
           '글과 사진에서 같은 공감 여섯 가지를 골라요. 같은 표정을 다시 누르면 내 공감만 취소돼요.',
           '댓글의 그림 넣기에서 고른 그림과 이모지는 등록할 때 보내요.',
@@ -34,76 +39,6 @@
             '생활 비교와 보고서에서 기록한 날, 합계, 기록일 평균을 구분해요.',
             '성장곡선과 생활 비교 위에서 AI 해설로 바로 가요. 보내기 전에는 횟수가 줄지 않아요.',
             '가이드와 지난 질문을 찾기 쉬워졌어요. 더보기에서 홈도 간단하게 바꿀 수 있어요.'
-          ]},
-          {version:'6.36.0',date:'2026-12-28',notes:[
-            '답글을 취소하면 대상이 다시 붙지 않고, 댓글을 고치면 검색 결과도 갱신돼요.',
-            '출생일과 첫돌 안내를 맞추고, 태어난 날에는 첫 기록으로 안내해요.',
-            'AI 해설을 보내기 전에 연결이 끊겨도 선택한 항목을 다시 확인할 수 있어요.'
-          ]},
-          {version:'6.35.0',date:'2026-12-28',notes:[
-            '소식과 답글에서 스티커가 잘리지 않고, [푹 자]로 검색해도 찾은 부분이 보여요.',
-            '작은 화면에서 첫 기록이 더 잘 보여요. 위쪽 제목을 누르면 새 안내를 볼 수 있어요.',
-            '출생일 확인이 필요하면 홈에서 바로 설정으로 갈 수 있어요.'
-          ]},
-          {version:'6.34.0',date:'2026-12-28',notes:[
-            '밀린 댓글이 전송돼도 수정 중인 문장과 커서를 지켜요.',
-            '사진에서도 누구에게 답하는지 보고 스티커를 담거나 뺄 수 있어요.',
-            '전송을 기다리는 기록과 확인이 필요한 기록을 나눠서 보여 줘요.'
-          ]},
-          {version:'6.33.1',date:'2026-12-27',notes:[
-            '내 반응과 상대의 반응을 한 줄씩 나눠서 보여 줘요.',
-            '같은 표정을 한 번 더 누르면 내 반응만 취소돼요.',
-            '댓글 검색 결과와 소식에서 스티커를 [푹 자]처럼 짧게 표시해요.'
-          ]},
-          {version:'6.33.0',date:'2026-12-27',notes:[
-            '댓글 옆 스티커를 누르면 새싹콩과 꽃콩이 그림으로 마음을 전해요.',
-            '성장 탭에서 임신부터 첫돌까지 아기콩 스티커 12개를 만나 보세요.',
-            '입력창에 담긴 그림은 ×로 뺄 수 있어요. 등록을 누르면 보내요.'
-          ]},
-          {version:'6.32.0',date:'2026-12-27',notes:[
-            '새싹콩과 꽃콩이 고마워부터 힘내까지 여섯 가지 표정으로 공감해요',
-            '같은 기록이나 댓글에 둘이 공감하면 짝꿍 장면이 완성돼요',
-            '작은 캐릭터를 눌러 크게 보고 내 공감을 바꾸거나 취소할 수 있어요'
-          ]},
-          {version:'6.31.0',date:'2026-12-27',notes:[
-            '사진을 다시 고르지 않고 한 글로 남기거나 촬영일별로 나누기',
-            '표시한 댓글에서 나중에 답할 댓글과 보관한 댓글 바로 찾기',
-            '이 기기의 알림과 앱 안의 소식을 나눠 설정하고 저장 상태 확인하기'
-          ]},
-          {version:'6.30.0',date:'2026-12-27',notes:[
-            '성장 리포트에서 두 측정 간격과 생활을 기록한 날, 비교를 보류한 이유 확인하기',
-            '질문과 항목 1~2개를 골라 보낼 내용을 확인하고 AI 해설 보기',
-            '같은 탭에서 해설 다시 보고 필요한 질문만 검진노트 초안에 담기'
-          ]},
-          {version:'6.29.0',date:'2026-12-27',notes:[
-            '기기에 초안이 보관됐는지 확인하고 실패한 저장 이어서 하기',
-            '홈에서 소식 옆에 내 바로가기를 두고 더보기에서 바로 교체하기',
-            '돌봄 입력과 공유를 먼저 보고 필요할 때 메모 펼치기'
-          ]},
-          {version:'6.28.0',date:'2026-12-27',notes:[
-          '일콩이 성장에서 여러 검진 수치와 출생 후 성장·생활 기록을 종합해 보기',
-          '주간과 월간 보고서에서 지난 기간과 비교하고 우리의 한 달에서도 바로 열기',
-          '보낼 항목을 확인하고 동의하면 AI가 고른 해설과 진료 질문, 다음 기록 팁 보기'
-          ]},
-          {version:'6.26.0',date:'2026-12-27',notes:[
-          '홈과 더보기에서 성장과 생활 기록 AI 해설을 바로 찾고 가상 예시 보기',
-          '해설할 수 있는 검진 항목을 먼저 보여 주고 기록이 부족한 이유 안내',
-          '검진·성장·생활 해설을 합쳐 한 사람당 월 10회, 직접 동의한 수치만 GPT-6.3 Astra로 보내기'
-          ]},
-          {version:'6.24.0',date:'2026-12-26',notes:[
-          '성장곡선에서 같은 방법으로 잰 최근 두 수치의 변화와 진료 질문 보기',
-          '생활 기록 비교에서 수유·이유식·수면·기저귀 중 한 항목의 AI 해설 보기',
-          '보낼 수치를 먼저 확인하고 동의한 경우에만 전송하기'
-          ]},
-          {version:'6.23.0',date:'2026-12-26',notes:[
-          '출생 후 함께 돌보기에서 몸무게·키·머리둘레를 잰 날짜별로 보기',
-          '병원과 집, 누운 키와 선 키를 구분해 성장 기록 남기기',
-          '어제까지 두 주의 수유·이유식·수면·기저귀 기록을 주별·날짜별로 비교하기'
-          ]},
-          {version:'6.22.0',date:'2026-12-26',notes:[
-          '검진노트에 검사 당시 주수와 일콩이의 측정값을 적고 지난 검진과 비교하기',
-          '선택한 수치만 확인하고 AI로 설명과 다음 진료 질문 고르기',
-          '우리의 한 달에는 두 사람이 직접 쓴 말을 그대로 남기기'
           ]}
         ]
       };
@@ -183,7 +118,7 @@
         });
         var older=document.createElement('a');
         older.href='./updates-6.9.1.html';older.target='_blank';older.rel='noopener noreferrer';
-        older.className='release-archive';text(older,'이전 업데이트 내역 보기 · v6.19.0까지 ↗');
+        older.className='release-archive';text(older,'이전 업데이트 내역 보기 · v6.36.0까지 ↗');
         target.appendChild(older);
       }
       function renderReleaseInfo(){
@@ -376,7 +311,7 @@
         show(el('fatal'));
       }
 
-      function storageGet(key){ try { return window.localStorage.getItem(key); } catch(e){ return null; } }
+      function storageGet(key,strict){ try { return window.localStorage.getItem(key); } catch(e){ if(strict)throw e;return null; } }
       function storageSet(key,value){ try { window.localStorage.setItem(key,value); return true; } catch(e){ return false; } }
       function storageRemove(key){ try { window.localStorage.removeItem(key); } catch(e){} }
       function currentUserId(){ return state.session&&state.session.user&&state.session.user.id?String(state.session.user.id):''; }
@@ -3511,19 +3446,25 @@
       }
 
       // --- 홈 위젯(안드로이드) 데이터 전달 ---
+      function afterBirth642(p){
+        return p.born===true||String(p.phase||state.home&&state.home.app&&state.home.app.phase||'').toUpperCase()==='BORN';
+      }
       function pushWidgetState(){
         try{
-          if(!(window.IlkongWidget&&typeof window.IlkongWidget.update==='function')) return;
+          if(!state.session||state.logoutBusy||!state.home||!(window.IlkongWidget&&typeof window.IlkongWidget.update==='function')) return;
           var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy||{};
+          var born=afterBirth642(pregnancy),dayKey=today(),age=calendarDay(dayKey)-calendarDay(pregnancy.birthDate);
+          // 구형 위젯은 week와 day가 모두 0 이상이면 전달한 문구를 임신 주수로 덮어쓴다.
+          var prenatal=!born&&pregnancy.valid!==false;
           window.IlkongWidget.update(JSON.stringify({
-            line1:String(el('pregnancyText').textContent||''),
-            line2:String(el('ddayText').textContent||''),
-            week:isFinite(Number(pregnancy.week))?Number(pregnancy.week):-1,
-            day:isFinite(Number(pregnancy.day))?Number(pregnancy.day):-1,
-            dday:isFinite(Number(pregnancy.dday))?Number(pregnancy.dday):-9999,
+            line1:born?(pregnancy.valid!==false&&age>=0?'일콩 생후 '+age+'일':'일콩이 출생일 확인'):String(el('pregnancyText').textContent||''),
+            line2:born?dayKey+' 기준 · 앱을 열면 갱신돼':String(el('ddayText').textContent||''),
+            week:prenatal&&isFinite(Number(pregnancy.week))?Number(pregnancy.week):-1,
+            day:prenatal&&isFinite(Number(pregnancy.day))?Number(pregnancy.day):-1,
+            dday:prenatal&&isFinite(Number(pregnancy.dday))?Number(pregnancy.dday):-9999,
             updatedAt:Date.now(),
             sourceUpdatedAt:Number(state.home&&state.home.fetchedAt)||0,
-            calculatedOn:today()
+            calculatedOn:dayKey
           }));
         }catch(widgetError){}
       }
@@ -3899,8 +3840,8 @@
       function saveNotifyPrefs(pref){
         var kept=storageSet(NOTIFY_KEY+'_'+currentUserId(),JSON.stringify(pref));
         try{
-          if(window.IlkongNotify&&typeof window.IlkongNotify.setPrefs==='function') window.IlkongNotify.setPrefs(JSON.stringify(pref));
-        }catch(bridgeError){}
+          if(window.IlkongNotify)window.IlkongNotify.setPrefs(JSON.stringify(pref));
+        }catch(bridgeError){kept=false;}
         state.pushLocalError=!kept;return kept;
       }
 
@@ -4098,14 +4039,11 @@
       function pregnancyLabelFor(recordDate){
         try{
           var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy;
-          if(!pregnancy||pregnancy.valid===false) return String(recordDate||'');
+          if(!pregnancy||pregnancy.valid===false||afterBirth642(pregnancy)) return String(recordDate||'');
           var week=Number(pregnancy.week), day=Number(pregnancy.day);
           if(!isFinite(week)||!isFinite(day)) return String(recordDate||'');
-          var todayMs=new Date(today()+'T00:00:00').getTime();
-          var recordMs=new Date(String(recordDate||'')+'T00:00:00').getTime();
-          if(!isFinite(recordMs)) return String(recordDate||'');
-          var totalDays=week*7+day-Math.round((todayMs-recordMs)/86400000);
-          if(totalDays<0) return String(recordDate||'');
+          var totalDays=week*7+day+calendarDay(recordDate)-calendarDay(today());
+          if(!isFinite(totalDays)||totalDays<0) return String(recordDate||'');
           return Math.floor(totalDays/7)+'주 '+(totalDays%7)+'일';
         }catch(e){ return String(recordDate||''); }
       }

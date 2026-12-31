@@ -132,7 +132,8 @@
               var rawError=payload.error;
               var message=typeof rawError==='string'?rawError:(rawError&&typeof rawError.message==='string'?rawError.message:'Supabase 요청을 처리하지 못했어.');
               var error=new Error(message);
-              error.code=response.status===401&&body.token?'AUTH':payload.code||'SERVER';
+              var pinRejected=body.op==='direct_call'&&body.fn==='apiChangePinV320'&&payload.ok===false&&payload.code==='PIN';
+              error.code=response.status===401&&body.token?(pinRejected?'PIN':'AUTH'):payload.code||'SERVER';
               error.detail=rawError;
               error.unreached=unreached;
               throw error;

@@ -45,7 +45,10 @@
         pushLocal631();
         hide(tools);hide(enable);
         if(window.IlkongNotify){
-          pushNote631('앱의 알림 설정은 이 기기에서 관리해.');text(status,'앱 알림은 휴대폰 설정에서 확인해 줘.');return;
+          ['notifyCare','notifyHandover','notifyReaction','notifyHidePreview'].forEach(function(id){hide(el(id).parentElement);});
+          hide(el('previewNote'));
+          pushNote631('설치 앱에서 공감은 댓글 설정을 따라. 새 알림에는 내용을 숨겨. 이전 알림은 휴대폰에서 지울 수 있어.');
+          text(status,'앱 알림은 휴대폰 설정에서 확인해 줘.');return;
         }
         if(!isPushSupported()){
           var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;

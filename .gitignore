@@ -1,0 +1,20 @@
+# Never stage local credentials, device signing files, or private exports.
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.pfx
+*.p12
+*.key
+*.pem
+*.mobileprovision
+*.local.properties
+local.properties
+*.dump
+*.backup
+*.sqlite*
+*.log
+*.zip
+.temp/
+node_modules/

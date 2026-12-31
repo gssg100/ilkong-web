@@ -36,7 +36,7 @@ function fixture(mode='growth',index=mode==='growth'?0:-1,inputs=mode==='growth'
   const body=node('section'),calls=[],job={mode,end:'2024-03-10',birth:'2024-02-20',revision:'test-revision',...changes};
   const state={session:{token:'session'},nursery:{owner:'session',comparison:job}};
   let now=job.end,birth=job.birth,hidden=false;
-  const ctx=vm.createContext({state,duoNode:node,duoButton:(title,click)=>Object.assign(node('button',title),{click}),
+  const ctx=vm.createContext({state,navigator:{onLine:true},duoNode:node,duoButton:(title,click)=>Object.assign(node('button',title),{click}),
     today:()=>now,careNow:()=> '20:00',careBirth623:()=>birth,careCurrent:c=>state.nursery===c&&state.session?.token===c.owner,
     el:id=>{assert.equal(id,'nursery');return {classList:{contains:()=>hidden}};},
     callApi:(name,args,timeout)=>new Promise((resolve,reject)=>calls.push({name,args:JSON.parse(JSON.stringify(args)),timeout,resolve,reject})),
@@ -64,6 +64,28 @@ function fixture(mode='growth',index=mode==='growth'?0:-1,inputs=mode==='growth'
   paint();
   return {ctx,job,state,body,get,paint,toggle,calls,ready,confirm,send,change,now:v=>now=v,birth:v=>birth=v,hide:()=>hidden=true};
 }
+test('offline growth and life disclosures wait for a manual retry, preserving consent',async()=>{
+  for(const mode of ['growth','life']){
+    const f=fixture(mode);
+    f.ctx.navigator.onLine=false;
+    f.toggle(true);
+    assert.equal(f.calls.length,0);
+    assert.equal(f.get('Retry').hidden,false);
+    f.ctx.navigator.onLine=true;
+    f.get('Retry').click();
+    f.calls[0].resolve(status);await later();
+    f.confirm();
+    f.ctx.navigator.onLine=false;
+    f.get('Send').click();
+    assert.equal(f.calls.length,1);
+    assert.match(f.get('Status').textContent,/전송하지 않았어/);
+    assert.ok(f.get('Confirm').checked);
+    f.ctx.navigator.onLine=true;await later();
+    assert.equal(f.calls.length,1);
+    f.get('Send').click();
+    assert.equal(f.calls[1].name,'apiCareExplainV626');
+  }
+});
 test('care AI requires a fresh revision, two unique most recent days and a known measurement method',()=>{
   const invalid=[fixture('growth',3),fixture('growth',0,rows.slice(0,1)),fixture('growth',0,[{...rows[0],day:rows[1].day},rows[1]]),
     fixture('growth',0,[{...rows[0],duplicate:true},rows[1]]),fixture('growth',0,[rows[0],{...rows[1],duplicate:true},rows[2]]),

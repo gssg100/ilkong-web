@@ -127,7 +127,9 @@ const properties=[
   'firstChild','faultTimes','checkupSuggestion','changed','replaceState',
   'pairQuestion','opened','imeComposing','favoriteBusy','days',
   'anchor','week','user','subarray','scrollTo',
-  'question','pins','pastPost','eligible'
+  'question','pins','pastPost','eligible',
+  'stickerScope','stickerRaw','lastIndexOf','unavailable','transaction','tasks',
+  'startDist','splice','shotDay','setProperty','series','seenJob','scrollY','scale'
 ];
 const letters='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // Use a second letter for additional frequent names, keeping existing aliases stable.

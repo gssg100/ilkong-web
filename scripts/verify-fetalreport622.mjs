@@ -29,7 +29,7 @@ function setup(notes=[a,b]){
   const base={fetalReport:root,checkupNotes:node('div'),noteQuestions:node('textarea'),noteDate:node('input'),noteHistory:node('details'),noteList:node('div')};
   const get=id=>base[id]||root.all().find(n=>n.id===id);
   get('noteQuestions').value='가상 질문';get('noteDate').value='2026-04-10';
-  const ctx=vm.createContext({state,noteState,duoNode:node,Event,today:()=>'2026-04-30',
+  const ctx=vm.createContext({state,noteState,navigator:{onLine:true},duoNode:node,Event,today:()=>'2026-04-30',
     calendarDay:x=>Date.parse(x)/86400000,toast:x=>toasts.push(x),el:get,noteFormData:()=>({fetal:''}),
     duoButton:(label,onclick,cls)=>Object.assign(node('button',label,cls),{onclick}),
     text:(n,t)=>n.textContent=t,uuid:()=>'synthetic',unwrap:x=>x,
@@ -43,6 +43,26 @@ function setup(notes=[a,b]){
   async function generate(){await ready();send().resolve(answer);await flush();}
   return {state,noteState,ctx,calls,toasts,root,get,buttons,ready,send,generate};
 }
+test('offline fetal request keeps selection, never sends on reconnect without a manual retry',async()=>{
+  const {ctx,calls,get}=setup();
+  ctx.navigator.onLine=false;
+  get('fetalAI').toggle();
+  assert.equal(calls.length,0);
+  assert.equal(get('fetalRetry').hidden,false);
+  ctx.navigator.onLine=true;
+  get('fetalRetry').onclick();
+  calls[0].resolve({enabled:true,limit:10,remaining:10});await flush();
+  get('fetalConfirm').choose();
+  ctx.navigator.onLine=false;
+  get('fetalSend').onclick();
+  assert.equal(calls.length,1);
+  assert.match(get('fetalStatus').textContent,/전송하지 않았어/);
+  assert.ok(get('fetalConfirm').checked);
+  ctx.navigator.onLine=true;await flush();
+  assert.equal(calls.length,1);
+  get('fetalSend').onclick();
+  assert.equal(calls[1].name,'apiFetalExplainV626');
+});
 test('no fetal fields inferred from free text, future dates, missing or deleted context',()=>{
   const {root,ctx,calls}=setup([{...a,fetal:''},{...b,checkupDate:'2026-05-01'},{...a,fetal:'invalid'}]);
   assert(root.hidden);assert.equal(calls.length,0);

@@ -173,6 +173,7 @@
           var cached=revisit638(key);
           if(cached&&!locked()&&!changed())return present(cached,true);
           if(fetalReportRequest&&fetalReportRequest.token===token){text(status,'이전 요청이 끝나면 다시 확인해 줘.');return;}
+          if(navigator.onLine===false){text(status,'인터넷에 연결한 뒤 연결 상태를 확인해 줘.');return;}
           var tag=checking={};sync();text(status,'남은 횟수를 확인하고 있어.');
           callApi('apiFetalAIStatusV626',[token],9000).then(unwrap).then(function(r){
             if(!current()||checking!==tag)return;
@@ -194,6 +195,7 @@
           if(!current()||locked()||changed()||!enabled||!left||checking||pending||answer||!confirm.checked||fetalReportRequest&&fetalReportRequest.token===token)return;
           var cached=revisit638(key);
           if(cached)return present(cached,true);
+          if(navigator.onLine===false){text(status,'오프라인이라 전송하지 않았어. 연결 후 다시 눌러 줘.');return;}
           var tag=pending=fetalReportRequest={token:token};
           confirm.checked=false;sync();text(status,'선택한 항목의 설명을 준비하고 있어.');
           var payload={id:uuid(),metric:f.key,pair:pair.map(function(r){return {id:r.id,version:r.version};}),confirmed:true};

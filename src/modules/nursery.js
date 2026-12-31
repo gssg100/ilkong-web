@@ -220,19 +220,30 @@
       }
       // 전송 대기열. 계정마다 따로 두고, 요청 번호와 받은 글 번호를 남겨 어느 단계에서 끊겨도 같은 기록으로 이어 보낸다.
       function careQueueKey(){return 'ilkong_care_queue_v672_'+currentUserId();}
-      function readCareQueue(key){
+      function readCareQueue(key,strict){
         try{
-          var rows=JSON.parse(storageGet(key||careQueueKey())||'[]');
-          return Array.isArray(rows)?rows.filter(function(row){return row&&row.id&&row.payload&&row.payload.title&&row.payload.requestId===row.id;}):[];
-        }catch(error){return [];}
+          var raw=storageGet(key||careQueueKey(),true),rows=raw==null?[]:JSON.parse(raw);
+          if(!Array.isArray(rows)||rows.some(function(row){return !row||!row.id||!row.payload||!row.payload.title||row.payload.requestId!==row.id;}))throw new Error('돌봄 대기 목록 확인 필요');
+          return rows;
+        }catch(error){if(strict)throw error;return [];}
       }
-      function writeCareQueue(key,rows){return rows.length?storageSet(key,JSON.stringify(rows)):removeDeviceDraft(key);}
+      function careQueueDamaged(){
+        try{readCareQueue(null,true);return false;}catch(error){return true;}
+      }
+      function writeCareQueue(key,rows){
+        try{readCareQueue(key,true);}catch(error){return false;}
+        return rows.length?storageSet(key,JSON.stringify(rows)):removeDeviceDraft(key);
+      }
       function patchCareRow(key,id,change){
         // 다른 탭이 줄을 더했을 수 있으니 쓸 때마다 다시 읽는다.
-        return writeCareQueue(key,readCareQueue(key).map(function(row){return row.id===id?Object.assign({},row,change):row;}).filter(function(row){return row.id!==id||change!==null;}));
+        var rows;
+        try{rows=readCareQueue(key,true);}catch(error){return false;}
+        if(!rows.some(function(row){return row.id===id;}))return false;
+        return writeCareQueue(key,rows.map(function(row){return row.id===id?Object.assign({},row,change):row;}).filter(function(row){return row.id!==id||change!==null;}));
       }
       function queueCare(payload,draft){
-        var key=careQueueKey(),rows=readCareQueue(key);
+        var key=careQueueKey(),rows;
+        try{rows=readCareQueue(key,true);}catch(error){return false;}
         if(rows.some(function(row){return row.id===payload.requestId;}))return true;
         rows.push({id:payload.requestId,type:payload.title.slice(5),payload:payload,draft:Object.assign({},draft,{pending:null}),at:new Date().toISOString(),postId:'',error:''});
         return writeCareQueue(key,rows);
@@ -362,7 +373,9 @@
       function renderCareQueue(){
         if(typeof renderOutbox==='function')renderOutbox();
         var root=el('careQueue'),rows=state.session?readCareQueue():[],busy=!!state.careFlush;
-        root.replaceChildren();root.classList.toggle('hidden',!rows.length);
+        var damaged=!!state.session&&careQueueDamaged();
+        root.replaceChildren();root.classList.toggle('hidden',!rows.length&&!damaged);
+        if(damaged)text(root,'돌봄 대기 목록을 읽지 못해 전송을 멈췄어. 기존 내용은 그대로 있어.');
         if(rows.length){
           var labels=careQueueLabels(rows),owner=currentUserId(),view=queueDisplay(rows,busy);
           var title=document.createElement('strong');text(title,view.label);root.appendChild(title);
@@ -399,7 +412,7 @@
           text(el('careStatus'),error.message);return;
         }
         if(!queueCare(payload,draft)){
-          text(el('careStatus'),'이 기기에 보관할 수 없어서 보내지 않았어. 입력은 그대로 있어. 저장 공간을 확인해 줘.');return;
+          text(el('careStatus'),careQueueDamaged()?'돌봄 대기 목록을 읽지 못해 보내지 않았어. 입력은 그대로 있어.':'이 기기에 보관할 수 없어서 보내지 않았어. 입력은 그대로 있어. 저장 공간을 확인해 줘.');return;
         }
         c.savedAt=Date.now();
         // 보낼 기록은 대기열에 있으니 바로 다음 기록을 쓸 수 있게 입력칸을 연다.

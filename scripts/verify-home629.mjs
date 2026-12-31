@@ -99,9 +99,10 @@ test('tabs select pages while guide and more announce and own dialogs',()=>{
 test('previous release notes are linked and the archived versions have no duplicates',()=>{
   const archive=read('updates-6.9.1.html');
   const versions=Array.from(archive.matchAll(/<h2>v([\d.]+)<time/g),m=>m[1]);
-  assert.equal(versions[0],'6.19.0');
+  assert.equal(versions[0],'6.36.0');
+  assert.ok(versions.includes('6.22.0')&&versions.includes('6.19.0'));
   assert.ok(versions.includes('6.11.0')&&versions.includes('6.9.1'));
   assert.equal(new Set(versions).size,versions.length);
   assert.match(app,/updates-6\.9\.1\.html/);
-  assert.match(app,/v6\.19\.0까지/);
+  assert.match(app,/v6\.36\.0까지/);
 });

@@ -1,8 +1,8 @@
       function outboxKey(){return 'ilkong_outbox_v681_'+currentUserId();}
       function photoQueueKey(key,id){return key+'_'+id;}
       function readOutbox(key){
-        var rows=JSON.parse(storageGet(key||outboxKey())||'[]');
-        if(!Array.isArray(rows)||rows.some(function(r){return !r||!r.id||['comment','post','checkin'].indexOf(r.kind)<0;}))throw new Error('전송 대기 목록을 확인해 줘.');
+        var raw=storageGet(key||outboxKey(),true),rows=raw==null?[]:JSON.parse(raw);
+        if(!Array.isArray(rows)||rows.some(function(r){return !r||!r.id||['comment','post','checkin'].indexOf(r.kind)<0||(r.kind==='comment'?!r.content:!r.payload);}))throw new Error('전송 대기 목록을 확인해 줘.');
         return rows;
       }
       function saveOutbox(key,rows){
@@ -20,7 +20,7 @@
       function sharedWaiting(){
         if(!state.session)return [];
         var rows=readOutbox().concat(readCareQueue());
-        return rows.sort(function(a,b){return a.at.localeCompare(b.at);});
+        return rows.sort(function(a,b){return String(a.at||'').localeCompare(String(b.at||''));});
       }
       function storeWaiting(row){
         if(!state.session||state.logoutBusy)return false;
@@ -29,7 +29,8 @@
         if(rows.some(function(item){return item.id===row.id;}))return true;
         var last=rows.length?Date.parse(rows[rows.length-1].at):0;
         row.at=row.at||new Date(Math.max(Date.now(),(last||0)+1)).toISOString();
-        var saved=saveOutbox(key,readOutbox(key).concat(row));
+        var saved;
+        try{saved=saveOutbox(key,readOutbox(key).concat(row));}catch(error){return false;}
         if(saved){renderOutbox();scheduleCareFlush(2000);}
         return saved;
       }
@@ -124,11 +125,6 @@
           renderOfflineBanner();renderOutbox();
         });
       }
-      function discardOutboxPhotos(){
-        var key=outboxKey();
-        return Promise.all(readOutbox(key).filter(function(r){return r.kind==='post'&&r.payload.imageCount;})
-          .map(function(r){return idbRemove(photoQueueKey(key,r.id));}));
-      }
       function sendWaiting(row,owner){
         var key=outboxKey();
         function current(){return state.session&&state.session.token===owner&&!state.logoutBusy;}
@@ -139,7 +135,7 @@
         }
         if(row.kind==='comment'){
           var args=[owner,row.postId,row.content,row.parent,row.id];
-          if(row.earlier.length)args.push(row.earlier);
+          if(Array.isArray(row.earlier)&&row.earlier.length)args.push(row.earlier);
           return callApi('apiAddCommentV280',args,20000).then(unwrap).then(function(data){
             finished();
             if(row.parent)forgetLater(row.postId,row.parent);
@@ -184,11 +180,13 @@
         root.replaceChildren();
         var rows;
         try{rows=sharedWaiting();}catch(error){text(el('queueTitle'),'대기 목록을 읽지 못했어. 기기 저장 공간을 확인해 줘.');show(box);return;}
-        box.classList.toggle('hidden',!rows.length);
+        var damaged=typeof careQueueDamaged==='function'&&careQueueDamaged();
+        box.classList.toggle('hidden',!rows.length&&!damaged);
         renderOfflineBanner();
-        if(!rows.length){box.open=false;return;}
+        if(!rows.length&&!damaged){box.open=false;return;}
         var view=queueDisplay(rows,busy),careLabels=careQueueLabels(rows);
-        text(el('queueTitle'),view.label);
+        text(el('queueTitle'),[view.label,damaged?'돌봄 대기 목록 확인 필요':''].filter(Boolean).join(' · '));
+        if(damaged)text(root,'돌봄 대기 목록을 읽지 못했어. 기존 내용은 그대로 두고 돌봄 전송을 멈췄어.');
         view.rows.forEach(function(row){
           var line=document.createElement('div'),desc=document.createElement('span');
           var kind=row.kind==='comment'?row.parent?'답글':'댓글':row.kind==='checkin'?'한 줄':row.kind==='post'?'기록':'돌봄';

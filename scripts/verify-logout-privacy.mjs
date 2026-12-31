@@ -22,7 +22,7 @@ const sources = [
   ['function clearPendingSave(){', 'function discardPendingSave(){'],
   ['function scopedDraftKeys(user){', 'function renderDraftInbox(){'],
   ['function hasLocalDraft(key){', 'function renderOperationalHealth(){'],
-  ['function clearLogoutReadCache(){', 'function resetAppStateForLogout(){'],
+  ['function clearLogoutReadCache(dropQueueOwner){', 'function resetAppStateForLogout(){'],
 ].map(([start, end]) => sliceBetween(start, end)).join('\n');
 
 function harness({ choices, photos = true, existingPending = true, failPhotoWrite = false, failTextWrite = false, failCacheCleanup = false, writingCache = false, serverSession = false, failServerLogout = false, nativeDisk = '' } = {}) {
@@ -291,6 +291,23 @@ async function confirmPermanentCleanup() {
   assert.doesNotMatch(html, /지운 기록의 사진은 30일간 보관했다가 정리돼/);
 }
 
+async function malformedWaitingList(){
+  for(const keep of [true,false]){
+    const t=harness({choices:keep?[true,true]:[true,false,true],photos:false,existingPending:false});
+    t.fields.postTitle.value=t.fields.postBody.value='';
+    for(const key of ['draft_U1','checkin_U1'])t.local.delete(key);
+    const key='ilkong_outbox_v681_u1', photo=key+'_mock-id', another=key+'_other_mock-id';
+    t.local.set(key,'{');t.local.set(key+'_other','[]');
+    t.idb.set(photo,{});t.idb.set(another,{});
+    assert.equal(await t.ctx.logout(),true);
+    assert.equal(t.state.session,null);
+    assert.equal(t.local.get(key),keep?'{':undefined);
+    assert.equal(t.idb.has(photo),keep);
+    assert.equal(t.local.get(key+'_other'),'[]');
+    assert.equal(t.idb.has(another),true);
+  }
+}
+await malformedWaitingList();
 await preservePhotoDraft();
 await deleteDraftExplicitly();
 await cancelWithoutLosingAnything();
