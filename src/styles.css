@@ -1234,8 +1234,12 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
     .sticker-remove .bean{font-size:40px;flex:none}
     .sticker-undo{font-weight:600;font-size:21px;color:var(--accent);background:var(--card);width:44px;min-height:44px;border:1px solid var(--line);border-radius:15px}
 
-    .reply-sticker{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;text-align:center;max-width:100%;font-size:13px;color:var(--ink);font-weight:700;padding:4px;word-break:keep-all;overflow-wrap:anywhere}
-    .reply-sticker .bean{font-size:min(24vw,94px)}
+    .post-text,.comment-bubble .comment-text,.viewer-record-body{word-break:keep-all;overflow-wrap:anywhere}
+    .reply-sticker{display:inline-flex;align-items:center;vertical-align:-.45em;gap:.2em;max-width:calc(100% - .4em);margin:.08em .2em;padding:0 .45em 0 .12em;border-radius:.65em;background:var(--accent2);color:var(--accent);font-weight:700;line-height:1.35;white-space:normal;text-align:center}
+    .reply-sticker .bean{font-size:1.6em}
+    .reply-sticker>span{min-width:0;font-size:max(12px,.875em)}
+    .reply-sticker[data-solo]{display:flex;flex-direction:column;width:fit-content;margin:4px 0;padding:0;background:none}
+    .reply-sticker[data-solo] .bean{font-size:56px}
 .insert-emoji .bean{font-size:34px}
 .insert-emoji{font-size:13px;padding:3px 10px 3px 5px}
 .edit-actions .insert-emoji{padding:2px;gap:1px;letter-spacing:-.04em}

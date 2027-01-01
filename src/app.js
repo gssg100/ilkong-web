@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.48.0';
+      var VERSION = '6.49.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2027-01-01',
         timezone: 'Asia/Seoul',
         notes: [
+          '글이나 댓글에 넣은 스티커는 이름과 함께 한 줄에 쏙 들어가요.',
+          '스티커 하나만 보내면 일콩이 표정을 더 크게 볼 수 있어요.',
+          '긴 문장은 단어가 덜 끊기도록 띄어쓰기에서 먼저 줄을 바꿔요.'
+        ],
+        history: [
+          {version:'6.48.0',date:'2027-01-01',notes:[
           '성장곡선과 생활 비교는 필요한 수치만 한 번에 불러와요.',
           '비교를 열 때는 사진과 댓글, 자유롭게 쓴 메모를 내려받지 않아요.',
           '기록을 불러오는 중에 내용이 바뀌면 새 기록으로 한 번 더 확인해요.'
-        ],
-        history: [
+          ]},
           {version:'6.47.0',date:'2027-01-01',notes:[
           '성장·AI에서 임신 중에는 최근 검진을, 출생 후에는 지난 7일의 기록을 먼저 살펴봐요.',
           '보낼 내용을 확인하고 직접 요청할 때만 AI 해설을 써요. 미리보기에는 횟수가 들지 않아요.',

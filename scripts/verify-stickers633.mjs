@@ -41,6 +41,23 @@ test('all stickers survive editing through a plain Korean comment and keep the a
   }
 });
 
+test('only a single drawing without other content gets the larger layout in posts and replies',()=>{
+  for(const post of [false,true]){
+    const field=post?'body':'content',hug=(post?testCtx.postStickerToken:token)(3);
+    const html=raw=>render(Object.freeze({[field]:raw,replyToName:'별이'}),'토닥',post);
+    for(const raw of [hug,' '+hug+'\n']){
+      assert.match(html(raw),/class="reply-sticker" data-solo>/);
+      assert.equal(html(raw).match(/<mark class="search-hit">토닥<\/mark>/g).length,2);
+    }
+    for(const raw of [hug+'힘내','오늘 '+hug,'앞'+hug+'뒤',hug+'\n다음 줄',hug+'🐑',hug+hug,hug+' '+hug]){
+      const result=html(raw);
+      assert.doesNotMatch(result,/data-solo/);
+      assert.equal(result.split('class="reply-sticker"').length,raw.split(hug).length);
+      assert.equal(result.replace(/<[^>]*>/g,''),raw.replaceAll(hug,'토닥토닥'));
+    }
+  }
+});
+
 test('unmarked words, unrecognized or unfinished labels and ordinary emoji remain literal',()=>{
   for(const raw of [...labels,'내가 할게 ❤️','〔일콩·내가 할게','〔일콩·우리끼리〕','〔일콩·고생했어 〕']){
     assert.equal(find(raw).length,0);

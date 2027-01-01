@@ -95,9 +95,12 @@
           offset+=s.length+(icon?2:0);
           return searchHighlightedHtml(s,query,spans,start,icon);
         }
-        (isPost?postStickerMatches:stickerMatches)(content).forEach(function(row){
+        // Text nodes do not count for :only-child. Enlarge only a message made of one drawing.
+        var rows=(isPost?postStickerMatches:stickerMatches)(content);
+        var solo=rows.length===1&&content.trim()===content.slice(rows[0].start,rows[0].end);
+        rows.forEach(function(row){
           result+=paint(content.slice(pos,row.start));
-          result+='<span class="reply-sticker"><i aria-hidden="true" class="'+stickerClass(row.i,item.authorId==='HAKONG')+'"></i><span>'+paint(stickerLabels[row.i],true)+'</span></span>';
+          result+='<span class="reply-sticker"'+(solo?' data-solo':'')+'><i aria-hidden="true" class="'+stickerClass(row.i,item.authorId==='HAKONG')+'"></i><span>'+paint(stickerLabels[row.i],true)+'</span></span>';
           pos=row.end;
         });
         return result+paint(content.slice(pos));
