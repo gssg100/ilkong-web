@@ -6,20 +6,28 @@ import vm from 'node:vm';
 const source=name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8');
 const guide=source('aiguide');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-const good={enabled:true,remaining:9,limit:10,model:'gpt-6.3-astra'};
+const good={enabled:true,remaining:9,limit:10,model:'gpt-6.3-astra',
+  mode:'overall',anchor:'',asOf:'2027-01-01',start:'2026-10-03',end:'2026-12-31',
+  priorStart:'2026-07-05',priorEnd:'2026-10-02',prev:null,next:null,born:false,revision:'local',
+  sections:[{key:'efw',title:'추정 체중',lines:['최근 180일 중 2회 · 이번 기간 1회','20주 1일 320 → 25주 1일 700 g','최근 35일 +380 g']},
+    {key:'ac',title:'배둘레',lines:['이전 1회','다른 날에 같은 항목을 측정한 기록이 필요해.']}],warnings:[],topics:['efw']};
+const life={...good,mode:'week',born:true,anchor:'2026-12-25',start:'2026-12-25',priorStart:'2026-12-18',priorEnd:'2026-12-24',
+  sections:[{key:'weight',title:'몸무게',lines:['마지막 측정 · 3 kg','다른 날에 한 번 더 재야 해.']},
+    {key:'milk',title:'수유',lines:['이전 · 3/7일 기록 · 12회 · 110 mL','이번 · 5/7일 기록 · 18회 · 180 mL']}],topics:['milk']};
 function setup(born=false){
   const nodes={},requests=[],opens=[],state={session:{token:'local'},sheetReturn:{}};
   function el(id){
     return nodes[id]??={id,off:true,value:'',open:false,scrollTop:40,
       classList:{toggle(_,v){nodes[id].off=v;},contains(){return nodes[id].off;}},
-      firstChild:{},lastChild:{},setAttribute(k,v){this[k]=v;},
-      querySelector:selector=>el(selector),contains:()=>false,
+      firstChild:{},lastChild:{},replaceChildren(){this.value='';},setAttribute(k,v){this[k]=v;},
+      querySelector:selector=>el(selector==='b'?id+' b':selector),contains:()=>false,
       scrollIntoView(){this.scrolled=true;},focus(){this.focused=true;}};
   }
   const hide=n=>n.off=true,show=n=>n.off=false;
   const ctx=vm.createContext({state,el,hide,show,text:(n,value)=>n.value=value,
     navigator:{onLine:true},document:{activeElement:null,querySelector:el},noteState:{seq:0},unwrap:x=>x,
-    careBirth623:()=>born?'2026-01-01':'',
+    careBirth623:()=>born?'2026-01-01':'',today:()=>good.asOf,
+    calendarDay:s=>Date.parse(s+'T00:00:00Z')/86400000,
     openOverlaySheet(id,back){show(el(id));state.sheetReturn[id]=back;},
     closeOverlaySheet(id){hide(el(id));if(state.sheetReturn[id])show(el(state.sheetReturn[id]));},
     openCheckupNotes(){
@@ -32,24 +40,29 @@ function setup(born=false){
       assert.ok(refresh&&preview);opens.push(mode);state.nursery.comparison={};return Promise.resolve();
     },
     callApi:(fn,args,timeout)=>new Promise((resolve,reject)=>requests.push({fn,args,timeout,resolve,reject}))});
-  vm.runInContext(guide,ctx);
+  vm.runInContext(source('growthreport')+'\n'+guide,ctx);
   ctx.bindAIGuide626();ctx.renderAIEntry626({phase:born?'BORN':'PREGNANCY'});
   return {el,ctx,state,requests,opens};
 }
-test('entry has no background query, example sends no data and reads no family records',async()=>{
+test('entry has no background query, opening reads one calculated report and demo sends nothing',async()=>{
   const {el,requests,opens}=setup();
   assert.equal(requests.length,0);
   el('aiHome626').onclick();
   assert.equal(requests.length,1);
-  assert.equal(requests[0].fn,'apiCareAIStatusV626');
-  assert.deepEqual(Array.from(requests[0].args),['local']);
-  assert.equal(requests[0].timeout,9000);
+  assert.equal(requests[0].fn,'apiGrowthReportV628');
+  assert.deepEqual(JSON.parse(JSON.stringify(requests[0].args)),['local',{mode:'overall',anchor:''}]);
+  assert.equal(requests[0].timeout,24000);
   requests[0].resolve(good);await tick();
   el('aiDemo626').open=true;
   assert.match(el('aiSample626').value,/가상 추정 체중/);
   assert.ok(el('aiAskOne626').value!==el('aiAskTwo626').value);
   assert.match(el('aiStatus626').value,/GPT-6.3 Astra.*10회 중 9회/);
   assert.equal(requests.length,1);assert.deepEqual(opens,[]);
+  assert.match(el('aiChange647').value,/추정 체중.*35일.*380 g/);
+  assert.match(el('aiBasis647').value,/20주 1일 320 → 25주 1일 700 g/);
+  assert.match(el('aiMissing647').value,/배둘레.*다른 날/);
+  assert.equal(el('aiPreview647').off,false);
+  assert.ok(el('aiBars647').off);
   assert.doesNotMatch(guide,/api\w*Explain|\.click\(|\.checked\s*=|localStorage|api\.openai|innerHTML/);
 });
 test('late counts never appear after close, reopen, logout or account switch',async()=>{
@@ -57,9 +70,9 @@ test('late counts never appear after close, reopen, logout or account switch',as
   el('aiMore626').onclick();el('aiDemo626').open=true;
   el('aiClose626').onclick();
   assert.equal(el('moreSheet').off,false);assert.equal(el('aiDemo626').open,false);
-  el('aiMore626').onclick();requests[0].resolve(good);await tick();
+  el('aiMore626').onclick();requests[0].resolve(life);await tick();
   assert.doesNotMatch(el('aiStatus626').value,/9회/);
-  state.session.token='second';requests[1].resolve(good);await tick();
+  state.session.token='second';requests[1].resolve(life);await tick();
   assert.doesNotMatch(el('aiStatus626').value,/9회/);
   ctx.resetAIGuide626(true);assert.equal(el('aiStatus626').value,'');assert.equal(el('aiSheet626').off,true);
   for(const id of ['aiSample626','aiPhase626','aiHomeHint626','aiExplain626'])assert.equal(el(id).value,'');
@@ -237,4 +250,68 @@ test('a stale AI hub closes when a birth date needs review and does not open pre
   assert.equal(requests.length,1);
   ctx.resetAIGuide626(true);
   assert.equal(el('aiMore626')['aria-controls'],'aiSheet626');
+});
+
+test('weekly overview compares recorded days only, keeps incomplete items separate and clears sensitive text',async()=>{
+  for(const [counts,label] of [[['3/7','5/7'],'2일 늘었어'],[['6/7','5/7'],'1일 줄었어'],[['5/7','5/7'],'같아'],[['2/3','5/7'],'비교']]){
+    const {el,ctx,requests}=setup(true);
+    el('aiHome626').onclick();
+    assert.equal(requests.length,1);
+    assert.deepEqual(JSON.parse(JSON.stringify(requests[0].args)),['local',{mode:'week',anchor:''}]);
+    const rows=structuredClone(life);
+    rows.sections[1].lines=['이전 · '+counts[0]+'일 기록 · 35회','이번 · '+counts[1]+'일 기록 · 20회'];
+    requests[0].resolve(rows);await tick();
+    assert.equal(el('aiBars647').off,false);
+    assert.equal(el('aiOld647').value,+counts[0][0]);
+    assert.equal(el('aiOld647').max,+counts[0][2]);
+    assert.equal(el('aiNewDays647').value,counts[1]+'일');
+    assert.ok(el('aiChange647').value.includes(label));
+    assert.equal(el('aiAvailable647').value,'비교 가능 · 수유');
+    assert.match(el('aiMissing647').value,/몸무게.*다른 날/);
+    assert.equal(el('aiPreview647').off,false);
+    assert.match(el('aiHome626 b').firstChild.value,/비교 1개/);
+    el('aiClose626').onclick();
+    for(const id of ['aiMissing647','aiPeriod647','aiBasis647','aiChange647','aiAvailable647','aiNewDays647'])assert.equal(el(id).value,'');
+    assert.equal(el('aiOld647').value,0);
+    assert.equal(requests.length,1);
+    ctx.resetAIGuide626(true);
+    assert.doesNotMatch(el('aiHome626 b').firstChild.value,/비교 1개/);
+  }
+});
+test('no automatic generation or fabricated rows on incomplete, disabled, exhausted or malformed overviews',async()=>{
+  for(const change of [{topics:[],sections:[]},{remaining:0},{enabled:false},{model:'other'},{end:'2026-12-29'},{start:'2026-02-01'},{born:false},{topics:['unknown']}]){
+    const {el,requests}=setup(true);
+    el('aiHome626').onclick();requests[0].resolve({...life,...change});await tick();
+    assert.ok(el('aiPreview647').off);
+    el('aiPreview647').onclick();
+    if(change.topics?.length===0)assert.ok(el('aiBars647').off);
+    if('start' in change||'end' in change||'born' in change||change.topics?.length){
+      assert.equal(el('aiRetry626').off,false);
+      assert.equal(el('aiBasis647').value,'');
+    }
+    assert.equal(requests.length,1);
+  }
+});
+test('stale overview responses never repopulate the summary after a new day, revision, or phase',async()=>{
+  for(const update of [a=>a.state.revision='other',a=>a.ctx.today=()=> '2027-01-02',a=>a.state.home={app:{pregnancy:{phase:'BORN',birthDate:'2026-04-05'}}}]){
+    for(const early of [true,false]){
+      const a=setup(true);a.el('aiHome626').onclick();
+      if(!early){a.requests[0].resolve(life);await tick();assert.equal(a.el('aiBars647').off,false);}
+      update(a);a.ctx.invalidateReport630();
+      if(early){a.requests[0].resolve(life);await tick();}
+      assert.ok(a.el('aiPreview647').off&&a.el('aiBars647').off);
+      assert.equal(a.el('aiAvailable647').value,'');
+      assert.equal(a.el('aiRetry626').off,false);
+      assert.equal(a.requests.length,1);
+    }
+  }
+});
+
+test('late preview errors cannot erase the replacement snapshot',async()=>{
+  const a=setup(true);a.el('aiHome626').onclick();
+  a.state.revision='fresh';a.ctx.invalidateReport630();a.el('aiRetry626').onclick();
+  assert.equal(a.requests.length,2);
+  a.requests[1].resolve(life);await tick();a.requests[0].reject(Error('late'));await tick();
+  assert.equal(a.el('aiPreview647').off,false);assert.equal(a.el('aiRetry626').off,true);
+  assert.equal(a.el('aiNewDays647').value,'5/7일');
 });

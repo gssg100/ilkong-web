@@ -32,6 +32,13 @@ function expandDomCalls(script){
     names.set(key,value.slice(1,-1));
   }
   let body=script.slice(header.length+declaration[0].length);
+  const calls=body.match(/^const ((?:_[a-zA-Z0-9]=[a-zA-Z0-9]+,?)+);/);
+  if(calls){
+    const refs=new Map(calls[1].split(',').map(pair=>pair.split('=')));
+    assert.equal(refs.size,calls[1].split(',').length);
+    body=body.slice(calls[0].length).replace(/unpack90\('[^']*'\)|(?<![.$\u200c\u200d\p{ID_Continue}])_[a-zA-Z0-9](?=\()/gu,
+      token=>refs.get(token)||token);
+  }
   if(body.includes('var $_,state = $_ = {')){
     body=body.replace('var $_,state = $_ = {',()=>'var state = {')
       .replace(/unpack90\('[^']*'\)|\$_(?=[.[])/g,s=>s==='$_'?'state':s);
@@ -91,6 +98,30 @@ test('state member shortcut is reversible and preserves the shared object and un
     assert.ok(!result.includes('var $_,state'));
     assert.equal(expandDomCalls(compactScript(result)),compactScript(sample));
     assert.equal(vm.runInNewContext(result),vm.runInNewContext(sample));
+  }
+});
+
+test('private helper aliases retain function identity, arguments, hoisting and method receivers',()=>{
+  const src=["    (function () {","      'use strict';",
+    "var _a=1,reads=0,obj={value:5};","var early=calendarDay(++reads);",
+    "      function calendarDay(n){return n+reads;}",
+    "obj['calendar'+'Day']=function(n){return this.value+n;};",
+    "var second=calendarDay(++reads);",
+    "return [early,second,obj.calendarDay(2),reads,_a,'calendarDay(7)'].join('/');","    })();"].join('\n');
+  const out=compactDomCalls(src);
+  assert.match(out,/;const _b=calendarDay;/);
+  assert.ok(out.includes('var early=_b(++reads);')&&out.includes('function calendarDay(n)'));
+  assert.equal(vm.runInNewContext(out),'2/4/7/2/1/calendarDay(7)');
+  assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
+  for(const line of ['calendarDay=function(){return 3;};','function nested(calendarDay){return calendarDay();}',
+    'function nested(){function calendarDay(){return 0;}}',
+    'function nested(){function\ncalendarDay(){return 0;}}','var other={calendarDay(){return 2;}};',
+    'var _\\u0062=1;','var other=calendarDay;','obj. calendarDay(7);']){
+    const changed=src.replace('var second=',()=>line+'\nvar second=');
+    const result=compactDomCalls(changed);
+    assert.doesNotMatch(result,/;const _\w=calendarDay;/);
+    assert.equal(expandDomCalls(compactScript(result)),compactScript(changed));
+    assert.equal(vm.runInNewContext(result),vm.runInNewContext(changed));
   }
 });
 

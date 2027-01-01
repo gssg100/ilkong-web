@@ -199,6 +199,42 @@ function sharedState(source){
   }
   return true;
 }
+// Alias direct calls to a small set of hoisted, private app helpers. Keep
+// the original declarations (including their names) and all method calls.
+// A second declaration, an assignment, a parameter, or another bare use
+// disqualifies the name. Never capture a global or alter the worker scope.
+const helpers=[
+  'currentUserId','reactionButton','errorMessage','calendarDay','closeOverlaySheet',
+  'isImeComposing','renderNoteFormState','duoButton','hide','escapeHtml',
+  'openOverlaySheet','composerDraftLocked','reportCurrent628','renderPreparationItemEditor',
+  'markComposerMutation','openDiscussion','expenseMoney','closeFamilyEditor','stickerText',
+  'fillNoteForm','pagedSignature','noteFormDirty','scheduleOfflineFlush','familyDraftKey',
+  'formatKoreanDate','careCurrent','renderHealthFormState','looksLikeImageUrl','careBirth623',
+  'invalidateHomeResponses','cssEscape','restoreDialogFocus','imageRequestKey','cancelDraftSave',
+  'renderHomeRecord','pagedResponseIsCurrent','pagedRequest','pagedCache','scheduleDraftSave',
+  'renderPosts','pushOwner','storeNoteDraft','isPersistentImageDataUrl','checkinDraftKey',
+  'rememberCommentDraft','previewText','paintNewsSummary','checkPushSubscriptionStatus'
+];
+function helperAliases(source){
+  const out=new Map();
+  if(/\\u(?:00[34567]|\{0*[34567])/.test(source))return out;
+  const available=new Set(helpers),declared=new Set(),used=new Set();
+  // Reject method shorthand, split declarations and spaced member access.
+  for(const m of source.matchAll(/(?:\bfunction(?:\s{2,}|[\t\n]|\s*\*+\s*)|\.\s+)([a-zA-Z]\w*)\s*\(/g))available.delete(m[1]);
+  for(const m of source.matchAll(/[$\u200c\u200d\p{ID_Continue}]+/gu)){
+    const name=m[0];
+    if(/^_[a-zA-Z0-9]$/.test(name))used.add(name);
+    if(!available.has(name))continue;
+    if(source[m.index+name.length]!=='('){available.delete(name);continue;}
+    if(source.endsWith('function ',m.index)){
+      if(declared.has(name)||!source.endsWith('\n      function ',m.index))available.delete(name);
+      declared.add(name);
+    }else if(/^\([^()]*\)\s*\{/.test(source.slice(m.index+name.length,m.index+name.length+240)))available.delete(name);
+  }
+  const free=Array.from(letters+'0123456789',c=>'_'+c).filter(x=>!used.has(x));
+  for(const name of available)if(declared.has(name)&&out.size<free.length)out.set(name,free[out.size]);
+  return out;
+}
 export function compactDomCalls(source){
   if(!source.trimStart().startsWith(scope.trimStart()))throw Error('Expected strict app scope');
   if(/\$(?:[a-zA-Z]{1,2}\b|\\u)|\\u(?:0024|\{0*24\})/.test(source))throw Error('Reserved DOM alias');
@@ -206,8 +242,8 @@ export function compactDomCalls(source){
   // requires an expression. Leave keys, directives, API names and release
   // guards literal. Nothing here evaluates a string or retains a DOM node.
   if(/\$(?:[2-9]|[01](?:[\da-zA-Z]|\\u)|[a-zA-Z]\d)/.test(source))throw Error('Reserved id alias');
-  const shared=sharedState(source);
-  const pattern=/(?<![.$\u200c\u200d\p{ID_Continue}])state(?=\.[A-Za-z])|(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|(?<=[\w$)\]])\.([a-zA-Z][a-zA-Z0-9]*)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
+  const shared=sharedState(source),direct=helperAliases(source);
+  const pattern=/(?<![.$\u200c\u200d\p{ID_Continue}])state(?=\.[A-Za-z])|(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|(?<=[\w$)\]])\.([a-zA-Z][a-zA-Z0-9]*)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)|(?<![.$\u200c\u200d\p{ID_Continue}])([a-zA-Z][a-zA-Z0-9]*)(?=\()/gu;
   const lines=source.split('\n'),counts=new Map(),values=new Map();
   const reserved=new Set(['call','MODE','logout','loading','#moodChoices .mood-btn']);
   function literal(token,line,i){
@@ -248,16 +284,23 @@ export function compactDomCalls(source){
     if((Buffer.byteLength(value)+2-alias.length)*n<=Buffer.byteLength(entry))continue;
     values.set(value,alias);constants+=entry;
   }
+  const usedHelpers=new Set();
   const result=lines.map((line,i)=>{
     if(!eligible[i])return line;
     if(shared&&line==='      var state = {')return '      var $_,state = $_ = {';
-    return line.replace(pattern,(token,id,name,at)=>{
+    return line.replace(pattern,(token,id,name,call,at)=>{
+      if(call){
+        if(!direct.has(call)||line.endsWith('function ',at)||/\.\s*$/.test(line.slice(0,at)))return token;
+        usedHelpers.add(call);
+        return direct.get(call);
+      }
       if(token==='state')return shared?'$_':token;
       if(id)return values.has(id)?'el('+values.get(id)+')':token;
       if(name)return aliases.has(name)?'['+aliases.get(name)+']':token;
       return values.get(literal(token,line,at))||token;
     });
   }).join('\n');
+  if(usedHelpers.size)constants+=';const '+Array.from(usedHelpers,name=>direct.get(name)+'='+name).join(',');
   return result.replace("'use strict';",()=>"'use strict';"+constants+';');
 }
 

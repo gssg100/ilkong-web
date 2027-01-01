@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.46.0';
+      var VERSION = '6.47.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2027-01-01',
         timezone: 'Asia/Seoul',
         notes: [
+          '성장·AI에서 임신 중에는 최근 검진을, 출생 후에는 지난 7일의 기록을 먼저 살펴봐요.',
+          '보낼 내용을 확인하고 직접 요청할 때만 AI 해설을 써요. 미리보기에는 횟수가 들지 않아요.',
+          '더보기와 알림 설정을 정리했어요. 미저장함에서 초안과 전송 상태를 따로 확인해요.'
+        ],
+        history: [
+          {version:'6.46.0',date:'2027-01-01',notes:[
           '소식에서 댓글을 쓰고 바로 닫아도 마지막 글자까지 초안에 남겨요.',
           '주간 보고서에서 부족한 기록을 채울 때 분유와 이유식을 구분해요.',
           'AI 해설을 기다리다 취소해도 다시 선택할 수 있어요. 새로 요청할 때만 다시 보내요.'
-        ],
-        history: [
+          ]},
           {version:'6.45.0',date:'2027-01-01',notes:[
           '아래 가운데 남기기에서 글, 사진, 오늘 한 줄을 골라요. 쓰던 글도 이어서 쓸 수 있어요.',
           '성장·AI에서 검진과 성장 기록을 살펴봐요. 질문과 가이드는 홈과 더보기에 있어요.',
@@ -146,7 +151,7 @@
         el('versionText').firstChild.nodeValue=releaseVersionLine();
         var stamp='최신 버전 v'+RELEASE_INFO.version+' · '+releaseDateLabel(RELEASE_INFO.date);
         text(el('loginReleaseStamp'),stamp);
-        text(el('settingsReleaseStamp'),stamp);
+        text(el('settingsReleaseStamp'),'실행 중 '+releaseVersionLine());
         renderReleaseHistory('loginReleaseHistory');
         renderReleaseHistory('settingsReleaseHistory');
       }
@@ -565,6 +570,7 @@
         };
         el('showChanges').addEventListener('click',loadFamilyChanges);
         bindExperience();
+        el('queueInbox647').onclick=function(){openShortcut('drafts');};
         el('familyDrafts').addEventListener('toggle',function(){if(this.open)renderDraftInbox();});
         bindNursery();
         bindAIGuide626();bindReport628();
@@ -5463,13 +5469,20 @@
       // 웹(Sites/브라우저)에서는 브리지가 없으므로 기존 google.script.run 경로를 그대로 쓴다.
       var NATIVE_RPC=!!(window.IlkongNet&&typeof window.IlkongNet.post==='function'&&typeof window.IlkongNet.take==='function');
       var nativePending={};
-      // v3.4.0: 앱이 백그라운드에서 새 화면을 받아 저장하면 알려준다. 다음 실행부터 적용된다.
+      // This screen remains usable until the user chooses to leave it.
+      var nextScreen647='';
       window.__ilkongScreenUpdated=function(version){
-        try{
-          version=String(version||'');
-          if(!version||version===VERSION) return;
-          toast('새 화면 v'+version+'이 도착했어. 앱을 껐다 켜면 적용돼 ✨');
-        }catch(updateNoticeError){}
+        if(typeof version!=='string'||!/^(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){2}$/.test(version))return;
+        var a=version.split('.'),b=(nextScreen647||VERSION).split('.');
+        for(var i=0;i<3;i++){
+          if(+a[i]<+b[i])return;
+          if(+a[i]>+b[i]){
+            nextScreen647=version;
+            text(el('update647'),'다음 실행에 적용할 화면 · v'+version+' · 쓰던 내용을 저장하고 다시 열어 줘.');
+            toast('새 화면 v'+version+'이 도착했어. 다시 열면 적용돼.');
+            return;
+          }
+        }
       };
       window.__ilkongNetSignal=function(id){
         id=String(id||'');

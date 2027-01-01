@@ -169,11 +169,25 @@ test('rarely used menus move down but stay reachable, and a saved choice is kept
   assert.ok(!home.includes('건강 기록'));for(const id of ['quickPhoto','quickKick','homeNotes','homeLabor','partnerNew'])assert.ok(home.includes('id="'+id+'"'),id);
   const rare=template.slice(template.indexOf('id="rareGrid"'),template.indexOf('id="pregArchive"'));
   assert.ok(rare.includes('openHealthMore')&&rare.includes('nurseryMore')&&rare.includes('shiftMore'));
-  const memories=template.slice(template.indexOf('id="moreMemoryGrid"'),template.indexOf('id="rareSection"'));
-  for(const id of ['openMemories','monthMore','openCapsule','openBook'])assert.ok(memories.includes('id="'+id+'"'),id);
+  const memories=template.slice(template.indexOf('id="moreMemoryGrid"'),template.indexOf('id="moreGroup2"'));
+  for(const id of ['openMemories','monthMore','yearMoreMenu','openCapsule','openBook'])assert.ok(memories.includes('id="'+id+'"'),id);
   const c=vm.createContext({shortcutOptions:()=>['health','notes','checklist','memories'].map(key=>({key}))});
   vm.runInContext(app.match(/^      function normalizeShortcutPreferences\([^]*?^      }/m)[0],c);
   assert.deepEqual([...c.normalizeShortcutPreferences(null).favorites],['notes','checklist','memories']);
   assert.deepEqual([...c.normalizeShortcutPreferences({home:'health',favorites:['health']}).favorites],['health']);
   assert.equal(c.normalizeShortcutPreferences({home:'health',favorites:[]}).home,'health');
+});
+
+test('More starts with saved shortcuts and keeps questions, phase tools and settings in order',()=>{
+  const menu=template.split('id="moreSheet"')[1].split('id="guidebook"')[0];
+  const ids=['favoriteShortcuts','questionsMore645','guideMore645','aiMore626','moreCareGrid','rareGrid','pregArchiveGrid','moreMemoryGrid','morePrintGrid','expenseMore','openTrip','openSettingsMore'];
+  let prev=-1;
+  for(const id of ids){
+    const pos=menu.indexOf('id="'+id+'"');
+    assert.ok(pos>prev,id);prev=pos;
+    assert.equal(menu.split('id="'+id+'"').length,2,id);
+  }
+  const direct=menu.replace(/<details[^>]*>[^]*?<\/details>/g,'');
+  for(const id of ['questionsMore645','guideMore645','aiMore626','monthMore','yearMoreMenu','openSettingsMore'])assert.ok(direct.includes('id="'+id+'"'),id);
+  for(const id of ['openBook','openCapsule','openTimelapse'])assert.ok(!direct.includes('id="'+id+'"'),id);
 });

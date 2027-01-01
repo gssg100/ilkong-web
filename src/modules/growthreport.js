@@ -144,6 +144,10 @@
         }else{
           if(!guideActive626(aiGuide626))return;
           back.more=!!aiGuide626.back;
+          if(aiGuide626.mode===mode&&!anchor&&aiGuide626.context===context638()&&Date.now()-aiGuide626.at<30000){
+            back.initial=aiGuide626.request;
+            back.context=aiGuide626.context;
+          }
           resetAIGuide626();delete state.sheetReturn.aiSheet626;
         }
         openOverlaySheet('reportSheet628');
@@ -174,16 +178,19 @@
           text(status,navigator.onLine===false?'인터넷에 연결한 뒤 새로고침을 눌러 줘.':'기록을 확인하지 못했어. 새로고침으로 다시 확인해 줘.');
         }
         if(navigator.onLine===false){failed();return;}
-        callApi('apiGrowthReportV628',[job.owner,{mode:mode,anchor:anchor}],24000).then(unwrap).then(function(r){
+        var initial=back&&back.initial;
+        if(back)back.initial=null;
+        (initial||callApi('apiGrowthReportV628',[job.owner,{mode:mode,anchor:anchor}],24000).then(unwrap)).then(function(r){
           if(!reportCurrent628(job))return;
           if(!validReport628(r,mode,anchor)){failed();return;}
-          if(r.born!==!!job.phase||job.phase!==careBirth623()||r.end>=r.asOf){
+          if(initial&&back.context!==context638()||r.born!==!!job.phase||job.phase!==careBirth623()||r.end>=r.asOf){
             text(status,'날짜나 설정이 바뀌었어. 홈을 새로고침한 뒤 다시 열어 줘.');return;
           }
           job.data=r;
           if(job.phase&&r.start<=job.phase)r.prev=null;
           prev.disabled=!r.prev;next.disabled=!r.next;
           renderReport628(job,resume);
+          if(back&&back.source.id==='aiPreview647'&&r.topics.length)jump630('reportReview630');
         }).catch(failed);
       }
       function action630(label,run){
@@ -389,6 +396,7 @@
         return job.home===state.revision&&job.data.asOf===today()&&job.phase===careBirth623();
       }
       function invalidateReport630(){
+        if(typeof staleGuide647==='function')staleGuide647();
         revisit638();
         var c=state.nursery;
         if(c&&c.comparison&&c.comparison.validate638)c.comparison.validate638();

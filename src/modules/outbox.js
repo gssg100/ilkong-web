@@ -177,6 +177,7 @@
       }
       function renderOutbox(){
         var root=el('queueList'),box=el('sharedQueue'),owner=currentUserId(),busy=!!state.careFlush;
+        if(state.settingsGroup==='drafts'&&el('familyDrafts').open&&!el('settings').classList.contains('hidden'))renderDraftInbox();
         root.replaceChildren();
         var rows;
         try{rows=sharedWaiting();}catch(error){text(el('queueTitle'),'대기 목록을 읽지 못했어. 기기 저장 공간을 확인해 줘.');show(box);return;}

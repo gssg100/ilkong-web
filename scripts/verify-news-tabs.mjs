@@ -61,6 +61,7 @@ test('draft list uses a readable reply label, confirms dismissal, and keeps orig
   const f=fixture(),r={postId:'p',parent:'c',name:'별',value:f.c.stickerToken(1)};
   const before=JSON.stringify(r),list=f.el('drafts');
   let asked='';
+  f.c.currentUserId=()=>'A';
   f.c.threadDrafts=()=>[r];
   f.c.confirm=value=>{asked=value;return false;};
   f.c.showThreadDrafts(list);
@@ -68,6 +69,8 @@ test('draft list uses a readable reply label, confirms dismissal, and keeps orig
   assert.equal(open.textContent,'별에게 쓸 답글 · [푹 자]  ›');
   discard.click();
   assert.match(asked,/별에게 쓸 답글 초안을 버릴까/);
+  f.c.currentUserId=()=>'B';asked='';discard.click();open.click();
+  assert.equal(asked,'');
   assert.equal(JSON.stringify(r),before);
 });
 

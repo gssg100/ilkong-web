@@ -9,10 +9,10 @@
         return keys.filter(hasLocalDraft);
       }
       function queueStatusLabel(){
-        var count=0,issues=[];
-        try{count=readOutbox().length;}catch(error){issues.push('일반');}
-        try{count+=readCareQueue(null,true).length;}catch(error){issues.push('돌봄');}
-        return [count?'전송 대기 '+count+'건':'',issues.length?issues.join('·')+' 대기 목록 확인 필요':''].filter(Boolean).join(' · ');
+        var rows=[],issues=[];
+        try{rows=readOutbox();}catch(error){issues.push('일반');}
+        try{rows=rows.concat(readCareQueue(null,true));}catch(error){issues.push('돌봄');}
+        return [queueDisplay(rows,state.careFlush).label,issues.length?issues.join('·')+' 대기 목록 확인 필요':''].filter(Boolean).join(' · ');
       }
       function openSharedQueue(){
         renderOutbox();
@@ -72,7 +72,12 @@
             });
           }
         });
-        if(!root.childElementCount)text(root,'현재 보관 중인 초안이 없어.');
+        var first=root.children[waiting?1:0];
+        if(first){
+          var title=document.createElement('h4');
+          text(title,'내 초안 · '+(root.childElementCount-(waiting?1:0))+'건');
+          root.insertBefore(title,first);
+        }else if(!waiting)text(root,'현재 보관 중인 초안이 없어.');
       }
       function loadFamilyChanges(){
         var token=state.session.token, root=el('familyChanges');

@@ -71,14 +71,17 @@
         if(input.id!=='photoMessage')keepReplyVisible();
       }
       function showThreadDrafts(root){
+        var owner=currentUserId();
         threadDrafts().slice().forEach(function(row){
           var line=document.createElement('div');line.className='local-discussion';
           var label=row.edit?'수정 중인 댓글':row.parent?(row.name||'상대')+'에게 쓸 답글':'댓글';
+          if(row.operation)label='전송 확인 전 · '+label;
           var open=reactionButton('secondary family-option',label+' · '+previewText(stickerText(row.value),32)+'  ›',function(){
+            if(owner!==currentUserId())return;
             closeSettingsInner();openDiscussion(row.postId,row.parent,{draft:row});
           });
           var discard=reactionButton('comment-action','버리기',function(){
-            if(!confirm(label+' 초안을 버릴까? 이 기기에 보관한 내용만 지워져.'))return;
+            if(owner!==currentUserId()||!confirm(label+' 초안을 버릴까? 이 기기에 보관한 내용만 지워져.'))return;
             writeThreadDraft(row.postId,row.parent,'',row.edit);
             if(row.edit){
               var edit=el('feed').querySelector('[data-comment-id="'+cssEscape(row.parent)+'"] .comment-edit-input');
@@ -309,7 +312,7 @@
           var empty={fresh:'안 본 새 글이 없어.',comment:'아직 받은 댓글이나 답글이 없어.',later:'댓글의 ‘더보기 → 나중에 답하기’를 누르면 여기에서 이어서 답할 수 있어.',keep:'댓글에서 ‘더보기 → 이 댓글 보관’을 눌러 봐.'};
           var note=document.createElement('p');note.className='news-empty';note.setAttribute('role','status');
           var none=counts&&!s.keep&&!s.later&&(state.newsFilter==='later'||state.newsFilter==='keep');
-          note.textContent=none?'댓글의 더보기에서 ‘나중에 답하기’나 ‘이 댓글 보관’을 골라 줘. 표시는 나만 볼 수 있어.':empty[state.newsFilter]||'이곳에 표시할 소식이 없어.';
+          note.textContent=none?'댓글 더보기에서 고른 ‘나중에 답하기’와 ‘이 댓글 보관’은 나만 볼 수 있어.':empty[state.newsFilter]||'이곳에 표시할 소식이 없어.';
           root.appendChild(note);
           if(state.newsFilter==='later'||state.newsFilter==='keep'){
             root.appendChild(reactionButton('secondary','댓글 보기',function(){

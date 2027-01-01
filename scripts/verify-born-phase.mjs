@@ -7,7 +7,7 @@ const read=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8').re
 const template=read('index.template.html'),nursery=read('modules/nursery.js'),health=read('modules/health.js');
 const section=(from,to)=>template.slice(template.indexOf(from),template.indexOf(to,template.indexOf(from)));
 const ids=html=>[...html.matchAll(/<button id="(\w+)"/g)].map(m=>m[1]);
-const shown={moreCareGrid:ids(section('<div id="moreCareGrid"','</section>')),moreMemoryGrid:ids(section('<div id="moreMemoryGrid"','</section>')),rareGrid:ids(section('<div id="rareGrid"','</section>')),pregArchiveGrid:[]};
+const shown={moreCareGrid:ids(section('<div id="moreCareGrid"','</section>')),moreMemoryGrid:ids(section('<div id="moreMemoryGrid"','</div>')),morePrintGrid:ids(section('<div id="morePrintGrid"','</div>')),rareGrid:ids(section('<div id="rareGrid"','</section>')),pregArchiveGrid:[]};
 
 function menus(){
   const grids={},parent={},nodes={};
@@ -37,9 +37,9 @@ test('monthly moments and letters stay together through phase changes without du
   const m=menus();
   for(const born of [false,true,false,true]){
     m.c.renderPhaseMenus({phase:born?'BORN':'PREGNANCY'});
-    assert.deepEqual(m.grids.moreMemoryGrid, born
-      ?['openMemories','monthMore','openCapsule','openBook']
-      :['openMemories','monthMore','openCapsule','openTimelapse','openBook']);
+    assert.deepEqual(m.grids.moreMemoryGrid,['openMemories','monthMore','yearMoreMenu']);
+    assert.deepEqual(m.grids.morePrintGrid,born?['openCapsule','openBook']:['openCapsule','openTimelapse','openBook']);
+    assert.equal(m.node('keepsakes647').text,born?'편지 · 책':'편지 · 책 · 배 타임랩스');
     assert.equal(m.node('rareSection').classList.hidden,born);
     assert.equal(m.grids.rareGrid.length===0,born);
     for(const action of ['openHealthMore','nurseryMore','shiftMore']){

@@ -403,3 +403,23 @@ test('new topic after success clears consent, allows cached recall and needs a f
   next.resolve({...answer,remaining:0});await flush();
   assert.doesNotMatch(result.all(),/다른 항목 선택/);assert.match(a.el('reportBalance628').all(),/0회 남음/);
 });
+
+test('guide preview shares its read only with the same period and live revision',async()=>{
+  const a=setup();
+  function useGuide(ctx,change){
+    Object.assign(ctx.aiGuide626,{mode:'overall',at:Date.now(),context:ctx.context638(),request:Promise.resolve(structuredClone(base))},change);
+  }
+  useGuide(a.c);
+  a.c.openReport628('overall','',a.el('aiPreview647'));await flush();
+  assert.equal(a.requests.length,0);
+  assert.ok(a.el('reportReview630').scrolled);assert.equal(a.el('reportConfirm628').checked,false);
+  assert.equal(a.el('reportConsent628').visible(),false);
+  a.click('reportRefresh628');assert.equal(a.requests.length,1);assert.equal(a.requests[0].fn,'apiGrowthReportV628');
+  for(const change of [{mode:'week'},{at:Date.now()-40000},{context:'stale'}]){
+    const b=setup();useGuide(b.c,change);b.click('aiReport628');assert.equal(b.requests.length,1);
+  }
+  const c=setup();let done;
+  useGuide(c.c,{request:new Promise(resolve=>done=resolve)});
+  c.click('aiReport628');c.state.revision='new';done(structuredClone(base));await flush();
+  assert.equal(c.el('reportSections628').all(),'');assert.equal(c.requests.length,0);
+});

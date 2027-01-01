@@ -47,9 +47,9 @@
       // 아기가 태어나면 임신 때만 쓰는 메뉴를 한곳에 모은다. 출생일을 취소하면 원래 자리로 돌아간다.
       var MORE_LAYOUT={
         pregnancy:{moreCareGrid:['openCheckupNotes','openChecklist','openKickMore','openLaborMore','openBirthPlanMore'],
-          moreMemoryGrid:['openMemories','monthMore','openCapsule','openTimelapse','openBook'],rareGrid:['openHealthMore','nurseryMore','shiftMore'],pregArchiveGrid:[]},
+          morePrintGrid:['openCapsule','openTimelapse','openBook'],rareGrid:['openHealthMore','nurseryMore','shiftMore'],pregArchiveGrid:[]},
         born:{moreCareGrid:['nurseryMore','shiftMore','openHealthMore','openCheckupNotes','openChecklist'],
-          moreMemoryGrid:['openMemories','monthMore','openCapsule','openBook'],rareGrid:[],pregArchiveGrid:['openKickMore','openLaborMore','openTimelapse','openBirthPlanMore']}
+          morePrintGrid:['openCapsule','openBook'],rareGrid:[],pregArchiveGrid:['openKickMore','openLaborMore','openTimelapse','openBirthPlanMore']}
       };
       function renderPhaseMenus(p){
         if(!p||p.valid===false)return;
@@ -60,6 +60,7 @@
         Object.keys(layout).forEach(function(grid){layout[grid].forEach(function(id){el(grid).appendChild(el(id));});});
         archive.classList.toggle('hidden',!born);
         el('rareSection').classList.toggle('hidden',born);
+        text(el('keepsakes647'),born?'편지 · 책':'편지 · 책 · 배 타임랩스');
         text(el('moreGroup0'),born?'돌봄 · 건강':'검진 · 출산 준비');
       }
       function resetNursery(){

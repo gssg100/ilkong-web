@@ -27,7 +27,7 @@ function mock(){
   return {c,state,permission,el,requests,map,manager};
 }
 test('push feedback and retry stay before app-only controls',()=>{
-  const order=['이 기기로 받을 알림','id="notifyPost"','id="notifyQuiet"','id="retryNotify"','id="notifyStatus"','앱 안에 표시할 소식','id="showHandover"','data-changes="HEALTH_LOG"'];
+  const order=['이 기기로 받을 알림','id="pushStatus"','id="notifyHidePreview"','id="notifyQuiet"','받을 알림 종류','id="notifyPost"','id="notifyReaction"','id="retryNotify"','id="notifyStatus"','앱 안에 표시할 소식','id="showHandover"','data-changes="HEALTH_LOG"'];
   let last=-1;
   for(const term of order){const i=page.indexOf(term);assert.ok(i>last,term);last=i;}
 });
@@ -104,4 +104,15 @@ test('revoked browser permission during setup gives an actionable local status',
   const {c,permission,requests,el}=mock();permission.permission='denied';
   await c.enablePushNotifications();assert.equal(requests.length,0);
   assert.equal(el('enablePushBtn').hidden,true);assert.match(el('pushStatus').text,/권한/);
+});
+
+test('notification privacy, quiet hours and save warnings stay visible with groups closed',()=>{
+  const panel=page.split('id="notifyPanel"')[1].split('id="exportPanel"')[0];
+  const groups=[...panel.matchAll(/<details><summary>([^<]+)<\/summary>([^]*?)<\/details>/g)];
+  assert.deepEqual(groups.map(g=>g[1]),['받을 알림 종류','앱 안에 표시할 소식']);
+  assert.deepEqual([...groups[0][2].matchAll(/<input id="notify(\w+)" type="checkbox" checked>/g)].map(m=>m[1]),['Post','Care','Handover','Comment','Reaction']);
+  assert.ok(groups[1][2].includes('id="showHandover"'));
+  assert.equal(groups[1][2].split('data-changes=').length,4);
+  const visible=panel.replace(/<details>[^]*?<\/details>/g,'');
+  for(const name of ['pushStatus','notifyHidePreview','previewNote','notifyQuiet','retryNotify','notifyStatus'])assert.ok(visible.includes('id="'+name+'"'),name);
 });
