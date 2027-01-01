@@ -484,7 +484,7 @@
         if(!data||data.month!==key||!data.care)return false;
         var c=data.care,max=new Date(Date.UTC(Number(key.slice(0,4)),Number(key.slice(5)),0)).getUTCDate();
         return [data.days,data.posts,data.photos,c.days].every(function(n){return Number.isSafeInteger(n)&&n>=0;})&&
-          data.days<=max&&data.days<=data.posts&&(!data.photos||data.posts>0)&&c.days<=max&&validCareTotals(c)&&
+          data.days<=max&&data.days<=data.posts&&(!data.photos||data.posts>0)&&c.days<=max&&validCareTotals(c,max)&&
           !!c.days===!!(c.feeds||c.meals||c.diapers||c.sleeps);
       }
       function monthRecapCard(data,key){

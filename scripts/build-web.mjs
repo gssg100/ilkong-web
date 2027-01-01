@@ -129,7 +129,9 @@ const properties=[
   'anchor','week','user','subarray','scrollTo',
   'question','pins','pastPost','eligible',
   'stickerScope','stickerRaw','lastIndexOf','unavailable','transaction','tasks',
-  'startDist','splice','shotDay','setProperty','series','seenJob','scrollY','scale'
+  'startDist','splice','shotDay','setProperty','series','seenJob','scrollY','scale',
+  'session','querySelectorAll','token','version','pendingCleanup629','draft629',
+  'lastMark631','whatsNew633','validate638','temporary','renewedSession','choice'
 ];
 const letters='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // Use a second letter for additional frequent names, keeping existing aliases stable.
@@ -168,7 +170,7 @@ export function compactDomCalls(source){
   // requires an expression. Leave keys, directives, API names and release
   // guards literal. Nothing here evaluates a string or retains a DOM node.
   if(/\$(?:[2-9]|[01](?:[\da-zA-Z]|\\u)|[a-zA-Z]\d)/.test(source))throw Error('Reserved id alias');
-  const pattern=/(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|(?<=[\w$)\]])\.([a-zA-Z]+)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
+  const pattern=/(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|(?<=[\w$)\]])\.([a-zA-Z][a-zA-Z0-9]*)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
   const lines=source.split('\n'),counts=new Map(),values=new Map();
   const reserved=new Set(['call','MODE','logout','loading','#moodChoices .mood-btn']);
   function literal(token,line,i){
@@ -185,7 +187,10 @@ export function compactDomCalls(source){
     if(/^\s*async function decodeHeifBitmap\(/.test(line))end=/^\s*async function runHeifWorker\(/;
     // Only quoted slashes are safe. Opening regex, comment and division
     // tokens remain visible even when their bodies contain quote marks.
-    const ok=!end&&(!/[\/\\]/.test(line)||
+    // Keep the entire lines containing session exchange, sign-out and mood
+    // scoping checks readable in the built file, including member accesses.
+    const guard=/upgradedSession|oldSession|#moodChoices/.test(line);
+    const ok=!guard&&!end&&(!/[\/\\]/.test(line)||
       !/['"\/\\]/.test(line.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g,'')));
     if(end&&end.test(line))end=null;
     return ok;

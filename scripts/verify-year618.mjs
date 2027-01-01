@@ -88,6 +88,15 @@ test('growth month dates are independent, quantities missing vs measured zero, m
   assert.match(graph('sleepMinutes'),/15시간 5분/);
   assert.match(graph('cm'),/01\.28 · 51 cm/);assert.match(graph('kg'),/01\.03 · 4.25 kg/);
 });
+test('a yearly graph sums included time and names the excluded minutes separately',async()=>{
+  const {get,open}=fixture(),data=payload();
+  data.months[0]=month('2024-01',{care:{days:1,sleeps:2,sleepMinutes:180,sleepOverlapMinutes:60}});
+  data.months[1]=month('2024-02',{care:{days:1,sleeps:3,sleepMinutes:1,sleepOverlapMinutes:2}});
+  await open(data);
+  const metric=get('yearMetric');metric.value='sleepMinutes';metric.onchange();
+  assert.match(get('yearChartPanel').words,/합계 3시간 1분 · 중복 1시간 2분 제외/);
+  assert.match(get('yearTrend').words,/1월.*3시간.*2월.*1분/);
+});
 test('growth diary is reverse chronological with both partners, measured dates, photo only and text-safe captions',async()=>{
   const {get,open,root}=fixture(),data=payload();
   data.months[0].entries=[{authorId:'JISU',caption:'<script>test'},{authorId:'HAKONG',photoId:'image'}];

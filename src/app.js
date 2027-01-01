@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.43.0';
+      var VERSION = '6.44.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2027-01-01',
         timezone: 'Asia/Seoul',
         notes: [
+          '겹쳐 기록한 수면은 한 번만 더해요. 하루와 월별 합계에서 중복된 시간도 확인할 수 있어요.',
+          '기록의 사진 모아보기에서 마지막 사진 다음에 더 불러올 수 있어요.',
+          '같은 날 남긴 사진은 순번으로 구분하고, 세로로 움직일 때 사진이 덜 넘어가요.'
+        ],
+        history: [
+          {version:'6.43.0',date:'2027-01-01',notes:[
           '홈에서 오늘 일정과 최근 돌봄을 한눈에 보고, 위쪽 소식 버튼으로 바로 갈 수 있어요.',
           '글과 사진 댓글에 한글을 입력할 때 마지막 글자까지 기다려요.',
           '분유와 이유식은 각각 작성하던 내용을 이어 쓸 수 있어요.'
-        ],
-        history: [
+          ]},
           {version:'6.42.0',date:'2026-12-31',notes:[
           '지금 PIN을 잘못 입력해도 다시 로그인하지 않고 고칠 수 있어요.',
           '미저장함에서 전송을 기다리는 기록을 확인하고, 연결이 끊기면 AI 해설은 보내지 않아요.',
@@ -84,7 +89,7 @@
         imagePersistentReads:{},remoteThumbFetching:{}, imagePersistentKnown:{}, imagePersistChain:Promise.resolve(), homeSnapshotPersistChain:Promise.resolve(), pendingPersistChain:Promise.resolve(), logoutBusy:false, imageCacheReady:false,
         imageLoadQueue:[], imageLoadActive:0, imageLoadSerial:0, imageFallbackTimers:{},
         imageQueueRunning:false, imageBatchSupport:null, imageDataApiName:'', composerMode:'create', recordDateManual:false, editingPostId:'', editExistingPhotoCount:0, offlineQueued:false, offlineFlushBusy:false, offlineFlushTimer:null, homeRecordPublished:'', pendingRestored:false, composerMutationGeneration:0, composerClosing:false,
-        searchQuery:'', viewFilter:'ALL', monthFilter:'', rangeFrom:'', rangeTo:'', activeTab:'home', tabViews:{}, recordSegment:'ALL', recordFavorite:false, recordTrip:false, recordFilterDraft:null, recordView:'list', catFilter:'', viewerImages:[], viewerIndex:0, viewerTouchX:0, composerBackup:null, editAttempt:null, weekGuideOpen:false, birthBusy:false, kick:null, kickTimer:null, checkupBusy:false,
+        searchQuery:'', viewFilter:'ALL', monthFilter:'', rangeFrom:'', rangeTo:'', activeTab:'home', tabViews:{}, recordSegment:'ALL', recordFavorite:false, recordTrip:false, recordFilterDraft:null, recordView:'list', catFilter:'', viewerImages:[], viewerIndex:0, composerBackup:null, editAttempt:null, weekGuideOpen:false, birthBusy:false, kick:null, kickTimer:null, checkupBusy:false,
         checkinMood:'', checkinCondition:'', checkinAttempt:null, checkinBusy:false, homeSummaryChecklist:[], homeSummaryChecklistAt:0, homeSummaryChecklistLoading:false, heroExpanded:false, lastSyncAt:0, lastSyncError:''
       };
 
@@ -844,15 +849,8 @@
 
         el('closeViewer').addEventListener('click',closePhotoViewer);
         el('viewerPrev').addEventListener('click',function(){ moveViewer(-1); });
-        el('viewerNext').addEventListener('click',function(){ moveViewer(1); });
-        el('viewerStage').addEventListener('touchstart',function(e){ state.viewerTouchX=(e.touches.length===1&&!zoomIsActive()&&Date.now()>=viewerZoom.multiUntil)?e.touches[0].clientX:0; },{passive:true});
-        el('viewerStage').addEventListener('touchend',function(e){
-          var startX=state.viewerTouchX; state.viewerTouchX=0;
-          if(!startX||!e.changedTouches.length||e.touches.length>0) return;
-          if(zoomIsActive()||Date.now()<viewerZoom.multiUntil) return; // 확대 중이거나 핀치 직후에는 사진을 넘기지 않는다
-          var dx=e.changedTouches[0].clientX-startX;
-          if(Math.abs(dx)>55) moveViewer(dx>0?-1:1);
-        },{passive:true});
+        el('viewerNext').addEventListener('click',advanceViewer644);
+        bindViewerSwipe644(el('viewerStage'));
         el('logout').addEventListener('click',logout);
         bindDraftStatus629();
         bindPostStickers();

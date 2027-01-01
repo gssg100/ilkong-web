@@ -460,18 +460,24 @@
       }
       // 한날의 공유 합계는 목록 페이지, 보기 필터, 아직 전송하지 않은 입력과 분리한다.
       function validCareDay(data,day){
-        return !!data&&data.day===day&&validCareTotals(data);
+        return !!data&&data.day===day&&validCareTotals(data,1);
       }
-      function validCareTotals(data){
+      function validCareTotals(data,days){
+        var n=data.sleeps,t=data.sleepMinutes,extra=data.sleepOverlapMinutes;
+        if(extra!==undefined&&(!Number.isSafeInteger(extra)||extra<0||t>(days||1)*1440||
+          !Number.isSafeInteger(t+extra)||t+extra>n*1440||extra>t*(n-1)))return false;
         var counts=['feeds','milkMissing','meals','foodMissing','diapers','wet','dirty','sleeps','sleepMinutes','legacy'];
         return counts.every(function(k){return Number.isSafeInteger(data[k])&&data[k]>=0;})&&
           [data.milkMl,data.foodGrams].every(function(n){return Number.isFinite(n)&&n>=0;})&&
           data.milkMissing<=data.feeds&&data.foodMissing<=data.meals&&data.wet<=data.diapers&&data.dirty<=data.diapers&&
           (data.feeds>data.milkMissing||!data.milkMl)&&(data.meals>data.foodMissing||!data.foodGrams)&&
-          (data.sleeps?data.sleepMinutes>=data.sleeps:!data.sleepMinutes);
+          (n?t>0&&t+(extra||0)>=n:!t);
       }
       function renderCareDay(data){
         text(el('careDailyNote'),renderCareTotals(data,el('careDailyBody'),false));
+      }
+      function sleepDuration644(n){
+        return [n>=60?Math.floor(n/60)+'시간':'',n%60?n%60+'분':''].filter(Boolean).join(' ');
       }
       function renderCareTotals(data,body,monthly){
         var notes=[];
@@ -492,8 +498,9 @@
           feed('수유',data.feeds,data.milkMl,'mL',data.milkMissing);
           feed('이유식',data.meals,data.foodGrams,'g',data.foodMissing);
           row('기저귀',data.diapers+'회',data.diapers?'소변 '+data.wet+'회 · 대변 '+data.dirty+'회':'');
-          var minutes=data.sleepMinutes,hours=Math.floor(minutes/60),rest=minutes%60;
-          row('수면',data.sleeps+'회'+(minutes?' · '+[hours?hours+'시간':'',rest?rest+'분':''].filter(Boolean).join(' '):''),'');
+          var minutes=data.sleepMinutes,extra=data.sleepOverlapMinutes;
+          row('수면',data.sleeps+(extra?'건':'회')+(minutes?' · '+sleepDuration644(minutes):''),
+            extra?'중복 '+sleepDuration644(extra)+' 제외':'');
           if(data.milkMissing||data.foodMissing)notes.push('양은 입력한 기록만 더했어.');
           if(data.sleeps)notes.push(monthly?'수면은 이달에 걸친 시간만 더했어.':'수면은 이날에 걸친 시간만 더했어.');
         }else notes.push(monthly?'이달은 합산할 공유 기록이 없어.':'이날은 합산할 공유 기록이 없어.');

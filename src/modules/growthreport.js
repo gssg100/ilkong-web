@@ -279,7 +279,7 @@
             if(prior)viewReport628(r.mode,r.prev);else input630(job);
           }));
         }else actions.appendChild(action630(r.enabled&&r.remaining?'보낼 항목 검토':'AI 해설 이용 상태',function(){jump630('reportReview630');}));
-        text(el('reportNote628'),!n?'':r.born?'우리 아이 측정 추이 · 성장은 마지막 두 측정, 생활은 두 기간의 기록일 평균을 비교해. 미기록일은 0으로 세지 않아.':'검진 시점의 수치를 비교해. 최근 두 검진 간격이 3주 이상이어야 해설을 볼 수 있어.');
+        text(el('reportNote628'),!n?'':r.born?'우리 아이 측정 추이 · 성장은 마지막 두 측정, 생활은 두 기간의 기록일 평균을 비교해. 출생 후 형식이 맞는 예전 글도 포함하고, 미기록일은 0으로 세지 않아.':'검진 시점의 수치를 비교해. 최근 두 검진 간격이 3주 이상이어야 해설을 볼 수 있어.');
         if(!first)r.warnings.forEach(function(s){el('reportWarnings628').appendChild(duoNode('p',s));});
         r.sections.forEach(function(item){group.appendChild(card630(item,r.topics.includes(item.key)));});
         show(el('reportData628'));

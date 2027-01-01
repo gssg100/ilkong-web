@@ -1360,3 +1360,7 @@ html[data-theme="dark"] #appPage{--bg:#19231f;--card:#232e29;--ink:#f1f4ed;--mut
   #heroSection #careLastStatus{flex:0 1 auto}
   #heroSection:has(.care-strip643 > :not(.hidden)){padding-bottom:1px}
 }
+#viewerNavigation{gap:10px}
+#viewerNavigation button:disabled{opacity:.45}
+#viewerNext.album-action644{font-size:14px;font-weight:700;padding:0 11px;white-space:nowrap}
+#viewerCount{font-size:14px;line-height:1.35;min-width:0;overflow-wrap:anywhere}

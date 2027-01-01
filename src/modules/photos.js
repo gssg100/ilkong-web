@@ -453,7 +453,7 @@
 
       function downloadCurrentPhoto(){
         var item=state.viewerImages[state.viewerIndex], button=el('downloadPhoto');
-        if(!item||button.disabled) return;
+        if(!item||button.disabled||state.viewerAlbum&&!photoTargetReady()) return;
         button.disabled=true; text(button,'준비 중…');
         fetchOriginalPhotoBlob(item.id,0).then(function(blob){
           var ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'}[blob.type.toLowerCase()], name='일콩_사진_'+today()+'_'+String(item.id).replace(/[^A-Za-z0-9_-]/g,'').slice(0,32)+'.'+ext;
@@ -481,8 +481,22 @@
         viewerZoom.img.style.transformOrigin='center center';
         viewerZoom.img.classList.toggle('zoomed',viewerZoom.scale>1.02);
       }
-      function zoomReset(){ viewerZoom.scale=1; viewerZoom.tx=0; viewerZoom.ty=0; viewerZoom.panning=false; viewerZoom.startDist=0; zoomApply(); }
+      function zoomReset(){ viewerZoom.scale=1; viewerZoom.tx=0; viewerZoom.ty=0; viewerZoom.panning=false; viewerZoom.startDist=viewerZoom.lastTap=0; zoomApply(); }
       function zoomIsActive(){ return viewerZoom.scale>1.02; }
+      function bindViewerSwipe644(stage){
+        var start,seq;
+        stage.addEventListener('touchstart',function(e){
+          seq=state.viewerSequence;
+          start=e.touches.length===1&&!zoomIsActive()&&Date.now()>=viewerZoom.multiUntil?e.touches[0]:null;
+        },{passive:true});
+        stage.addEventListener('touchcancel',function(){start=null;},{passive:true});
+        stage.addEventListener('touchend',function(e){
+          var from=start,to=e.changedTouches[0];start=null;
+          if(!from||!to||to.identifier!==from.identifier||seq!==state.viewerSequence||e.touches.length||zoomIsActive()||Date.now()<viewerZoom.multiUntil)return;
+          var dx=to.clientX-from.clientX,dy=to.clientY-from.clientY;
+          if(Math.abs(dx)>55&&Math.abs(dx)>1.4*Math.abs(dy))moveViewer(dx>0?-1:1);
+        },{passive:true});
+      }
       function zoomClampPan(){
         if(!viewerZoom.img||!viewerZoom.stage) return;
         var rectW=viewerZoom.img.clientWidth*viewerZoom.scale, rectH=viewerZoom.img.clientHeight*viewerZoom.scale;
@@ -496,8 +510,22 @@
         if(viewerZoom.bound||!stage) return;
         viewerZoom.bound=true;
         viewerZoom.stage=stage;
+        var tap,lastTouchZoom=0;
+        function moved(t){
+          return !tap||!t||t.identifier!==tap.identifier||Math.max(Math.abs(t.clientX-tap.clientX),Math.abs(t.clientY-tap.clientY))>12;
+        }
+        function cancelTap(){tap=null;viewerZoom.lastTap=0;}
+        function toggle(){
+          viewerZoom.scale=zoomIsActive()?1:2.4;
+          viewerZoom.tx=0; viewerZoom.ty=0;
+          zoomApply();
+        }
+        stage.addEventListener('touchcancel',function(){
+          cancelTap();viewerZoom.panning=false;viewerZoom.startDist=0;
+        },{passive:true});
         stage.addEventListener('touchstart',function(e){
           if(e.touches.length>=2){
+            cancelTap();
             // 핀치 시작 — 이 동안과 직후에는 탭·스와이프 판정을 모두 끈다.
             viewerZoom.startDist=zoomDist(e.touches);
             viewerZoom.startScale=viewerZoom.scale;
@@ -508,18 +536,11 @@
           var t=e.touches[0], now=Date.now();
           // 확대 상태면 핀치 직후라도 곧바로 손가락으로 옮길 수 있게 한다.
           if(zoomIsActive()){ viewerZoom.panning=true; viewerZoom.lastX=t.clientX; viewerZoom.lastY=t.clientY; }
-          if(now<viewerZoom.multiUntil){ viewerZoom.lastTap=0; return; } // 핀치 직후엔 더블탭 판정만 끈다
-          var near=Math.abs(t.clientX-viewerZoom.lastTapX)<40&&Math.abs(t.clientY-viewerZoom.lastTapY)<40;
-          if(now-viewerZoom.lastTap<300&&near){
-            viewerZoom.scale=zoomIsActive()?1:2.4;
-            viewerZoom.tx=0; viewerZoom.ty=0;
-            zoomApply();
-            viewerZoom.lastTap=0;
-            return;
-          }
-          viewerZoom.lastTap=now; viewerZoom.lastTapX=t.clientX; viewerZoom.lastTapY=t.clientY;
+          if(now<viewerZoom.multiUntil)cancelTap();
+          else tap=t;
         },{passive:true});
         stage.addEventListener('touchmove',function(e){
+          if(tap&&moved(e.touches[0]))cancelTap();
           if(e.touches.length>=2&&viewerZoom.startDist>0){
             e.preventDefault();
             viewerZoom.multiUntil=Date.now()+700;
@@ -538,6 +559,15 @@
         },{passive:false});
         stage.addEventListener('touchend',function(e){
           if(e.touches.length===0){
+            // 두 번째 손가락도 뗀 뒤에만 탭으로 처리한다. 연속 넘기기와 확대를 구별한다.
+            var t=e.changedTouches[0],now=Date.now();
+            if(moved(t))cancelTap();
+            else if(now-viewerZoom.lastTap<300&&Math.abs(t.clientX-viewerZoom.lastTapX)<40&&Math.abs(t.clientY-viewerZoom.lastTapY)<40){
+              cancelTap();lastTouchZoom=now;toggle();
+            }else{
+              viewerZoom.lastTap=now;viewerZoom.lastTapX=t.clientX;viewerZoom.lastTapY=t.clientY;
+              tap=null;
+            }
             viewerZoom.panning=false;
             viewerZoom.startDist=0;
             // 손가락을 다 뗀 뒤에도 잠깐은 스와이프로 오인하지 않게 한다.
@@ -545,9 +575,7 @@
           }
         },{passive:true});
         stage.addEventListener('dblclick',function(){
-          viewerZoom.scale=zoomIsActive()?1:2.4;
-          viewerZoom.tx=0; viewerZoom.ty=0;
-          zoomApply();
+          if(Date.now()-lastTouchZoom>400)toggle();
         });
       }
       function attachZoom(img,stage){
@@ -570,6 +598,51 @@
         closePhotoViewer();
         toast('사진 목록이 바뀌었어. 다시 골라 줘.');
         return false;
+      }
+      // Keep the visible image and its draft anchored by both ids across a page reload.
+      function refreshAlbum644(fresh){
+        var album=state.viewerAlbum,here=album.rows[state.viewerIndex];
+        var i=fresh.rows.findIndex(function(r){return r.photoId===here.photoId&&r.postId===here.postId;});
+        if(i<0||album.signature!==fresh.signature){
+          if(!state.discussion){closePhotoViewer();toast('사진 목록이 바뀌었어. 다시 골라 줘.');}
+          return;
+        }
+        fresh.images[i]=state.viewerImages[state.viewerIndex];
+        album.rows=fresh.rows;album.images=state.viewerImages=fresh.images;state.viewerIndex=i;
+        viewerControls644();
+      }
+      function viewerControls644(){
+        var n=state.viewerImages.length,i=state.viewerIndex,a=state.viewerAlbum;
+        var cache=a&&pagedCache('records'),more=cache&&(cache.hasMore||cache.retryRange),end=a&&i===n-1;
+        var next=el('viewerNext'),label='';
+        if(end&&more)label=a.waiting?'불러오는 중':cache.error?'다시 시도':'더 보기 ›';
+        else if(end&&n>1)label='처음으로';
+        text(el('viewerCount'),(n?i+1:0)+' / '+n+(more?'+':''));
+        el('viewerPrev').disabled=a?i===0:n<2;
+        next.disabled=!!(end&&a.waiting||n<2&&!more);
+        next.classList.toggle('album-action644',!!label);
+        next.setAttribute('aria-label',label==='더 보기 ›'?'다음 사진 더 불러오기':label||'다음 사진');
+        text(next,label||'›');
+      }
+      function advanceViewer644(){
+        var cache=state.viewerAlbum&&pagedCache('records');
+        var first=cache&&!cache.hasMore&&!cache.retryRange&&state.viewerIndex===state.viewerImages.length-1;
+        moveViewer(first?-state.viewerIndex:1);
+      }
+      function morePhotos644(){
+        var album=state.viewerAlbum,cache=pagedCache('records'),seq=state.viewerSequence;
+        if(album.waiting||!cache.hasMore&&!cache.retryRange)return;
+        album.waiting=true;viewerControls644();
+        var load=cache.retryRange?refreshPagedFeed():fetchPagedFeed('records',true);
+        return load.then(function(ok){
+          album.waiting=false;
+          if(state.viewerAlbum!==album||album.signature!==pagedSignature('records'))return;
+          viewerControls644();
+          if(seq!==state.viewerSequence||state.viewerRecordOpen||state.discussion||cache!==pagedCache('records'))return;
+          if(!ok){toast('다음 사진을 불러오지 못했어. 다시 시도해 줘.');return;}
+          if(state.viewerIndex+1<album.rows.length)moveViewer(1);
+          else if(cache.hasMore)toast('이번 묶음에는 일치하는 사진이 없어. 더 불러올 수 있어.');
+        });
       }
       function openPhotoViewer(images,index,post,album){
         state.viewerAlbum=album||null;
@@ -651,9 +724,11 @@
         if(state.compositionTarget&&waitPhoto643(function(){moveViewer(delta,true);}))return;
         if(state.viewerRecordOpen||!state.viewerImages.length) return;
         el('photoMessage').pendingComment=null;
-        var next=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length;
+        var next=state.viewerIndex+delta;
         if(state.viewerAlbum){
           if(!photoTargetReady())return;
+          if(next<0||next===state.viewerIndex)return;
+          if(next>=state.viewerImages.length)return morePhotos644();
           var post=albumPhotoPost(state.viewerAlbum,next);
           if(!post){closePhotoViewer();toast('사진 목록이 바뀌었어. 다시 골라 줘.');return;}
           if(state.viewerPost.id!==post.id){
@@ -674,13 +749,12 @@
             state.viewerPost=post;
             setViewerRecordMode(false);
           }
-        }
+        }else next=(next+state.viewerImages.length)%state.viewerImages.length;
         zoomReset(); state.viewerIndex=next; renderViewer();
       }
       function renderViewer(){
         var stage=el('viewerStage'), images=state.viewerImages, item=images[state.viewerIndex];
-        text(el('viewerCount'),images.length?(state.viewerIndex+1)+' / '+images.length:'0 / 0');
-        el('viewerPrev').disabled=images.length<2; el('viewerNext').disabled=images.length<2;
+        viewerControls644();
         if(!item){ stage.innerHTML='<span class="viewer-loading">사진이 없어.</span>'; return; }
         stage.innerHTML='<span class="viewer-loading">보관본 사진 불러오는 중…</span>';
         // v2.8.6: 기기에 이미 있는 썸네일을 즉시 보여주고, 보관본이 도착하면 바꿔치기한다.

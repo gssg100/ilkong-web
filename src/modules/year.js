@@ -83,7 +83,11 @@
             var missed=months.reduce(function(n,m){return n+m.care[metric[3]];},0);
             if(missed)summary+=' · 양 미입력 '+missed+'회 제외';
           }
-          if(field==='sleepMinutes')summary+=' · 달을 넘긴 수면은 나눠서 합산';
+          if(field==='sleepMinutes'){
+            var extra=months.reduce(function(n,m){return n+(m.care.sleepOverlapMinutes||0);},0);
+            if(extra)summary+=' · 중복 '+yearAmount(extra,'분')+' 제외';
+            summary+=' · 달을 넘긴 수면은 나눠서 합산';
+          }
           if(!measure&&field!=='posts'&&field!=='photos'){
             var old=months.reduce(function(n,m){return n+m.care.legacy;},0);
             if(old)summary+=' · 이전 방식 돌봄 '+old+'건 제외';

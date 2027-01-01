@@ -6,7 +6,7 @@ import {buildPage} from './build-web.mjs';
 
 const html=buildPage({compact:false});
 const names=['photosByRecordMonth','renderRecordPhotos','albumPhotoPost','photoTargetReady',
-  'openPhotoViewer','closePhotoViewer','setViewerRecordMode','moveViewer',
+  'openPhotoViewer','closePhotoViewer','setViewerRecordMode','moveViewer','morePhotos644','advanceViewer644',
   'paintPhotoReactions','togglePhotoWriting','bindPhotoReply','submitCommentWhenReady'];
 const art=readFileSync(new URL('../src/modules/reactions.js',import.meta.url),'utf8');
 const stickers=readFileSync(new URL('../src/modules/stickers.js',import.meta.url),'utf8');
@@ -61,7 +61,7 @@ function setup(){
   const step=()=>timers.shift()();
   return {c,state,el,open,step,sent,mood,painted,focused,scrolled,buttons,cache};
 }
-test('album follows displayed month order and deduplicated photo ids; wrap updates record and caption',()=>{
+test('album preserves deduplicated month order, updates captions and requires an explicit restart',()=>{
   const {open,c,state,el,painted,mood}=setup();
   open(0);
   assert.equal(el('viewerTitle').textContent,'2026.12.02 · A');
@@ -69,6 +69,8 @@ test('album follows displayed month order and deduplicated photo ids; wrap updat
   assert.equal(mood.attrs['aria-pressed'],'true');
   assert.equal(mood.attrs['aria-label'],'이 글에 공감 · 내 공감 · 사랑해 · 변경 또는 취소');
   assert.equal(mood.children[0].className,'bean sprout3');
+  c.moveViewer(-1);
+  assert.deepEqual(painted,['a1']);
   c.moveViewer(1);
   assert.equal(state.viewerPost.id,'b');
   assert.equal(el('viewerTitle').textContent,'2026.11.14 · B');
@@ -78,6 +80,8 @@ test('album follows displayed month order and deduplicated photo ids; wrap updat
   c.moveViewer(1);c.moveViewer(1);
   assert.equal(state.viewerPost.id,'c');
   c.moveViewer(1);
+  assert.deepEqual(painted,['a1','b1','b2','c1']);
+  c.advanceViewer644();
   assert.deepEqual(painted,['a1','b1','b2','c1','a1']);
 });
 test('comment and picker belong to the visible post, preserving separate drafts and reply parent',()=>{
@@ -111,7 +115,7 @@ test('delayed final Korean composition stays with A; closing prevents delayed mo
 });
 test('close returns to the latest photo, including when a new tile replaced it',()=>{
   const {open,c,buttons,step,focused,scrolled}=setup();
-  open(0);c.moveViewer(-1);
+  open(2);c.moveViewer(1);
   const tile=buttons.at(-1);
   const replaced=tile.children[1]={...tile.children[1]};
   c.closePhotoViewer();step();

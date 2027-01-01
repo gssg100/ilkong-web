@@ -44,21 +44,25 @@
       }
       function renderRecordPhotos(feed,months){
         // 한 장씩 넘길 순서는 지금 필터에 맞춰 그린 월별 격자 순서와 같다.
-        var album={signature:pagedSignature('records'),rows:[],images:[]};
+        var album={signature:pagedSignature('records'),rows:[],images:[]},last,description;
         months.forEach(function(items,month){
           var section=document.createElement('section'); section.className='memory-month';
           var title=document.createElement('h2'); title.textContent=month?month.slice(0,4)+'년 '+Number(month.slice(5))+'월':'날짜 미상';
           var grid=document.createElement('div'); grid.className='memory-grid';
           items.forEach(function(item){
             var button=document.createElement('button'); button.type='button'; button.className='memory-card';
-            button.setAttribute('aria-label',[item.date,item.post.authorName,'사진 '+(item.index+1)+' 크게 보기'].filter(Boolean).join(' · '));
+            var position=album.rows.length;
+            if(last!==item.post){
+              last=item.post;
+              description=previewText(titleForDisplay(last.title,last.body)||postStickerText(last.body).trim().split('\n')[0],36);
+            }
+            button.setAttribute('aria-label',[(position+1)+'번째 사진',item.date,last.authorName,description,'크게 보기'].filter(Boolean).join(' · '));
             var imageBox=document.createElement('span'); imageBox.className='memory-image';
             imageBox.innerHTML='<span class="photo-fail">사진 준비 중…</span>';
             var caption=document.createElement('span'); caption.className='memory-meta';
-            caption.textContent=item.date.length===10?item.date.slice(5).replace('-','.'):'';
+            caption.textContent=(item.date.length===10?item.date.slice(5).replace('-','.')+' · ':'')+(position+1);
             var tile=document.createElement('div');tile.className='memory-tile';tile.dataset.photo=item.photoId;
             tile.append(imageBox,button);button.appendChild(caption);
-            var position=album.rows.length;
             album.rows.push({postId:item.post.id,photoId:item.photoId});
             album.images.push(item.post.images[item.index]);
             button.addEventListener('click',function(){
@@ -72,6 +76,7 @@
           section.append(title,grid);
           feed.appendChild(section);
         });
+        if(state.viewerAlbum)refreshAlbum644(album);
       }
       function pagedSignature(kind){
         // 기록 목록은 계정과 검색 조건이 같으면 유지한다. 질문은 두 사람의 답을 짝지어 보여 주므로 버전까지 맞춘다.
@@ -256,6 +261,7 @@
         var kind=state.activeTab, cache=pagedCache(kind);
         if(!cache||cache.signature!==pagedSignature(kind)){ fetchPagedFeed(kind,false); cache=pagedCache(kind); }
         if(!cache) return false;
+        var focused=kind==='records'&&state.recordView==='photos'&&document.activeElement&&document.activeElement.closest('.memory-tile');
         var feed=el('feed'); captureLoadedImageSources(feed); feed.innerHTML='';
         var refresh=el('loadAllRecords'); refresh.disabled=cache.loading; text(refresh,cache.loading?'검색 중…':'결과 새로고침');
         if(kind==='records'){
@@ -268,6 +274,10 @@
             months.forEach(function(items){ visiblePhotos+=items.length; });
             text(el('libraryCount'),libraryResultText(shown,visiblePhotos));
             renderRecordPhotos(feed,months);
+            if(focused){
+              var back=feed.querySelector('.memory-tile[data-photo="'+cssEscape(focused.dataset.photo)+'"] .memory-card');
+              if(back)back.focus({preventScroll:true});
+            }
           }else{
             text(el('libraryCount'),libraryResultText(shown));
             var lastGroup=null;
@@ -310,8 +320,9 @@
         var photos=typeof photoCount==='number';
         if(cache.loading&&!cache.posts.length) return photos?'사진이 있는 기록을 찾는 중…':'전체 기록에서 검색 중…';
         if(cache.error&&!cache.posts.length&&!cache.revision) return '검색 결과를 확인하지 못했어. 다시 불러와 줘.';
-        if(cache.filtered&&cache.hasMore)return (photos?'지금까지 찾은 사진 '+photoCount+'장':'지금까지 찾은 기록 '+cache.posts.length+'개')+(cache.loading?' · 더 불러오는 중…':'');
-        var count=photos?'사진 기록 '+cache.total+'개 · 불러온 사진 '+photoCount+'장':'전체 '+cache.total+'개 중 '+cache.posts.length+'개 표시';
+        var n=cache.posts.length,partial=cache.hasMore&&cache.filtered;
+        var count=partial?'지금까지 찾은 글 '+n+'개':photos?'글 '+(cache.hasMore?cache.total+'개 중 ':'')+n+'개':'전체 '+cache.total+'개 중 '+n+'개 표시';
+        if(photos)count+=' · 사진 '+photoCount+'장'+(cache.hasMore?' 불러옴':'');
         return count+(cache.loading?' · 더 불러오는 중…':'');
       }
       function recordSearchQuery(){
