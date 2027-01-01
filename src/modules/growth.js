@@ -73,7 +73,7 @@
         sets.forEach(function(rows,i){
           if(!rows.length)return;
           var valid=verified&&growthPair626(rows,i);
-          var option=duoNode('option',labels[i]+(valid?' · AI 가능':''));option.value=String(i);select.append(option);
+          var option=duoNode('option',labels[i]+(valid?' · 비교 가능':''));option.value=String(i);select.append(option);
           if(valid&&(preferred<0||sets[preferred][0].at<rows[0].at))preferred=i;
           if(chosen<0||sets[chosen][0].at<rows[0].at)chosen=i;
         });

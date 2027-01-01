@@ -65,14 +65,14 @@ test('another unsent draft only opens on its own tab and a reconnect keeps the l
   assert.equal(care.type,'기저귀');c.switchCare(care,'수유');
   assert.equal(el('careValue').value,'120');
 });
-test('a puree entry stays in grams after sharing, with no amount or hidden milk value copied',async()=>{
+test('sharing a puree entry clears grams and preserves the independent milk draft',async()=>{
   const {c,care,el}=world();
   el('careValue').value='120';c.rememberCare();
   el('careChoice').value='이유식';c.rememberCare();
   el('careValue').value='40';c.rememberCare();await c.saveCare();
   assert.equal(care.feedUnit,'g');assert.equal(el('careValue').value,'');
   el('careChoice').value='분유';c.rememberCare();
-  assert.equal(el('careValue').value,'');
+  assert.equal(el('careValue').value,'120');
 });
 for(const change of ['none','delete','insert','edit'])test('40 + 40 care page boundary with '+change,async()=>{
   const {c,care,requests}=world();

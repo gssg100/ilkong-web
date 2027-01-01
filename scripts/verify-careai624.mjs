@@ -177,13 +177,14 @@ test('provider rejection, malformed replies and stale data keep the original rep
     assert.equal(f.calls.length,2);assert.ok(f.get('Send').disabled);assert.ok(!f.get('Confirm').checked);
   }
 });
-test('only two local draft buttons and a local shortcut are interactive and provider text cannot add markup',async()=>{
+test('one date control, two local draft buttons and a local shortcut are interactive and provider text cannot add markup',async()=>{
   const f=fixture();await f.ready();const req=f.send();
   req.resolve({...result,explanation:'<img src="test">'});await later();
   assert.ok(flatten(f.get('Output')).find(n=>n.tag==='p'&&n.textContent==='<img src="test">'));
   const nodes=flatten(f.get('Output'));
-  assert.ok(nodes.every(n=>!['img','input','script','a'].includes(n.tag)));
-  assert.deepEqual(nodes.filter(x=>x.tag==='button').map(x=>x.textContent),['검진노트 초안에 추가','검진노트 초안에 추가','다음 기록 · 몸무게']);
+  assert.ok(nodes.every(n=>!['img','script','a'].includes(n.tag)));
+  assert.deepEqual(nodes.filter(n=>n.tag==='input').map(n=>n.type),['date']);
+  assert.deepEqual(nodes.filter(x=>x.tag==='button').map(x=>x.textContent),['2024-03-10 초안에 추가','2024-03-10 초안에 추가','다음 기록 · 몸무게']);
   assert.equal(nodes.filter(x=>x.className==='why638').length,2);
   assert.equal(f.calls.length,2);
 });

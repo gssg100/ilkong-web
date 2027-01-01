@@ -31,12 +31,25 @@
             });
           }
           else if(visible('checkin')){persistCheckinDraft();resume.screen='checkin';}
-          else if(visible('composer')){saveDraft(true,true);resume.screen='composer';}
+          else if(visible('composer')){
+            resume.screen='composer';
+            var stored=saveDraft(true,true);
+            var pending=state.pendingCleanup629||state.pendingRestored||state.composerMode==='edit'||state.saveAttempt||state.images&&state.images.length;
+            if(stored===false||pending){
+              resume.copy=pendingSnapshot(state.pendingSaveStatus||'draft');
+              resume.temporary=true;
+              if(stored&&state.pendingPersistChain){
+                state.pendingPersistChain.then(function(){resume.temporary=false;},function(){});
+              }
+            }
+          }
           else if(visible('nursery'))resume.screen='nursery';
           else if(visible('checklist')){
             resume.screen='checklist';resume.tab=preparationState.tab;resume.quick=el('checkItemInput').value;
           }else{
-            var input=document.querySelector('#photoViewer.writing textarea')||
+            var active=document.activeElement,source=active&&active.stickerSource;
+            var input=source&&source.isConnected&&source.dataset.postId&&source.closest('.comment-form')?source:
+              document.querySelector('#photoViewer.writing textarea')||
               (d&&el('discussionBody').querySelector('.comment-form textarea'))||
               document.querySelector('#feed .comment-form textarea:focus');
             var id=input&&input.dataset.postId||d&&d.id||state.expiredComment;
@@ -61,7 +74,7 @@
           hide(el('appPage'));show(el('loginPage'));
           var button=document.querySelector('.user-btn[data-user="'+cssEscape(resume.user)+'"]');
           if(button)selectUser({currentTarget:button});
-          setLoginStatus('로그인이 만료됐어. 같은 계정으로 로그인하면 쓰던 곳으로 돌아갈게.');
+          setLoginStatus(resume.temporary?'기기 저장을 확인하지 못했어. 앱을 닫으면 내용이 사라질 수 있어. 같은 계정으로 다시 로그인해 줘.':'로그인이 만료됐어. 같은 계정으로 로그인하면 쓰던 곳으로 돌아갈게.');
         },0);
       }
       function resumeWriting(userId){
@@ -73,7 +86,10 @@
         if(r.screen==='discussion')openDiscussion(r.id,r.target||'',{draft:r.draft,write:!!r.draft});
         if(r.screen==='checkin')openCheckin();
         if(r.screen==='past')openPastPhotos(r.photos);
-        if(r.screen==='composer')openComposer();
+        if(r.screen==='composer'){
+          openComposer();
+          if(r.temporary&&state.draft629)state.draft629('stored',false);
+        }
         if(r.screen==='nursery')openNursery();
         if(r.screen==='checklist'){openChecklist(r.tab);el('checkItemInput').value=r.quick||'';}
       }

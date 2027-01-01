@@ -580,6 +580,7 @@
         focusFirstInDialog(el('photoViewer'));
       }
       function closePhotoViewer(){
+        if(state.compositionTarget&&waitPhoto643(closePhotoViewer))return;
         var album=state.viewerAlbum,index=state.viewerIndex;
         state.viewerAlbum=null;
         hide(el('photoViewer')); zoomReset(); viewerZoom.img=null; el('viewerStage').innerHTML=''; state.viewerImages=[]; state.viewerIndex=0;
@@ -628,6 +629,7 @@
         }
       }
       function toggleViewerRecord(){
+        if(state.compositionTarget&&waitPhoto643(toggleViewerRecord))return;
         var post=state.viewerPost;
         if(!post||!photoTargetReady()) return;
         if(state.viewerRecordOpen){
@@ -646,6 +648,7 @@
         el('viewerRecordTitle').focus({preventScroll:true});
       }
       function moveViewer(delta,settled){
+        if(state.compositionTarget&&waitPhoto643(function(){moveViewer(delta,true);}))return;
         if(state.viewerRecordOpen||!state.viewerImages.length) return;
         el('photoMessage').pendingComment=null;
         var next=(state.viewerIndex+delta+state.viewerImages.length)%state.viewerImages.length;

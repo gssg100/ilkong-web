@@ -214,7 +214,7 @@
           if(noteFormDirty()&&el('noteDate').value!==targetDate){
             storeNoteDraft();
             if(!el('noteDate').value||noteState.error){renderNoteFormState('현재 노트를 저장하거나 초안을 정리한 뒤 이동해 줘.');return;}
-          }else if(noteFormDirty()){loadCheckupNotes();return;}
+          }else if(noteFormDirty()){return loadCheckupNotes();}
           fillNoteForm(noteForDate(targetDate),targetDate);
           noteState.requestedDate=targetDate;
         }else if(!el('noteDate').value) fillNoteForm(null,date||today());

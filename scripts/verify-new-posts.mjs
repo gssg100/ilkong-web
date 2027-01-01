@@ -165,7 +165,7 @@ test('the home photo button opens the picker first and the editor only with chos
   const busy=fixture([],{state:{saving:true}});busy.c.pickHomePhotos();assert.deepEqual([busy.clicks,busy.composer],[0,0]);
 });
 test('rarely used menus move down but stay reachable, and a saved choice is kept',()=>{
-  const home=template.slice(template.indexOf('id="quickBar"'),template.indexOf('id="homeSummary"'));
+  const home=template.slice(template.indexOf('id="heroSection"'),template.indexOf('id="homeSummary"'));
   assert.ok(!home.includes('건강 기록'));for(const id of ['quickPhoto','quickKick','homeNotes','homeLabor','partnerNew'])assert.ok(home.includes('id="'+id+'"'),id);
   const rare=template.slice(template.indexOf('id="rareGrid"'),template.indexOf('id="pregArchive"'));
   assert.ok(rare.includes('openHealthMore')&&rare.includes('nurseryMore')&&rare.includes('shiftMore'));

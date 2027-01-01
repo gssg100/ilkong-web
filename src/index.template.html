@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v6.42.0 — 일콩이와 함께하는 주간 질문 -->
+<!-- 일콩 기록 v6.43.0 — 일콩이와 함께하는 주간 질문 -->
 <html lang="ko">
 <head>
   <base target="_top">
@@ -8,8 +8,8 @@
   <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'; form-action 'self'; connect-src 'self' blob: data: https://areyvrdvnaccebqbigyy.supabase.co https://script.google.com https://script.googleusercontent.com">
   <title>일콩 기록</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="ilkong-release-version" content="6.42.0">
-  <meta name="ilkong-release-date" content="2026-12-31">
+  <meta name="ilkong-release-version" content="6.43.0">
+  <meta name="ilkong-release-date" content="2027-01-01">
   <meta name="theme-color" content="#f5efe6">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,7 +34,7 @@
       <div class="logo">🌱</div>
       <h1>우리 둘과 일콩의 기록</h1>
       <p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-      <div id="loginVersion" class="login-version">일콩 기록 v6.42.0 · 2026.12.31 업데이트 (KST)</div>
+      <div id="loginVersion" class="login-version">일콩 기록 v6.43.0 · 2027.01.01 업데이트 (KST)</div>
       <div class="users">
         <button type="button" class="user-btn" data-user="JISU" aria-pressed="false">지수</button>
         <button type="button" class="user-btn" data-user="HAKONG" aria-pressed="false">하콩</button>
@@ -45,7 +45,7 @@
       <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
         <details class="release-details" id="releaseHistory">
           <summary>버전별 업데이트 내역 보기</summary>
-          <div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.42.0 · 2026.12.31</div>
+          <div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.43.0 · 2027.01.01</div>
         <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
           <div id="loginReleaseHistory" class="release-history" aria-label="버전별 변경내역"></div>
         </details>
@@ -58,24 +58,26 @@
   <section id="appPage" class="page hidden">
     <div class="wrap">
       <header class="topbar">
-            <div class="brand"><div class="brand-icon" aria-hidden="true">🌱</div><button id="versionText" type="button" aria-haspopup="dialog">v6.42.0 · 2026.12.31 업데이트 (KST)<strong>우리 둘과 일콩의 기록<small id="newRelease635" hidden>새 안내</small></strong></button></div>
+            <div class="brand"><div class="brand-icon" aria-hidden="true"><i class="bean sprout0"></i></div><button id="versionText" type="button" aria-haspopup="dialog">v6.43.0 · 2027.01.01 업데이트 (KST)<strong>우리 둘과 일콩의 기록<small id="newRelease635" hidden>새 안내</small></strong></button></div>
+          <button id="openNews" type="button" aria-haspopup="dialog"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 10a6.5 6.5 0 0 1 13 0c0 4 2 5 2 7h-17c0-2 2-3 2-7ZM10 20a2.5 2.5 0 0 0 4 0M12 2v1"/></svg><strong id="newsLabel">소식</strong></button>
         <button id="settingsButton" title="계정 및 설정 열기" aria-haspopup="dialog" class="user-chip" type="button">지수</button>
       </header>
-      <div id="heroSection" class="hero"><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div></div></div>
-      <section id="quickBar" class="quick" aria-label="기록 남기기">
-        <button id="resumeLabor" class="family-option hidden resume-labor" type="button"></button>
+      <div id="heroSection" class="hero"><button id="resumeLabor" class="family-option hidden resume-labor" type="button"></button><div class="hero-head"><div><small>오늘의 일콩</small><h2 id="pregnancyText">우리 기록을 불러오는 중…</h2></div><button id="heroToggle" class="hero-toggle" type="button" aria-expanded="false">오늘 정보 보기</button></div><p id="dateFreshness" class="hidden" style="margin:10px 0 0;color:var(--ink);font-size:13px;line-height:1.5" role="status"></p><div id="heroDetails"><p id="ddayText">화면은 먼저 열고, 내용만 뒤에서 가져와.</p><p id="dailyTip" class="hidden" style="margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6"></p><div id="pregProgress" class="preg-progress hidden" aria-hidden="true"></div><div id="tripBanner" class="trip-banner hidden" role="status"></div><div id="milestoneBanner" class="milestone hidden" role="status"></div><div id="weekGuide" class="week-guide hidden"></div></div>
+        <div class="family-shortcuts" id="pregActions">
+          <button type="button" id="homeNotes">검진노트</button><button type="button" id="quickKick" class="hidden">태동 세기</button><button type="button" id="homeLabor">진통 간격</button>
+        </div>
+          <div class="care-strip643">
         <button class="family-option care-launch" type="button" id="openNursery">육아 기록 · 인수인계　›</button>
         <section class="hidden" id="homeCareLast" aria-label="최근 돌봄">
-          <div class="care-last-head"><strong>최근 돌봄</strong><small id="careLastStatus" role="status"></small><button type="button" id="careHomeRefresh" class="home-text-button">새로고침</button></div>
-          <div id="careLastRows"></div><button class="home-text-button" type="button" id="homeShift">돌봄 교대 ›</button>
+            <div id="careLastRows"></div>
+          <div class="care-last-head"><small id="careLastStatus" role="status"></small><button type="button" id="careHomeRefresh" class="home-text-button" aria-label="최근 돌봄 새로고침">↻</button></div>
+          <button class="home-text-button" type="button" id="homeShift">교대 ›</button>
         </section>
-        <div class="home-write-actions"><button id="quickWrite" class="save quick-main" type="button">기록 남기기</button><button id="quickPhoto" type="button" class="secondary"><span aria-hidden="true">📷</span> 사진</button><button id="quickLine" type="button" class="secondary">한 줄</button></div>
+          </div>
+        </div>
+      <section id="quickBar" class="quick" aria-label="기록 남기기">
+        <div class="home-write-actions"><button id="quickWrite" class="save quick-main" type="button">기록 남기기</button><button id="quickPhoto" type="button" class="secondary"><svg width="17" height="17" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="16" height="16" rx="3"/><path d="m3 15 5-5 4 4 2-2 3 3"/><circle cx="12.5" cy="7" r="1.4"/></svg> 사진</button><button id="quickLine" type="button" class="secondary">한 줄</button></div>
         <p id="homeRecordStatus" class="home-status hidden" role="status" aria-live="polite"></p>
-        <button type="button" id="aiDate635" class="ai-entry hidden" aria-haspopup="dialog" aria-controls="settings"><strong>일콩이 성장</strong><b>출생일 확인 <span aria-hidden="true">›</span></b></button>
-        <button type="button" id="aiHome626" class="ai-entry" aria-haspopup="dialog" aria-controls="aiSheet626">
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18M4 14l5-6 5 4 6-8"/><circle cx="9" cy="8" r="2"/><circle cx="14" cy="12" r="2"/></svg>
-          <strong>일콩이 성장</strong><span id="aiHomeHint626">검진 수치</span><b>AI 해설 <span aria-hidden="true">›</span></b>
-        </button>
 
         <div id="recoveryBanner" class="recovery hidden"><span id="recoveryText" role="status"></span><button id="discardPending" class="discard" type="button">초안 관리</button></div>
 
@@ -87,15 +89,16 @@
         <div id="partnerNew" class="partner-new hidden"><button type="button" id="openNewPost" class="new-post"></button><button type="button" id="allNewPosts" class="home-text-button hidden"></button></div>
         <button type="button" class="news-home hidden" id="partnerLine"></button>
         <div class="home-pair629">
-        <button class="news-home" id="openNews" type="button"><strong id="newsLabel">소식 보기</strong><span aria-hidden="true">›</span></button>
+        <button type="button" id="aiDate635" class="ai-entry hidden" aria-haspopup="dialog" aria-controls="settings"><strong>일콩이 성장</strong><b>출생일 확인 <span aria-hidden="true">›</span></b></button>
+        <button type="button" id="aiHome626" class="ai-entry" aria-haspopup="dialog" aria-controls="aiSheet626">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18M4 14l5-6 5 4 6-8"/><circle cx="9" cy="8" r="2"/><circle cx="14" cy="12" r="2"/></svg>
+          <strong>일콩이 성장</strong><span id="aiHomeHint626">검진 수치</span><b>AI 해설 <span aria-hidden="true">›</span></b>
+        </button>
         <button id="summaryChecklist" class="home-shortcut" type="button"><span id="summaryShortcutIcon" aria-hidden="true">🍼</span><strong id="summaryChecklistTitle">출산 준비</strong><small id="summaryChecklistDesc"></small><span aria-hidden="true">›</span></button>
           <button type="button" class="home-text-button hidden" id="retryItems"></button>
         </div>
-        <div class="family-shortcuts" id="pregActions">
-          <button type="button" id="homeNotes">검진노트</button><button type="button" id="quickKick" class="hidden">태동 세기</button><button type="button" id="homeLabor">진통 간격</button>
-        </div>
-        <div id="babyActions" class="baby-actions hidden"><button id="babyPhoto" type="button">추억함</button><button id="babyItems" type="button">산후 준비</button><button id="babyCustomize" type="button">맞춤 설정</button></div>
         <div id="homeExtras">
+        <div id="babyActions" class="baby-actions hidden"><button id="babyPhoto" type="button">추억함</button><button id="babyItems" type="button">산후 준비</button><button id="babyCustomize" type="button">맞춤 설정</button></div>
         <div id="homeMonthCard" class="hidden">
           <button id="homeMonthOpen" type="button" aria-haspopup="dialog">
             <span id="homeMonthLabel"></span><strong>지난달 돌아보기 <span aria-hidden="true">›</span></strong>
@@ -147,7 +150,7 @@
         <div class="library-results"><div id="libraryCount" class="library-count" role="status" aria-live="polite"></div><button id="loadAllRecords" class="home-text-button" type="button">결과 새로고침</button></div>
       </div>
       <div id="feedStatus" class="status-card" role="status" aria-live="polite">최신 기록을 불러오는 중이야…</div>
-      <p id="feedOrder" class="feed-order" style="margin:12px 19px 8px;color:var(--muted);font-size:13px">기록일 최신순</p>
+      <p id="feedOrder" class="feed-order"><strong>우리의 기록</strong><span>기록일 최신순</span></p>
       <button id="recordsFresh" class="records-fresh hidden" type="button">새 내용이 있어 · 위로 ↑</button>
       <div id="feed" class="feed"></div>
       <div id="feedMore" class="feed-more hidden"><button id="loadMore" type="button">이전 기록 더 보기</button></div>
@@ -449,7 +452,7 @@
         </nav>
         <div data-page="" id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
           <h3>앱 업데이트</h3>
-            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.42.0 · 2026.12.31</div>
+            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.43.0 · 2027.01.01</div>
           <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
           <details class="release-details">
             <summary>버전별 업데이트 내역 보기</summary>
@@ -502,7 +505,7 @@
           <p>기록·사진 사본과 별도 환경에서 복원한 결과를 구분해 표시해. 이 기기에서 내보낸 JSON에는 사진이 들어 있지 않아.</p>
           <div id="restoreStatus" class="family-status" role="status">전체 백업 및 사진 복원 확인 전</div>
           <button id="verifyBackup" class="secondary family-option" type="button">백업 점검 결과 확인</button></div>
-        <div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.42.0 · 2026.12.31 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
+        <div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.43.0 · 2027.01.01 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
         <button data-page="account" id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
       </div>
     </div>

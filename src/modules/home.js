@@ -91,7 +91,7 @@
           root.textContent='';
           groups.forEach(function(group){
             if(!group.entries.length) return;
-            var section=document.createElement(group.past?'details':'section'); section.className='home-agenda-group';
+            var section=document.createElement(group.past?'details':'section'); section.className='home-agenda-group'+(group.today?' today643':'');
             var title=document.createElement(group.past?'summary':'h3'); title.textContent=group.title; section.appendChild(title);
             function appendRow(entry,container){
               var button=document.createElement('button'); button.type='button'; button.className='home-agenda-row';
@@ -125,7 +125,7 @@
         // Keep handover first. Put dated entries before shortcuts, with matching keyboard order.
         if(summary&&summary.parentElement&&!summary.contains(document.activeElement)){
           var updates=el('homeUpdates'),priority=!!entries.length;
-          if(priority&&summary.parentElement!==updates)updates.insertBefore(summary,el('openNews').parentElement);
+          if(priority&&summary.parentElement!==updates)updates.insertBefore(summary,el('summaryChecklist').parentElement);
           else if(!priority&&summary.parentElement===updates)updates.after(summary);
         }
         var add=el('addAgenda629');
@@ -141,7 +141,7 @@
         var box=el('homeCareLast'),button=el('openNursery');
         box.dataset.empty=empty?'yes':'no';
         if(!state.session||readNursery()||readCareQueue().length)return;
-        text(button,empty?'첫 돌봄 기록하기 · 인수인계　›':'수유 · 기저귀 · 수면 · 인수인계　›');
+        text(button,empty?'첫 돌봄 기록 ›':'돌봄 기록 ›');
       }
 
       function refreshHomeAgenda(force){
@@ -200,7 +200,7 @@
           var label=blocked?'글 확인':draft?'초안에 추가':'사진';
           if(photo.dataset.label!==label){
             photo.dataset.label=label;
-            photo.innerHTML='<span aria-hidden="true">📷</span> '+label;
+            if(photo.lastChild)photo.lastChild.nodeValue=' '+label;
             photo.setAttribute('aria-label',blocked?'작성 중인 글 확인':draft?'작성 중인 초안에 사진 추가':'사진');
           }
         }

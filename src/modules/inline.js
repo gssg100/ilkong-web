@@ -59,12 +59,23 @@
         undo.setAttribute('aria-label','되돌리기');
         (tools===input?input.nextElementSibling:tools).querySelector('.insert-emoji').after(undo);
         function locked(){return input.disabled||input.readOnly||!input.isConnected||!state.session||state.logoutBusy||state.expiring;}
-        function reset(){history=[];marked=false;undo.hidden=true;input.stickerScope={};}
-        function save(){
-          history.push([input.value,input.selectionStart,input.selectionEnd]);
+        function reset(){history=[];marked=false;nativeBefore=null;undo.hidden=true;input.stickerScope={};}
+        function save(previous){
+          history.push(previous||[input.value,input.selectionStart,input.selectionEnd]);
           if(history.length>32)history.shift();
           undo.hidden=false;
         }
+        // A native textarea takes over when the last drawing is removed.
+        var nativeBefore;
+        function rememberTyping(){
+          if(input.editor||!history.length||box.raw===input.value)return;
+          save(nativeBefore||[box.raw,box.raw.length,box.raw.length]);nativeBefore=null;
+        }
+        input.addEventListener('beforeinput',function(e){
+          if(input.editor||changing||!history.length)return;
+          if(e.inputType==='historyUndo'&&!isImeComposing(input)){e.preventDefault();restore();return;}
+          if(box.raw===input.value)nativeBefore=[input.value,input.selectionStart,input.selectionEnd];
+        });
         // External assignments (new draft, switched reply, saved or signed out) end the undo scope.
         var value=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
         Object.defineProperty(input,'value',{configurable:true,get:value.get,set:function(s){
@@ -99,9 +110,13 @@
           rows.forEach(function(row){
             if(row.start>at)box.append(raw.slice(at,row.start));
             var title=stickerLabels[row.i],chip=reactionButton('sticker-remove','',function(){
-              if(!box.contains(chip)||box.raw!==input.value)return;
-              var start=inlineOffset(box,chip,0);
-              replace('',start,start+chip.stickerRaw.length);
+              if(!box.contains(chip))return;
+              var i=Array.from(box.querySelectorAll('.sticker-remove')).indexOf(chip);
+              function remove(){
+                var current=matches(input.value)[i];
+                if(current&&input.value.slice(current.start,current.end)===chip.stickerRaw)replace('',current.start,current.end);
+              }
+              if(!defer(remove))remove();
             });
             chip.contentEditable='false';
             chip.stickerRaw=raw.slice(row.start,row.end);
@@ -127,8 +142,16 @@
           undo.hidden=!history.length;
           apply(last[0],last[1],last[2]);
         }
+        function defer(fn){
+          if(!isImeComposing(input))return false;
+          var scope=input.stickerScope;
+          afterInput643(input,'pendingDraw',function(){
+            if(input.stickerScope===scope&&!locked())fn();
+          });
+          return true;
+        }
         function replace(s,a,b){
-          if(locked()||isImeComposing(input))return;
+          if(locked()||defer(function(){replace(s,a,b);}))return;
           if(a==null){a=input.selectionStart;b=input.selectionEnd;}
           var raw=input.value.slice(0,a)+s+input.value.slice(b);
           if(raw.length>input.maxLength){toast('글자 수가 꽉 찼어. 조금만 줄여 줘.');return;}
@@ -155,15 +178,36 @@
         box.addEventListener('mousedown',function(e){if(e.target.closest('.sticker-remove'))e.preventDefault();});
         box.addEventListener('drop',function(e){e.preventDefault();});
         box.addEventListener('dragstart',function(e){e.preventDefault();});
-        box.addEventListener('paste',function(e){
+        var clipType='application/x-ilkong-drawing';
+        function paste(e){
+          var data=e.clipboardData,s=data&&data.getData('text/plain'),raw=data&&data.getData(clipType);
+          if(!s)return;
+          var converted='';
+          if(raw&&raw.length<30000){
+            var post=raw.charAt(0)==='p',part=raw.slice(1),start=0;
+            var rows=(post?postStickerMatches:stickerMatches)(part);
+            if(rows.length&&stickerText(part,post)===s){
+              rows.forEach(function(row){
+                converted+=part.slice(start,row.start)+(body?postStickerToken:stickerToken)(row.i);
+                start=row.end;
+              });
+              converted+=part.slice(start);
+            }
+          }
+          if(e.target===input&&!converted)return;
           e.preventDefault();remember();
-          var s=e.clipboardData&&e.clipboardData.getData('text/plain');
-          if(s)replace(s.replace(/\r\n?/g,'\n'));
-        });
+          replace((converted||s).replace(/\r\n?/g,'\n'));
+        }
+        box.addEventListener('paste',paste);
+        input.addEventListener('paste',paste);
         function copy(e){
           e.preventDefault();remember();
           if(!e.clipboardData||input.selectionStart===input.selectionEnd)return;
-          e.clipboardData.setData('text/plain',input.value.slice(input.selectionStart,input.selectionEnd));
+          var selected=input.value.slice(input.selectionStart,input.selectionEnd);
+          e.clipboardData.setData('text/plain',stickerText(selected,body));
+          if(matches(selected).length){
+            try{e.clipboardData.setData(clipType,(body?'p':'c')+selected);}catch(error){}
+          }
           if(e.type==='cut')replace('');
         }
         box.addEventListener('cut',copy);
@@ -208,7 +252,7 @@
           marked=false;
           if(!input.editor){
             var typing=document.activeElement===input;
-            stickerDraft(input);
+            rememberTyping();stickerDraft(input);
             if(typing&&input.editor)focus();
             return;
           }
@@ -219,7 +263,7 @@
         input.addEventListener('input',function(){
           if(changing||isImeComposing(input))return;
           var active=document.activeElement===input;
-          reset();stickerDraft(input);
+          rememberTyping();stickerDraft(input);
           if(active&&input.editor)focus();
         });
         reset();paint();

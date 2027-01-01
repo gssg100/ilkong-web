@@ -63,7 +63,7 @@
         picker.id='fetalMetric';picker.setAttribute('aria-label','비교할 검진 항목');
         var newest=fields.map(function(f){return f.series.rows[0].date;}).sort().pop();
         fields.forEach(function(f){
-          var opt=duoNode('option',f.title+(f.series.reason?'':' · AI 가능'));opt.value=f.key;picker.appendChild(opt);
+          var opt=duoNode('option',f.title+(f.series.reason?'':' · 비교 가능'));opt.value=f.key;picker.appendChild(opt);
         });
         var chosen=fields.find(function(f){return f.key===metric;})||fields.find(function(f){return !f.series.reason&&f.series.rows[0].date===newest;})||fields.find(function(f){return !f.series.reason;})||fields.find(function(f){return f.series.rows[0].date===newest;});
         picker.value=chosen.key;
@@ -135,7 +135,7 @@
           if(!pair.some(function(item){return item.id===noteState.editingId;}))return false;
           try{return (noteFormData().fetal||'')!==(JSON.parse(noteState.baseline).fetal||'');}catch(e){return true;}
         }
-        function balance(){return left?'이번 달 앱에서 '+limit+'회 중 '+left+'회 남았어.':'이번 달 '+limit+'회를 모두 썼어. 다음 달에 다시 쓸 수 있어.';}
+        function balance(){return left?'이번 달 앱에서 '+limit+'회 중 '+left+'회 남았어.':'이번 달 0회 남음 · '+limit+'회를 모두 썼어. 다음 달에 다시 쓸 수 있어.';}
         function remaining(n,max){return Number.isSafeInteger(max)&&max>0&&Number.isSafeInteger(n)&&n>=0&&n<=max;}
         function sync(){
           var other=fetalReportRequest&&fetalReportRequest.token===token&&fetalReportRequest!==pending;

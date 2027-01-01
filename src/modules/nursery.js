@@ -79,7 +79,7 @@
       }
       function showCareFields(type){
         var c=state.nursery;c.type=type;
-        c.feedUnit='';c.otherFeed='';
+        c.feedUnit='';
         document.querySelectorAll('[data-care]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.care===type));});
         var opts=type==='수유'?['분유','모유','혼합','이유식']:type==='기저귀'?['소변','대변','둘 다','교체']:[];
         var select=el('careChoice');select.replaceChildren();
@@ -97,13 +97,41 @@
       function careUnit(type,choice){
         return type==='수유'?(choice==='이유식'?'g':'mL'):type==='수면'?'분':type==='성장'?'kg':'';
       }
-      // 수유의 두 단위는 초안에서만 서로 다른 입력값을 보관한다.
+      function careSlot643(type,choice){
+        return type==='수유'&&choice==='이유식'?'이유식':type;
+      }
+      function slot643(c){
+        return careSlot643(c.type,c.feedUnit==='g'?'이유식':'');
+      }
+      function drafts643(saved){
+        var drafts=Object.assign({},saved&&saved.drafts);
+        var milk=drafts['수유'];
+        if(milk&&milk.choice==='이유식'&&!drafts['이유식']){drafts['이유식']=milk;delete drafts['수유'];}
+        if(saved&&saved.type&&!drafts[careSlot643(saved.type,saved.choice)]){
+          var old=Object.assign({},saved);delete old.drafts;drafts[careSlot643(saved.type,saved.choice)]=old;
+        }
+        var food=drafts['이유식'],oldFeed=drafts['수유']||food;
+        if(oldFeed&&oldFeed.otherFeed){
+          var key=oldFeed.choice==='이유식'?'수유':'이유식';
+          if(!drafts[key])drafts[key]={type:'수유',choice:key==='수유'?'분유':'이유식',date:oldFeed.date,time:oldFeed.time,amount:oldFeed.otherFeed,memo:'',length:''};
+        }
+        // 분리 후 구버전의 복사본을 남기면 공유하거나 지운 양이 다시 나타난다.
+        ['수유','이유식'].forEach(function(k){
+          if(drafts[k]&&drafts[k].otherFeed!=null){drafts[k]=Object.assign({},drafts[k]);delete drafts[k].otherFeed;}
+        });
+        return drafts;
+      }
+      // 분유와 이유식은 단위뿐 아니라 날짜, 시각, 메모도 분리한다.
       function syncFeedUnit(c){
         if(c.type!=='수유')return;
         var unit=careUnit(c.type,el('careChoice').value),field=el('careValue');
         if(unit===c.feedUnit)return;
         if(c.feedUnit){
-          var before=field.value;field.value=c.otherFeed;c.otherFeed=before;
+          var d=c.drafts[unit==='g'?'이유식':'수유'];
+          field.value=d&&d.amount||'';
+          el('careMemo').value=d&&d.memo||'';
+          el('careMemoDetails629').open=!!el('careMemo').value;
+          if(d){el('careDate').value=d.date;el('careTime').value=d.time;}
         }
         c.feedUnit=unit;text(el('careValueLabel'),'양 ('+unit+', 선택)');
       }
@@ -111,7 +139,7 @@
         var c=state.nursery;
         syncFeedUnit(c);
         var data={type:c.type,date:el('careDate').value,time:el('careTime').value,choice:el('careChoice').value,
-          amount:el('careValue').value,otherFeed:c.otherFeed,length:el('careLength').value,memo:el('careMemo').value,pending:null};
+          amount:el('careValue').value,length:el('careLength').value,memo:el('careMemo').value,pending:null};
         if(c.type==='성장'){
           data.head=el('careHead').value;data.place=el('carePlace').value;
           data.pose=data.length.trim()?el('carePose').value:'';
@@ -121,7 +149,7 @@
       function rememberCare(){
         var c=state.nursery;
         if(!c||!careCurrent(c))return false;
-        c.dirty=true;c.drafts[c.type]=careSnapshot();syncCareControls(c);
+        var d=careSnapshot();c.dirty=true;c.drafts[slot643(c)]=d;syncCareControls(c);
         var ok=storeCareSet(c);
         text(el('careStatus'),ok?'기기에 보관됨 · 아직 공유 전이야.':'기기에 저장할 수 없어. 저장 공간을 확인해 줘.');
         renderFamilyActions(state.home&&state.home.app.pregnancy);
@@ -129,7 +157,7 @@
       }
       function syncCareControls(c){
         document.querySelectorAll('[data-care]').forEach(function(b){
-          var has=!!c.drafts[b.dataset.care];
+          var has=!!(c.drafts[b.dataset.care]||b.dataset.care==='수유'&&c.drafts['이유식']);
           b.dataset.draft=has?'yes':'no';
           b.setAttribute('aria-label',b.dataset.care+(has?' · 작성 중':''));
         });
@@ -152,7 +180,6 @@
         showCareFields(d.type||emptyType||'수유');
         el('careDate').max=today();el('careDate').value=d.date||today();el('careTime').value=d.time||careNow();
         if(d.choice)el('careChoice').value=d.choice;
-        if(c.type==='수유')c.otherFeed=d.otherFeed||'';
         el('careValue').value=d.amount||'';el('careLength').value=d.length||'';el('careMemo').value=d.memo||'';
         el('careMemoDetails629').open=c.type==='인수인계'||!!d.memo;
         el('careHead').value=c.type==='성장'&&d.head||'';
@@ -168,8 +195,7 @@
         if(!c||!careCurrent(c)){
           c=state.nursery={owner:state.session.token,seq:0,posts:[]};
           var saved=readNursery();
-          c.drafts=saved&&saved.drafts||{};
-          if(saved&&saved.type&&!c.drafts[saved.type])c.drafts[saved.type]=saved;
+          c.drafts=drafts643(saved);
           fillCare(c,saved);
         }else if(!c.dirty)fillCare(c,readNursery());
         var more=!el('moreSheet').classList.contains('hidden');
@@ -178,8 +204,12 @@
         el('nursery').querySelector('.sheet').scrollTop=0;
         el('careFilter').selectedIndex=0;
         if(typeof filter==='string'&&filter){
+          var food=filter==='이유식';
+          if(food)filter='수유';
           el('careFilter').value=filter;
           if(el('careFilter').value===filter&&c.type!==filter)switchCare(c,filter);
+          var wanted=food?'이유식':'수유';
+          if(filter==='수유'&&c.type==='수유'&&c.drafts[wanted]&&slot643(c)!==wanted&&(!c.dirty||rememberCare()))fillCare(c,c.drafts[wanted]);
         }
         if(typeof careSync623==='function')careSync623(true);
         loadCare(c,false);
@@ -252,8 +282,7 @@
       function moveOldCare(){
         if(!state.session)return;
         var saved=readNursery();if(!saved)return;
-        var drafts=Object.assign({},saved.drafts);
-        if(saved.type&&!drafts[saved.type])drafts[saved.type]=saved;
+        var drafts=drafts643(saved);
         var moved=false;
         Object.keys(drafts).forEach(function(type){
           var draft=drafts[type];
@@ -386,10 +415,11 @@
               var fix=reactionButton('secondary','고쳐 쓰기',function(){
                 var c=state.nursery;
                 if(!c||!careCurrent(c)||owner!==currentUserId()||state.careFlush)return;
-                if(c.dirty&&!rememberCare()||c.drafts[row.type]){toast('쓰던 '+row.type+' 입력을 먼저 정리해 줘.');return;}
-                c.drafts[row.type]=Object.assign({type:row.type},row.draft);
-                if(!storeCareSet(c)){delete c.drafts[row.type];toast('기기에 보관하지 못했어.');return;}
-                patchCareRow(careQueueKey(),row.id,null);fillCare(c,c.drafts[row.type]);renderCareQueue();
+                var key=careSlot643(row.type,row.draft&&row.draft.choice);
+              if(c.dirty&&!rememberCare()||c.drafts[key]){toast('쓰던 '+row.type+' 입력을 먼저 정리해 줘.');return;}
+                c.drafts[key]=Object.assign({type:row.type},row.draft);
+                if(!storeCareSet(c)){delete c.drafts[key];toast('기기에 보관하지 못했어.');return;}
+                patchCareRow(careQueueKey(),row.id,null);fillCare(c,c.drafts[key]);renderCareQueue();
               });
               fix.disabled=busy;line.appendChild(fix);
             }
@@ -416,7 +446,7 @@
         }
         c.savedAt=Date.now();
         // 보낼 기록은 대기열에 있으니 바로 다음 기록을 쓸 수 있게 입력칸을 연다.
-        if(!c.drafts[c.type])c.drafts[c.type]=draft;
+        if(!c.drafts[slot643(c)])c.drafts[slot643(c)]=draft;
         clearCareType(c,true);
         text(el('careStatus'),'두 사람의 기록에 공유 중…');
         return flushCareQueue().then(function(result){
@@ -711,7 +741,7 @@
         el('carePhotos').onclick=function(){if(closeNursery())openMemories();};
         el('careClear').onclick=function(){
           var c=state.nursery;
-          if(!confirm(c.type+' 입력만 지울까? 이미 공유된 글은 기록 탭에 남아.'))return;
+          if(!confirm(slot643(c)+' 입력만 지울까? 이미 공유된 글은 기록 탭에 남아.'))return;
           clearCareType(c);renderFamilyActions(state.home&&state.home.app.pregnancy);
         };
         el('careFields').oninput=function(event){
@@ -719,7 +749,7 @@
           return rememberCare();
         };
         el('careChoice').onchange=function(){
-          var c=state.nursery,d=c&&c.drafts[c.type];
+          var c=state.nursery,d=c&&c.drafts[slot643(c)];
           if(c&&(!d||d.choice!==el('careChoice').value)){
             refreshCareClock(el('careChoice'));rememberCare();
           }
@@ -733,22 +763,22 @@
       }
 
       function storeCareSet(c){
-        var first=c.drafts[c.type]||Object.values(c.drafts)[0];
+        var first=c.drafts[slot643(c)]||Object.values(c.drafts)[0];
         return first?storageSet(nurseryKey(),JSON.stringify(Object.assign({},first,{drafts:c.drafts}))):removeDeviceDraft(nurseryKey());
       }
       function clearCareType(c,shared){
-        var old=c.drafts[c.type];
-        delete c.drafts[c.type];
-        if(!storeCareSet(c)){if(old)c.drafts[c.type]=old;toast('이 기기의 초안을 정리하지 못했어.');return false;}
+        var key=slot643(c),old=c.drafts[key];
+        delete c.drafts[key];
+        if(!storeCareSet(c)){if(old)c.drafts[key]=old;toast('이 기기의 초안을 정리하지 못했어.');return false;}
         // 공유 후에는 이전 종류만 유지한다. 다른 종류의 미전송 메모를 다음 공유에 섞지 않는다.
-        fillCare(c,shared?{choice:old&&old.choice}:null,c.type);
+        fillCare(c,shared||key==='이유식'?{choice:old&&old.choice}:null,c.type);
         var drafts=Object.keys(c.drafts);
         if(drafts.length)text(el('careStatus'),drafts.join(' · ')+' 초안은 해당 종류를 누르면 열려.');
         return true;
       }
       function switchCare(c,type){
         if(c.dirty&&!rememberCare())return;
-        var draft=c.drafts[type];
+        var draft=c.drafts[type]||(type==='수유'&&c.drafts['이유식']);
         fillCare(c,draft||null,type);
         if(Object.keys(c.drafts).length)text(el('careStatus'),(draft?'초안을 열었어. ':'')+'보관 중 · '+Object.keys(c.drafts).join(' · '));
       }

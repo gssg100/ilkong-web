@@ -103,7 +103,7 @@
       }
       function paintNewsSummary(){
         var list=(state.featuredNews||[]).concat(state.news||[]);
-        text(el('newsLabel'),'소식 보기');
+        text(el('newsLabel'),'소식');
         paintPrivateMarks();paintNewPosts();
         var line=list.find(function(n){return n.type==='post'&&n.title==='오늘 한 줄';}),target=el('partnerLine');
         // 새 글 카드에 이미 보이는 한 줄은 두 번 보여 주지 않는다.
@@ -140,7 +140,7 @@
           if(!current())return;
           state.newsPaging=false;job.loading=false;job.failed=true;
           if(!el('newsSheet').classList.contains('hidden'))renderNews();
-          if(!viewing)text(el('newsLabel'),'소식 다시 확인');
+          if(!viewing)text(el('newsLabel'),'다시 확인');
         }
         if(navigator.onLine===false){failed();return;}
         if(!el('newsSheet').classList.contains('hidden'))renderNews();
@@ -451,7 +451,7 @@
         state.newsSummary=null;state.visibleMarks=null;state.markRequest=null;state.featuredNews=[];state.newsCursor=null;state.newsPageFilter='';state.newsDepth=0;state.newsPaging=false;
         ['newsSheet','discussion','homeHandover'].forEach(function(id){hide(el(id));});
         ['discussionBody','newsList','homeHandover','newsState'].forEach(function(id){el(id).replaceChildren();});
-        text(el('newsLabel'),'소식 보기');
+        text(el('newsLabel'),'소식');
       }
       function bindConversations(){
         window.ilkongOpen=function(postId,commentId){

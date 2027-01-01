@@ -70,10 +70,12 @@ test('cancelling replacement, failed writes and stale lists never overwrite save
   swap.children[1].click();
   assert.deepEqual([...c.shortcutPreferences().favorites],['month','tasks','shift']);
 });
-test('personal shortcut stays beside news, recurring items travel with the first entry',()=>{
-  const news=html.slice(html.indexOf('class="home-pair629"'),html.indexOf('id="pregActions"'));
+test('news stays in the header, personal shortcut stays beside growth, recurring items travel with first entry',()=>{
+  const header=html.slice(html.indexOf('<header class="topbar"'),html.indexOf('</header>'));
+  const actions=html.slice(html.indexOf('class="home-pair629"'),html.indexOf('id="homeExtras"'));
   const extras=html.slice(html.indexOf('id="homeExtras"'),html.indexOf('id="homeSummary"'));
-  assert.match(news,/openNews[\s\S]*summaryChecklist/);
+  assert.match(header,/versionText[\s\S]*openNews[\s\S]*settingsButton/);
+  assert.match(actions,/aiHome626[\s\S]*summaryChecklist/);
   assert.doesNotMatch(extras,/summaryChecklist/);
   assert.match(extras,/homeMonthCard[\s\S]*weeklyPrompt/);
   assert.match(app,/first&&extras&&state.activeTab==='home'/);

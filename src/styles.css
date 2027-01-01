@@ -572,7 +572,7 @@
     #careLastStatus,#careLastRows small{font-size:12px;color:var(--muted)}
     #careLastRows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
     #careLastRows button{flex-direction:column;gap:3px;padding:9px 2px;border-radius:13px;border:1px solid var(--line);color:var(--ink);background:var(--card);font-size:14px;overflow-wrap:anywhere}
-    #careLastRows strong{font-size:17px;font-variant-numeric:tabular-nums}
+    #careLastRows strong{font-size:18px;font-variant-numeric:tabular-nums}
     .filter-strip{display:flex;justify-content:space-between;gap:6px;align-items:center}
     .filter-strip p{min-width:0;overflow-wrap:anywhere;line-height:1.55}
     #libraryResetNow{flex-shrink:0;text-decoration:underline}
@@ -834,32 +834,27 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
     .hero.compact h2{font-size:20px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
     .hero.compact .hero-toggle{padding-inline:8px;font-size:13px}
     #quickBar{padding:11px 12px;margin-bottom:10px}
-    #quickBar .care-launch{margin:0 0 4px;word-break:keep-all;text-wrap:balance}
     #quickBar:not(.hidden)+#offlineBanner #offlineOpen{display:none}
     #offlineText,#queueTitle{word-break:keep-all}
     #offlineBanner button{white-space:normal}
-    #homeCareLast{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
     #homeShift{min-height:44px;font-weight:700;white-space:nowrap}
     #careLastRows{min-height:68px;margin-bottom:3px}
     #homeCareLast[data-empty="yes"] #careLastRows{display:none}
-    #homeCareLast[data-empty="yes"] .care-last-head strong{display:none}
     #carePreview:not(:empty){padding:10px 12px;border-radius:12px;background:var(--accent2);color:var(--ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
     #quickBar .home-write-actions button{min-height:48px}
-    #quickBar .home-write-actions{flex-wrap:wrap}
+    #quickBar .home-write-actions{flex-wrap:wrap;gap:7px}
     #quickBar .quick-main{min-width:calc(5.4em + 10px);padding-inline:4px}
     @media(max-width:400px){
-      #quickBar .home-write-actions{gap:6px}
       #quickPhoto[data-label="초안에 추가"],#quickPhoto[data-label="초안에 추가"]+#quickLine{padding-inline:4px;font-size:13px}
     }
     #homeUpdates{margin:0 16px 12px}
     #homeUpdates .news-home{margin:0 0 8px}
-    #openNews{background:var(--card);border:1px solid var(--line);min-height:44px;padding:10px 14px}
-    #openNews>span{font-size:18px;color:var(--accent);line-height:1}
+    #openNews{background:var(--card);min-height:44px}
     #homeHandover{border:1px solid var(--accent)}
     #homeSummary{padding:8px 14px 12px}
     #homeSummary .home-section-head h2{font-size:16px}
     #homeSummary .home-status{margin:0 0 2px}
-    #homeExtras:has(> .hidden + .hidden){display:none}
+    #homeExtras:not(:has(> :not(.hidden))){display:none}
 
     #homeExtras #weeklyPrompt{margin:5px 0 0;padding:8px 6px;min-height:44px;font-size:14px}
     .comment-actions .together-row{padding-top:5px;gap:6px}
@@ -1066,7 +1061,6 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
 .ai-entry svg{flex:none;color:var(--accent)}
 .ai-entry b{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--accent);white-space:nowrap}
 .ai-entry b span{font-size:21px;line-height:1}
-#aiHome626,#aiDate635{margin-top:9px}
 #aiHomeHint626{font-size:12px;color:var(--muted)}
 #aiMore626{margin:0 0 17px;padding:12px 16px;font-size:15px}
 @media(max-width:359px){#aiHomeHint626{display:none}}
@@ -1166,8 +1160,8 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
       @media(min-width:650px){#reportSections628{grid-template-columns:repeat(2,minmax(0,1fr))}#reportSections628 article:only-child{grid-column:1/-1}}
 @media(max-width:360px){#reportSheet628 .sheet-head h2{font-size:16px}.rp-nav strong{font-size:14px}.rp-nav span{font-size:12px}.rp-nav{gap:3px}}
     .tabbar>[role=tablist]{display:flex;flex:3}
-    .home-pair629{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:6px}
-    #homeUpdates .home-pair629 button{margin:0;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:7px 10px;background:var(--card);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+    .home-pair629{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    #homeUpdates .home-pair629 button{margin:0;min-height:59px;border:1px solid var(--line);border-radius:14px;padding:7px 10px;background:var(--card);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
     .home-pair629 .home-shortcut{gap:1px 6px}
     .home-pair629 small{grid-column:1/3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
     .home-pair629 strong{font-size:14px}
@@ -1176,10 +1170,8 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
     #homeSummary.agenda-empty629 .home-section-head{flex:1;flex-wrap:wrap;gap:0 8px}
     #homeSummary.agenda-empty629 h2{font-size:14px;color:var(--muted)}
     #homeSummary.agenda-empty629 #addAgenda629{font-weight:700}
-    #homeSummary.agenda-empty629 #homeExtras{width:100%}
     #homeUpdates{margin-bottom:3px}
-    #homeUpdates.compact637 :is(#pregActions,#babyActions){display:none}
-    #homeUpdates #homeSummary{margin:0 0 8px}
+        #homeUpdates #homeSummary{margin:0 0 8px}
     .shortcut-settings .compact-choice637{display:flex;align-items:center;min-height:44px;line-height:1.45;margin-top:5px}
     #compactHome637{width:22px;height:22px;flex:none;accent-color:var(--accent)}
     #careJump637{justify-content:center;font-size:14px;min-height:44px;margin:8px 0;color:var(--accent);font-weight:700;white-space:normal}
@@ -1188,19 +1180,12 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
       #homeSummary.agenda-empty629:has(#addAgenda629:not(.hidden)) h2{position:absolute;clip-path:inset(50%);pointer-events:none}
       #homeSummary.agenda-empty629 .home-text-button{white-space:normal;overflow-wrap:anywhere}
       #homeSummary.agenda-empty629~#feedOrder{margin-block:0 3px!important}
-      #homeUpdates .home-pair629 #summaryChecklistDesc{display:none}
-      #homeUpdates .home-pair629 .home-shortcut{align-content:center}
     }
-    #homeUpdates .home-pair629 #openNews{margin:0}
     #homeExtras,#sharedQueue,.shortcut-settings button,.shortcut-settings select,#careFields,#careDaily{scroll-margin-block:78px}
     .baby-actions{margin-bottom:0}
-    #homeCareLast{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;padding-bottom:4px;margin-bottom:8px}
-    .care-last-head{flex:1;gap:0 8px}
     #careLastRows{order:1;width:100%}
     #careLastStatus{flex:1;word-break:keep-all}
     #careLastStatus,#homeShift{line-height:1.45}
-    #careLastRows button{min-height:44px}
-    #careHomeRefresh{margin-left:auto}
     #swap629{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0}
     #swap629 strong{width:100%;font-size:14px}
     #swap629 button{width:auto;min-width:44px;font-size:14px;min-height:44px}
@@ -1213,7 +1198,6 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
     #queueList span{flex-basis:115px}
     html[data-theme="dark"] .shared-queue{color:var(--ink);background:var(--card);border-color:var(--accent)}
     @media(max-width:359px){
-      #homeUpdates .home-pair629 button{padding:6px 8px}
       .home-pair629 .home-shortcut{gap:2px}
       #homeSummary.agenda-empty629{padding-inline:4px}
     }
@@ -1286,26 +1270,9 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
     @media(max-height:760px){
       .hero.compact{margin-block:6px;padding-block:5px}
       .hero.compact h2{margin:0}
-      #quickBar{padding-block:6px;margin-bottom:6px}
-      #quickBar .care-launch{margin-bottom:0}
-      #homeCareLast{padding-bottom:0;margin-bottom:5px}
-      #aiHome626,#aiDate635{margin-top:5px;min-height:44px}
-      #homeUpdates .home-pair629 button{padding-block:4px;min-height:44px}
       .family-shortcuts,.baby-actions{margin-top:5px}
       #homeUpdates{margin-bottom:0}
-      #quickBar:has(#homeCareLast[data-empty=yes]:not(.hidden)){display:grid;grid-template-columns:minmax(0,1fr) minmax(50%,auto);column-gap:8px}
-      #quickBar>*{grid-column:1/-1}
-      #quickBar #openNursery{grid-column:1;min-width:0;overflow-wrap:anywhere}
-      #homeCareLast{grid-column:2}
-      #homeCareLast[data-empty=yes]{display:grid;grid-template-columns:1fr auto;border:0;gap:0 6px;margin-bottom:0}
-      #homeCareLast[data-empty=yes] .care-last-head{display:contents}
-      #homeCareLast[data-empty=yes] #careLastStatus{grid-column:1/-1;text-align:center;font-size:12px}
-      #homeCareLast[data-empty=yes] #careHomeRefresh{margin:0;text-align:center}
-      #homeCareLast[data-empty=yes] #homeShift{text-align:center}
-      #homeCareLast[data-empty=yes]:not(.hidden)+.home-write-actions{margin-top:5px}
       #homeSummary.agenda-empty629{margin-bottom:0}
-      #homeSummary.agenda-empty629:has(#summaryCheckup.hidden){float:right;max-width:56%}
-      #homeSummary.agenda-empty629:has(#summaryCheckup.hidden)~#feedOrder{min-height:44px;display:flex;align-items:center}
       #feedOrder{margin-block:0!important}
       #feed{clear:both}
       #feed>.feed-daygroup:first-child{margin-block:1px -7px}
@@ -1323,3 +1290,73 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
     .prep-guide-body a{display:inline-block;min-height:44px;color:var(--accent);font-size:14px;padding:10px 0;text-decoration:underline}
     .prep-guide-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;font-size:14px;overflow-wrap:anywhere}
     .prep-guide-action{min-height:44px;min-width:64px;flex:none;background:var(--accent2);color:var(--ink);border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+
+/* Home: a single phase card and compact agenda, with the original actions. */
+#appPage{--bg:#faf9f3;--card:#fffefa;--ink:#24392f;--muted:#5c675e;--line:#e3e6dc;--accent:#226149;--accent2:#e3efe1;background:var(--bg)}
+html[data-theme="dark"] #appPage{--bg:#19231f;--card:#232e29;--ink:#f1f4ed;--muted:#bdcabc;--line:#3a4a42;--accent:#a4d5bc;--accent2:#283e33}
+#appPage .topbar{padding:calc(7px + var(--safe-top)) 16px 7px;background:var(--card);gap:8px}
+.brand .brand-icon{background:none;font-size:42px}
+.brand strong{font-size:17px;letter-spacing:-.04em}
+#openNews{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:14px;color:var(--accent);padding:2px 5px;min-width:44px}
+#openNews strong{font-size:11px}
+#settingsButton{padding:6px 10px;max-width:30%;overflow-wrap:anywhere}
+#heroSection{background:var(--accent2);margin-block:12px 10px;border:0;box-shadow:none;padding:12px;border-radius:22px}
+#heroSection .hero-head{padding:0 2px;align-items:center}
+#heroSection h2{margin-top:2px;font-size:22px}
+#heroToggle{background:transparent;border:0;padding:2px 4px;color:var(--accent)}
+#heroToggle:after{content:" ⌄"}
+#heroToggle[aria-expanded=true]:after{content:" ⌃"}
+#heroSection #pregActions button,#careLastRows button{background:var(--card);border:0;min-height:44px}
+#heroSection:has(~ #homeUpdates.compact637) #pregActions,.wrap:has(#homeUpdates.compact637) #babyActions{display:none}
+.care-strip643{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 5px}
+#heroSection #homeCareLast{display:contents}
+#heroSection #careLastRows{order:-1;margin:10px 0 2px}
+#heroSection #openNursery,#heroSection #homeShift,#heroSection #careHomeRefresh{color:var(--accent);font-size:13px;border:0;background:none;padding:0 2px;min-height:44px;width:auto;min-width:44px;margin:0;font-weight:750}
+#heroSection #careHomeRefresh{font-size:22px;display:grid;place-items:center}
+#heroSection .care-last-head{gap:0;flex:0 1 auto;max-width:100%;flex-wrap:nowrap}
+#heroSection #careLastStatus{flex:auto;min-width:6em;color:var(--muted);overflow-wrap:break-word}
+#heroSection:has(.care-strip643 > :not(.hidden)){padding-bottom:3px}
+#quickBar{padding:0;background:none;border:0;margin-bottom:9px}
+#quickBar .home-write-actions button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:15px;padding:6px;border-radius:14px;font-weight:750}
+#quickBar .home-write-actions .quick-main{flex:1.25}
+#homeUpdates #aiHome626{display:grid;grid-template-columns:auto 1fr;align-content:center;gap:1px 6px}
+.home-pair629 .ai-entry svg{grid-row:1/3}
+#aiHome626 b{grid-column:2;margin:0;font-size:13px;color:var(--accent)}
+.home-pair629 #aiHomeHint626{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#homeUpdates .home-shortcut{align-content:center}
+#aiDate635{flex-direction:column;align-items:start;justify-content:center;gap:1px}
+#aiDate635 b{margin:0;font-size:13px}
+#homeUpdates #homeSummary{padding:3px 11px 5px}
+#homeUpdates #homeSummary .home-section-head{min-height:44px}
+#homeSummary button{min-height:44px}
+#homeSummary .home-agenda-group:not(details){display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:center}
+#homeSummary .home-agenda-group h3{margin:0;font-size:12px;border-radius:9px;background:var(--accent2);color:var(--accent);padding:5px 7px}
+#homeSummary .home-agenda-group>.home-agenda-row{grid-column:2;min-width:0;padding:5px 0}
+#homeSummary .home-agenda-group>details{grid-column:1/-1}
+#homeUpdates #homeSummary:has(.today643:only-child){display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
+#homeUpdates #homeSummary:has(.today643:only-child) .home-section-head{order:1}
+#homeSummary .today643>.home-agenda-row:last-child{border-bottom:0}
+#homeSummary .today643>.home-agenda-row>span{display:none}
+#homeSummary .today643>.home-agenda-row{grid-template-columns:minmax(0,1fr)}
+#homeSummary .today643>.home-agenda-row strong{color:var(--accent)}
+#homeUpdates #summaryChecklistDesc{font-weight:500}
+#homeUpdates #homeSummary:has(.today643:only-child) #homeAgendaTitle{position:absolute;clip-path:inset(50%)}
+#homeUpdates #homeSummary:has(.today643:only-child) #homeAgenda{flex:1 1 11em}
+#homeUpdates #homeSummary:has(.today643:only-child) #homeAgenda~*{order:2}
+#feedOrder{display:flex;align-items:center;justify-content:space-between;margin:15px 18px 6px;color:var(--muted);font-size:12px}
+#feedOrder strong{font-size:18px;color:var(--ink);letter-spacing:-.03em}
+#appPage .feed-daygroup{margin-block:1px -4px}
+#appPage .tabbar{background:var(--card)}
+#appPage .post{box-shadow:0 2px 7px #263a2910}
+#toTop:not(.show){visibility:hidden}
+@media(max-width:359px){
+  #appPage .topbar{gap:3px;padding-inline:10px}
+  .brand{gap:3px}.brand .brand-icon{width:31px;flex-basis:31px;font-size:31px}
+  .brand strong{font-size:14px}
+  #heroSection h2{font-size:19px}
+  #quickBar .home-write-actions button{font-size:14px;padding:4px}
+  #homeUpdates .home-pair629 button{padding-inline:7px}
+  #heroSection .care-last-head{order:2;flex:1 0 100%;justify-content:center}
+  #heroSection #careLastStatus{flex:0 1 auto}
+  #heroSection:has(.care-strip643 > :not(.hidden)){padding-bottom:1px}
+}

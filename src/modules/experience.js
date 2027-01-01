@@ -60,7 +60,7 @@
             root.appendChild(button);
           });
           el('careHomeRefresh').disabled=false;
-          text(el('careLastStatus'),model.failed?'일부 기록 확인 실패 · 다시 확인해 줘.':model.clock+' 확인 · 한국 시간');
+          text(el('careLastStatus'),model.failed?'일부 기록 확인 실패 · 다시 확인해 줘.':model.clock+' 확인 (KST)');
           if(typeof syncEmptyCare==='function')syncEmptyCare(results.every(function(p){return p===null;}));
         });
       }

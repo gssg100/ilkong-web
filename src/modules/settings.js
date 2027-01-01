@@ -278,6 +278,9 @@
       }
 
       function resetAppStateForLogout(){
+        exportBusy=false;
+        el('exportData').disabled=false;
+        text(el('exportStatus'),'');
         if(typeof resetWhatsNew633==='function')resetWhatsNew633();
         if(typeof resetPastPhotos==='function')resetPastPhotos();
         if(typeof resetOutbox==='function')resetOutbox();

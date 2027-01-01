@@ -31,6 +31,15 @@
         viewer.style.setProperty('--photo-top',(v?v.offsetTop:0)+'px');
         viewer.classList.toggle('short-view',(v?v.height:window.innerHeight)<420);
       }
+      function waitPhoto643(done){
+        var target=state.compositionTarget,post=state.viewerPost,sequence=state.viewerSequence;
+        if(!target||target.id!=='photoMessage'||!post||target.dataset.postId!==post.id||state.logoutBusy||state.expiring)return false;
+        afterInput643(target,'pendingFinish',function(){
+          if(state.viewerPost===post&&state.viewerSequence===sequence&&target.dataset.postId===post.id)done();
+        });
+        (target.editor||target).blur();
+        return true;
+      }
       function togglePhotoWriting(on){
         var input=el('photoMessage'),box=el('photoViewer'),post=state.viewerPost;
         box.classList.toggle('writing',on);
@@ -58,7 +67,11 @@
           if(state.viewerPost&&!state.engagementBusy[state.viewerPost.id]&&photoTargetReady())openReactionPicker(state.viewerPost,null,null,true);
         };
         el('photoWrite').onclick=function(){
-          if(state.viewerPost&&photoTargetReady())togglePhotoWriting(el('photoComment').classList.contains('hidden'));
+          if(state.viewerPost&&photoTargetReady()){
+            var open=el('photoComment').classList.contains('hidden');
+            if(!open&&state.compositionTarget&&waitPhoto643(function(){togglePhotoWriting(false);}))return;
+            togglePhotoWriting(open);
+          }
         };
         var input=el('photoMessage'),form=input.closest('.comment-form');
         input.after(insertButton(null,input));

@@ -93,7 +93,7 @@
         };
         function waiting(){return careRequest624&&careRequest624.token===token;}
         function valid(n,max){return Number.isSafeInteger(max)&&max>0&&Number.isSafeInteger(n)&&n>=0&&n<=max;}
-        function balance(){return left?'이번 달 앱에서 '+limit+'회 중 '+left+'회 남았어.':'이번 달 '+limit+'회를 모두 썼어. 다음 달에 다시 쓸 수 있어.';}
+        function balance(){return left?'이번 달 앱에서 '+limit+'회 중 '+left+'회 남았어.':'이번 달 0회 남음 · '+limit+'회를 모두 썼어. 다음 달에 다시 쓸 수 있어.';}
         function sync(){
           var ready=enabled&&left&&!pending&&!answered&&!checking;
           if(!ready)agree.checked=false;
@@ -148,7 +148,7 @@
         function present(r,again){
           answered=true;checking=null;cue();
           status.textContent=again?'이번 해설 · 추가 차감 없음':balance();
-          var list=node('ul'),idx=metrics.indexOf(metric),title=names[idx],source=key;
+          var pick=visitPick643(),list=node('ul'),idx=metrics.indexOf(metric),title=names[idx],source=key;
           var why=growth?values.map(function(v){return v[1]+(idx?' cm':' kg');}).join(' → '):
             values.map(function(v){return v[1]+'/'+v[0]+'일 · '+v[2]+(metric==='sleep'?'분':'회');}).join(' → ');
           r.questions.forEach(function(q){
@@ -160,13 +160,13 @@
               basis=missing?'두 기간에 양 미입력 '+missing+'회':values.map(function(v){return v[3]+(idx?' g':' mL');}).join(' → ');
             }
             var row=node('li'),button=duoButton('검진노트 초안에 추가',function(){
-              if(!current()||!answered||source!==key||!button.isConnected||state.expiring||!noteReady638(token))return;
+              if(!current()||!answered||source!==key||!button.isConnected||state.expiring||!isFinite(calendarDay(pick.field.value))||!noteReady638(token))return;
               c.noteBack638={source:button,focus:state.dialogReturnFocus};
               hide(el('nursery'));
-              prepare638(token,q,function(){return fresh()&&answered&&source===key&&button.isConnected;});
+              prepare638(token,q,function(){return fresh()&&answered&&source===key&&button.isConnected;},pick.field.value);
               state.sheetReturn.checkupNotes='nursery';
             },'secondary');
-            row.append(node('span',q,'ask638'),node('small',title+' · '+basis,'why638'),button);
+            row.append(node('span',q,'ask638'),node('small',title+' · '+basis,'why638'),pick.add(button));
             list.append(row);
           });
           var tip=growth?'다음에도 측정 방법과 장소를 함께 남겨 봐.':idx<2?'양을 아는 경우에만 함께 적어 줘.':
@@ -175,7 +175,7 @@
           next.append(duoButton('다음 기록 · '+title,function(){
             if(current()&&answered&&key===source&&next.isConnected)record638(metric);
           },'secondary'));
-          out.append(node('strong',title+' 해설'),node('p',r.explanation),node('strong','진료 때 물어볼 질문'),list,next);
+          out.append(node('strong',title+' 해설'),node('p',r.explanation),node('strong','진료 때 물어볼 질문'),pick.root,list,next);
           sync();
         }
         agree.onchange=sync;

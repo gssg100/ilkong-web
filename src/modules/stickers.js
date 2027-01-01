@@ -127,6 +127,7 @@
           if(!input.isConnected||input.disabled||state.engagementBusy[post.id]||!(input.editor||input).getClientRects().length||
           input.stickerScope!==scope||body&&(state.saving||composerDraftLocked())||
             input.dataset.postId&&(input.dataset.postId!==post.id||target!==state.replyTargets[post.id]))return;
+          if(state.compositionTarget===input&&input.drawText){input.drawText(token);return;}
           insertReplyEmoji(input,token);
         }
         function paint(){

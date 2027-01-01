@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.42.0';
+      var VERSION = '6.43.0';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2026-12-31',
+        date: '2027-01-01',
         timezone: 'Asia/Seoul',
         notes: [
+          '홈에서 오늘 일정과 최근 돌봄을 한눈에 보고, 위쪽 소식 버튼으로 바로 갈 수 있어요.',
+          '글과 사진 댓글에 한글을 입력할 때 마지막 글자까지 기다려요.',
+          '분유와 이유식은 각각 작성하던 내용을 이어 쓸 수 있어요.'
+        ],
+        history: [
+          {version:'6.42.0',date:'2026-12-31',notes:[
           '지금 PIN을 잘못 입력해도 다시 로그인하지 않고 고칠 수 있어요.',
           '미저장함에서 전송을 기다리는 기록을 확인하고, 연결이 끊기면 AI 해설은 보내지 않아요.',
           '출생 뒤에는 배 사진에 날짜를 보여요. 설치형 앱 알림에서는 기록 내용을 숨겨요.'
-        ],
-        history: [
+          ]},
           {version:'6.41.0',date:'2026-12-30',notes:[
           '글과 댓글에서 같은 그림 넣기 버튼으로 일콩이 스티커와 이모지를 골라요.',
           '문장 사이에 넣은 그림은 그대로 보여요. 그림을 누르면 빼고, ↶로 되돌릴 수 있어요.',
@@ -163,6 +168,17 @@
         if(state.searchApplyPending&&!searchTarget) scheduleSearchApply(el('searchInput'),0);
         schedulePendingFeedRender(80);
       }
+      // Bind one pending edit and one completion to the original field and account.
+      function afterInput643(target,kind,action){
+        if(!target||state.compositionTarget!==target||!state.session||state.logoutBusy||state.expiring)return;
+        var owner=state.session.token,id=target.dataset.postId,parent=id&&state.replyTargets[id];
+        target[kind]=function(){
+          if(!state.session||state.session.token!==owner||state.logoutBusy||state.expiring||
+            !target.isConnected||target.disabled||target.dataset.postId!==id||
+            id&&(parent!==state.replyTargets[id]||state.engagementBusy[id]))return;
+          action();
+        };
+      }
       function settleComposition(target,serial){
         if(!target) return;
         if(serial!==state.compositionSerial||state.compositionTarget!==target){
@@ -174,9 +190,13 @@
         state.imeComposing=false;
         state.compositionTarget=null;
         state.commentComposing=false;
+        var change=target.pendingDraw,finish=target.pendingFinish;
+        target.pendingDraw=target.pendingFinish=null;
         if(target.finishSticker)target.finishSticker();
+        if(change)change();
         afterCompositionSettled(target);
         if(target.pendingComment)target.pendingComment();
+        if(finish)finish();
       }
       function armCompositionWatchdog(target,serial,attempt){
         clearCompositionWatchdog();
@@ -236,7 +256,7 @@
         document.addEventListener('compositionstart',function(event){
           var target=event.target.stickerSource||event.target;
           if(!isTextEntry(target)) return;
-          target.pendingComment=null;
+          target.pendingComment=target.pendingDraw=target.pendingFinish=null;
           var previous=state.compositionTarget;
           if(previous&&previous!==target){
             previous.__ilkongImeComposing=false;
@@ -267,7 +287,7 @@
               return;
             }
             settleComposition(target,serial);
-          },120);
+          },205);
         },true);
         document.addEventListener('focusout',function(event){
           var target=event.target.stickerSource||event.target;
@@ -275,7 +295,7 @@
             var serial=state.compositionSerial;
             setTimeout(function(){
               if(serial===state.compositionSerial&&state.compositionTarget===target&&document.activeElement!==(target.editor||target)) settleComposition(target,serial);
-            },160);
+            },205);
           }
           if(state.draftSavePending&&target&&(target.id==='postBody'||target.id==='answerBody'||target.id==='postTitle')) scheduleDraftSave();
           else if(target&&target.classList&&target.classList.contains('comment-input')&&!isImeComposing(target)) (target.saveEditDraft?target.saveEditDraft():rememberCommentDraft(target));
@@ -3900,9 +3920,12 @@
         return line+' · 공감 '+(c.reactions||0)+'개 · 건강 기록 '+(c.healthLogs||0)+'일 · 검진노트 '+(c.checkupNotes||0)+'개 · 우리의 한 달 '+(c.monthlyMoments||0)+'개 · 지출 내역 '+(c.expenses||0)+'건\n서버의 개수와 맞춰 봤어. 봉인 중인 편지는 개수만, 내가 보관한 댓글은 내 것만 들어 있어. 사진은 정보만 있고 사진 파일은 들어 있지 않아.';
       }
       function exportDataAction(){
-        if(exportBusy||!state.session) return;
-        exportBusy=true; el('exportData').disabled=true; text(el('exportStatus'),'기록을 모으는 중… 잠시만');
-        callApi('apiExportDataV370',[state.session.token],120000).then(unwrap).then(function(data){
+        if(exportBusy||!state.session||state.logoutBusy||state.expiring) return;
+        var job={},owner=state.session.token;
+        function current(){return exportBusy===job&&state.session&&state.session.token===owner&&!state.logoutBusy&&!state.expiring;}
+        exportBusy=job; el('exportData').disabled=true; text(el('exportStatus'),'기록을 모으는 중… 잠시만');
+        return callApi('apiExportDataV370',[owner],120000).then(unwrap).then(function(data){
+          if(!current())return;
           var json=JSON.stringify(data,null,2);
           var name='일콩기록_데이터_'+today()+'.json';
           var base64='';
@@ -3922,8 +3945,12 @@
           document.body.appendChild(link); link.click(); document.body.removeChild(link);
           if(revoke) setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(revokeError){} },4000);
           text(el('exportStatus'),'다운로드를 요청했어. 저장된 JSON 파일을 확인해 줘. '+exportSummary(data));
-        }).catch(function(error){ text(el('exportStatus'),'내보내지 못했어: '+errorMessage(error)); })
-        .then(function(){ exportBusy=false; el('exportData').disabled=false; });
+        }).catch(function(error){ if(current())text(el('exportStatus'),'내보내지 못했어: '+errorMessage(error)); })
+        .finally(function(){
+          if(exportBusy!==job)return;
+          if(!current())text(el('exportStatus'),'');
+          exportBusy=false; el('exportData').disabled=false;
+        });
       }
 
       function focusFirstInDialog(node){
@@ -4352,7 +4379,7 @@
         syncComposerDate();
         configureComposerMode();
         state.dialogReturnFocus=source&&(source.currentTarget||source)||document.activeElement;
-        show(el('composer'));
+        show(el('composer'));state.entry643={};
         if(state.draft629)state.draft629('open');
         syncComposerViewport();
         // 터치에서는 제목에 초점을 두고 입력칸은 직접 눌렀을 때만 키보드를 연다.
@@ -4734,10 +4761,14 @@
       function savePost(){
         if(state.saving||state.composerClosing) return;
         if(isImeComposing(state.compositionTarget)){
-          var generation=state.composerMutationGeneration;
-          setTimeout(function(){
-            if(generation===state.composerMutationGeneration&&!el('composerExit').open&&!el('composer').classList.contains('hidden')&&!state.saving&&!isImeComposing(state.compositionTarget))requestComposerSave();
-          },170);return;
+          var field=state.compositionTarget,scope=state.entry643;
+          if(field&&/^(postBody|postTitle|answerBody)$/.test(field.id)){
+            afterInput643(field,'pendingFinish',function(){
+              if(scope===state.entry643&&!el('composerExit').open&&!el('composer').classList.contains('hidden'))requestComposerSave();
+            });
+            (field.editor||field).blur();
+          }
+          return;
         }
         var body=el('postBody').value.trim(),title=el('postTitle').value.trim(),question=state.answerPrompt;
         if(/^Q\.[ \t]+[^\r\n]+(?:\r?\n\s*A\.\s*)?$/.test(body)){toast('일콩이에게 남길 답을 먼저 적어 줘.');return;}
@@ -5126,16 +5157,11 @@
       function restoreDraft(userId){
         cancelDraftSave(true);
         resetComposerView();
+        if(state.resumeWriting&&state.resumeWriting.user!==userId)state.resumeWriting=null;
+        if(!userId||String(currentUserId()).toUpperCase()!==String(userId).toUpperCase())return;
         var scopedKey=draftKey(userId);
         var raw=storageGet(scopedKey);
-        var legacyKey='';
-        if(!raw){
-          var legacyKeys=[PREVIOUS_DRAFT_KEY,LEGACY_DRAFT_KEY,OLDER_DRAFT_KEY];
-          for(var i=0;i<legacyKeys.length;i++){
-            raw=storageGet(legacyKeys[i]);
-            if(raw){ legacyKey=legacyKeys[i]; break; }
-          }
-        }
+        // Earlier unscoped drafts have no verified author. Never adopt or remove them on login.
         if(!raw) return;
         try {
           var d=JSON.parse(raw);
@@ -5145,11 +5171,6 @@
           el('category').value=d.category||'일상';
           state.selectedMood=d.mood||'';
           renderMoodChoices();
-          if(legacyKey&&storageSet(scopedKey,raw)){
-            storageRemove(PREVIOUS_DRAFT_KEY);
-            storageRemove(LEGACY_DRAFT_KEY);
-            storageRemove(OLDER_DRAFT_KEY);
-          }
         } catch(e){}
       }
 
@@ -5180,7 +5201,9 @@
         var expectedUser=String(userId||'').toUpperCase();
         var expectedToken=state.session&&state.session.token?String(state.session.token):'';
         var expectedGeneration=state.composerMutationGeneration;
-        return idbGet(pendingSaveKey(userId)).then(function(data){
+        var resume=state.resumeWriting;
+        var copy=resume&&resume.screen==='composer'&&resume.user===userId&&resume.copy;
+        return (copy?Promise.resolve(copy):idbGet(pendingSaveKey(userId))).then(function(data){
           var activeUser=currentUserId().toUpperCase();
           var activeToken=state.session&&state.session.token?String(state.session.token):'';
           if(!expectedToken||activeUser!==expectedUser||activeToken!==expectedToken||(state.composerMode!=='create'&&!el('composer').classList.contains('hidden'))||state.saving||expectedGeneration!==state.composerMutationGeneration) return false;
@@ -5198,7 +5221,7 @@
           el('category').value=data.category||'일상';
           state.selectedMood=data.mood||'';
           renderMoodChoices(); renderPreviews(); state.pendingRestored=true;
-          text(el('recoveryText'),state.pendingSaveStatus==='failed'?'저장을 마치지 못했어. 이어서 쓰기에서 다시 저장해 줘.':state.images.length?'사진 '+state.images.length+'장 · 기기에 보관 중':'이 기기에 보관 중');
+          text(el('recoveryText'),copy&&resume.temporary?'기기 보관을 확인하지 못했어. 이 창을 닫기 전에 다시 저장해 줘.':state.pendingSaveStatus==='failed'?'저장을 마치지 못했어. 이어서 쓰기에서 다시 저장해 줘.':state.images.length?'사진 '+state.images.length+'장 · 기기에 보관 중':'이 기기에 보관 중');
           if(!state.offlineQueued) show(el('recoveryBanner'));
           renderHomeRecord();
           return true;
