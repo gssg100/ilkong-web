@@ -42,6 +42,49 @@ test('drawing edit settles before navigation, and changed reply targets cancel i
     assert.deepEqual(actions,action==='same'?['edit','close']:action==='changed'?[]:['edit']);
   }
 });
+function pendingDiscussion(edit=false){
+  const {state,target,actions,c}=setup();
+  const body={contains:n=>n===target,replaceChildren:()=>actions.push('closed')};
+  Object.assign(c,{el:()=>body,hide(){},findPost(){},toast(){},afterCompositionSettled(n){actions.push(n.value);}});
+  vm.runInContext(extract(src('modules/conversation'),'closeDiscussion'),c);
+  state.discussion={id:'a'};
+  target.id='';
+  if(!edit)target.dataset.postId='a';
+  target.value='가상ㅎ';
+  c.closeDiscussion();c.closeDiscussion();
+  assert.deepEqual(actions,[]);
+  target.value='가상한';
+  return {state,target,actions,c};
+}
+test('closing a discussion waits for the final syllable of a new or edited comment',()=>{
+  for(const edit of [false,true]){
+    const {target,actions,c}=pendingDiscussion(edit);
+    c.settleComposition(target,3);
+    assert.deepEqual(actions,['가상한','closed']);
+  }
+});
+test('a delayed close cannot dismiss a different conversation or a draft under another account, reply or send',()=>{
+  for(const change of [
+    s=>s.discussion={id:'a'},s=>s.session={token:'other'},s=>s.replyTargets.a={id:'c'},
+    s=>s.logoutBusy=true,s=>s.engagementBusy.a=true
+  ]){
+    const {state,target,actions,c}=pendingDiscussion();
+    change(state);c.settleComposition(target,3);
+    assert.deepEqual(actions,['가상한']);
+    assert.ok(state.discussion);
+  }
+});
+test('a storage failure leaves the discussion open until storage recovers or the user agrees',()=>{
+  const {state,target,actions,c}=pendingDiscussion();
+  const rows=[{postId:'a'}];
+  state.threadStore={failed:true,rows};
+  Object.assign(c,{threadDrafts:()=>rows,persistThreadDrafts:()=>false,confirm:()=>false});
+  c.settleComposition(target,3);
+  assert.deepEqual(actions,['가상한']);
+  c.persistThreadDrafts=()=>true;
+  c.closeDiscussion();
+  assert.deepEqual(actions,['가상한','closed']);
+});
 test('plain clipboard labels and explicitly typed app drawings are kept separate',()=>{
   const c=vm.createContext({});
   vm.runInContext(src('modules/stickers').split('function stickerCandidate635')[0],c);

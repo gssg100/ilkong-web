@@ -198,13 +198,12 @@
       function record638(key){
         var c=state.nursery,type=kind638(key);
         if(!c||!careCurrent(c)||c.busy||el('careFields').disabled)return;
-        if(c.type!==type)switchCare(c,type);
-        if(c.type!==type)return;
-        if((key==='food'||key==='milk')&&(key==='food')!==(el('careChoice').value==='이유식')){
+        var feed=key==='food'?'이유식':'수유';
+        if(type==='수유'&&slot643(c)!==feed){
           if(c.dirty&&!rememberCare())return;
-          var draft=c.drafts[key==='food'?'이유식':'수유'];
-          fillCare(c,draft||{choice:key==='food'?'이유식':'분유'},'수유');
-        }
+          fillCare(c,c.drafts[feed]||{choice:key==='food'?'이유식':'분유'},type);
+        }else if(c.type!==type)switchCare(c,type);
+        if(c.type!==type)return;
         el('careTypes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
         el('careFields').scrollIntoView({block:'start'});
       }
@@ -216,9 +215,8 @@
         reportCheck628(false);hide(el('reportSheet628'));
         job.child=id;
         if(care){
-          var item=part||job.data.sections.find(function(s){return ['milk','sleep','food','diaper'].includes(s.key);});
-          openNursery(kind638(item&&item.key),true);
-          if(part)record638(part.key);
+          var key=part&&part.key;
+          openNursery(kind638(key),true,key);
         }else prepare638(job.owner,question,function(){
           return reportJob628===job&&job.child===id&&job.data&&reportFresh628(job);
         },target);
@@ -266,21 +264,39 @@
         }
         text(el('reportPeriod628'),dayOne?r.start.slice(0,7).replace('-','년 ')+'월':range(r.start,r.end));
         text(el('reportPrior628'),dayOne||r.priorStart>r.priorEnd?'어제까지 저장한 기록 기준':'이전 '+range(r.priorStart,r.priorEnd));
-        var first=r.born&&job.phase===r.asOf;
-        var message=first?'오늘은 첫 기록을 남겨 봐. 오늘 기록은 내일부터 보고서에 반영돼.':
+        var before=r.born&&r.next&&r.end<job.phase,first=!before&&r.born&&job.phase===r.asOf;
+        var message=before?'출생 전 기간이야. 성장·생활 기록은 출생일부터 볼 수 있어.':first?'오늘은 첫 기록을 남겨 봐. 오늘 기록은 내일부터 보고서에 반영돼.':
           dayOne?'이번 달은 내일부터 볼 수 있어.':
           !n?'이 기간에 '+(r.born?'공유한 성장·생활 기록이 없어.':'저장된 검진 수치가 없어.'):
           n+'개 중 '+count+'개 비교 가능 · '+(n-count)+'개 보류';
         text(el('reportState628'),message);
         var actions=el('reportActions630'),group=el('reportSections628');
         if(!count){
-          var prior=r.prev&&(dayOne||!n||r.next);
-          actions.appendChild(action630(first?'오늘 첫 기록 남기기':prior?'이전 기간 보기':r.born?(r.sections.some(function(x){return ['milk','sleep','food','diaper'].includes(x.key);})?'생활 기록하기':'성장 측정 입력'):'검진노트 열기',function(){
-            if(prior)viewReport628(r.mode,r.prev);else input630(job);
-          }));
+          function add(label,part,anchor){
+            actions.appendChild(action630(label,function(){
+              if(!reportCurrent628(job)||job.data!==r)return;
+              if(anchor!=null)viewReport628(r.mode,anchor);else input630(job,null,part);
+            }));
+          }
+          if(before)add(r.mode==='month'?'출생한 달 보기':'최근 7일 보기',null,r.mode==='month'?job.phase.slice(0,7):'');
+          else if(first)add('오늘 첫 기록 남기기');
+          else if(r.prev&&(dayOne||!n||r.next))add(dayOne?'지난달 보기':'이전 기간 보기',null,r.prev);
+          else if(!r.born)add('검진노트 열기');
+          else{
+            var growth=!n;
+            r.sections.forEach(function(part){
+              var kind=kind638(part.key);
+              if(kind==='성장')growth=true;
+              else add((part.key==='food'?'이유식':kind)+' 기록하기',part);
+            });
+            if(growth)add('성장 측정 입력');
+          }
         }else actions.appendChild(action630(r.enabled&&r.remaining?'보낼 항목 검토':'AI 해설 이용 상태',function(){jump630('reportReview630');}));
         text(el('reportNote628'),!n?'':r.born?'우리 아이 측정 추이 · 성장은 마지막 두 측정, 생활은 두 기간의 기록일 평균을 비교해. 출생 후 형식이 맞는 예전 글도 포함하고, 미기록일은 0으로 세지 않아.':'검진 시점의 수치를 비교해. 최근 두 검진 간격이 3주 이상이어야 해설을 볼 수 있어.');
-        if(!first)r.warnings.forEach(function(s){el('reportWarnings628').appendChild(duoNode('p',s));});
+        if(!first)r.warnings.forEach(function(s){
+          if(dayOne&&s.startsWith('이번 달은 아직')||before&&s.startsWith('출생 후 하루'))return;
+          el('reportWarnings628').appendChild(duoNode('p',s));
+        });
         r.sections.forEach(function(item){group.appendChild(card630(item,r.topics.includes(item.key)));});
         show(el('reportData628'));
         job.home=state.revision;
@@ -312,13 +328,19 @@
           job.buttons.push({b:b,item:item});options.appendChild(b);
         });
         select.onchange=function(){if(reportCurrent628(job)&&!job.locked)reportReady628(job);};
-        if(last)actions.appendChild(action630('이번 해설 다시 보기',function(){
-          if(!reportCurrent628(job)||job.locked||job.pending)return;
-          if(!reportFresh628(job)){viewReport628(r.mode,r.anchor);return;}
-          job.selected=last.topics.slice();select.value=last.focus;
-          reportReady628(job);jump630('reportResult628');
-        }));
+        if(last)actions.appendChild(pick646(job,last));
         reportReady628(job);
+      }
+      function pick646(job,last){
+        return action630(last?'이번 해설 다시 보기':'다른 항목 선택',function(){
+          if(!reportCurrent628(job)||!job.data||job.locked)return;
+          if(!reportFresh628(job)){invalidateReport630();return;}
+          if(!last||last.focus!==job.focus||last.topics.join()!==job.topics.join()){
+            job.selected=last?last.topics.slice():[];el('reportFocus630').value=last?last.focus:'change';
+            reportReady628(job);
+          }
+          jump630(last?'reportResult628':'reportReview630');
+        });
       }
       function evidence638(parts,q){
         var related=parts.filter(function(s){
@@ -358,6 +380,7 @@
         result.append(duoNode('strong','달라진 점'),duoNode('p',answer.explanation),
           duoNode('strong','해석할 때 주의할 점'),duoNode('p',answer.caution),
           duoNode('strong','진료 때 물어볼 질문'),duoNode('p','아래는 함께 본 기록이야. 고른 질문만 초안에 담고 직접 저장할 수 있어.','upload-note'),pick.root,list,next);
+        if(job.data.enabled&&job.data.remaining)result.appendChild(pick646(job));
       }
       function reportBalance628(r){
         return r.remaining?'이번 달 앱에서 '+r.limit+'회 중 '+r.remaining+'회 남았어.':'이번 달 0회 남음 · 앱에서 '+r.limit+'회를 모두 썼어. 다음 달에 다시 쓸 수 있어.';
@@ -378,7 +401,7 @@
         if(!job||!job.data||job.child)return;
         if(!state.session||job.owner!==state.session.token){resetReport628();return;}
         if(reportFresh628(job))return;
-        reportCache630=[];job.pending=null;job.ready=false;job.data=null;clearReport628();
+        reportCache630=[];job.check=job.pending=null;job.ready=false;job.data=null;clearReport628();
         text(el('reportState628'),'날짜나 자료가 바뀌었어. 새로고침으로 다시 확인해 줘.');
       }
       function reportReady628(job){
@@ -448,18 +471,31 @@
           job.unsent=true;reportReady628(job);return;
         }
         job.unsent=false;job.locked=true;job.ready=false;reportCheck628(false);el('reportFocus630').disabled=true;
-        el('reportActions630').replaceChildren(action630('해설로 이동',function(){jump630('reportReview630');}));
+        var actions=el('reportActions630');
+        actions.replaceChildren(action630('요청 상태 보기',function(){jump630('reportReview630');}));
         job.buttons.forEach(function(x){x.b.disabled=true;});
         var payload={mode:r.mode,anchor:r.anchor,id:uuid(),confirmed:true,asOf:r.asOf,revision:r.revision,sections:job.parts,born:r.born,topics:job.topics,focus:job.focus};
         var request=job.pending=reportRequest628={};
         show(el('reportCancel628'));text(status,'AI 해설을 준비하고 있어. 화면을 바꿔도 횟수가 차감될 수 있어.');
         function active(){return reportCurrent628(job)&&job.pending===request;}
         function stop(message){
-          job.pending=null;hide(el('reportCancel628'));text(status,message);
-          el('reportActions630').replaceChildren(action630('남은 횟수 확인 · 다시 선택',function(){
-            if(reportCurrent628(job))viewReport628(job.mode,job.anchor);
-          }));
+          job.pending=null;hide(el('reportCancel628'));hide(el('reportPick630'));text(status,message);
+          var label='남은 횟수 확인 · 다시 선택';
+          job.check=function(){
+            if(!reportCurrent628(job)||job.data!==r||state.expiring)return;
+            if(reportRequest628===request){
+              request.after=job.check;
+              text(status,'요청 처리가 끝나면 남은 횟수만 확인할게. 해설은 다시 보내지 않아.');return;
+            }
+            viewReport628(job.mode,job.anchor);
+          };
+          actions.replaceChildren(action630(label,job.check));
+          var retry=action630(label,job.check);
+          retry.className='home-text-button';status.appendChild(retry);
         }
+        request.cancel=function(){
+          if(active())stop('기다리기를 취소했어. 이미 보낸 요청은 차감될 수 있어.');
+        };
         callApi('apiGrowthExplainV630',[job.owner,payload],34000).then(unwrap).then(function(answer){
           if(!active())return;
           if(!reportFresh628(job)){stop('날짜나 설정이 바뀌었어. 새로고침해 줘.');return;}
@@ -476,21 +512,23 @@
           function ok(s,max){return typeof s==='string'&&s.trim()&&s.length<=max;}
           if(answer.model!==r.model||!ok(answer.explanation,550)||!ok(answer.caution,350)||!ok(answer.nextTip,220)||!Array.isArray(answer.questions)||answer.questions.length!==2||
              !answer.questions.every(function(q){return ok(q,160)&&!/[\r\n]/.test(q);})||answer.questions[0].trim()===answer.questions[1].trim())throw Error();
-          stop(reportBalance628(answer));r.remaining=answer.remaining;
+          job.pending=null;job.locked=false;r.remaining=answer.remaining;
           reportCache630.unshift({home:state.revision,owner:job.owner,phase:job.phase,day:r.asOf,rev:r.revision,period:r.mode+r.anchor,
             signature:job.signature,topics:job.topics,focus:job.focus,answer:answer});
           reportCache630.length=Math.min(6,reportCache630.length);
-          el('reportActions630').replaceChildren(action630('이번 해설 다시 보기',function(){
-            if(reportCurrent628(job)&&job.data&&reportFresh628(job))jump630('reportResult628');
-            else invalidateReport630();
-          }));
-          result630(job,answer);jump630('reportResult628');
+          actions.replaceChildren(pick646(job,reportCache630[0]));
+          if(r.remaining)actions.appendChild(pick646(job));
+          reportReady628(job);text(status,reportBalance628(r));jump630('reportResult628');
         }).catch(function(){
           if(active()){
             stop('결과를 확인하지 못했어. 자동으로 다시 보내지 않아. 새로고침으로 남은 횟수를 확인해 줘.');
             job.unsent=true;
           }
-        }).finally(function(){if(reportRequest628===request)reportRequest628=null;});
+        }).finally(function(){
+          if(reportRequest628!==request)return;
+          reportRequest628=null;
+          if(request.after)request.after();
+        });
       }
       function bindReport628(){
         var routes={overall:'aiReport628',week:'aiWeek628',month:'aiMonth628'};
@@ -503,7 +541,10 @@
         el('reportClose628').onclick=closeReport628;
         el('reportSheet628').onclick=function(e){if(e.target===this)closeReport628();};
         el('reportRefresh628').onclick=function(){
-          if(reportCurrent628(reportJob628))viewReport628(reportJob628.mode,reportJob628.anchor);
+          var job=reportJob628;
+          if(reportCurrent628(job)){
+            if(job.check)job.check();else viewReport628(job.mode,job.anchor);
+          }
         };
         function shift(key){
           var job=reportJob628;
@@ -516,8 +557,6 @@
         };
         el('reportSend628').onclick=sendReport628;
         el('reportCancel628').onclick=function(){
-          if(!reportCurrent628(reportJob628)||!reportJob628.pending)return;
-          reportJob628.pending=null;hide(this);
-          text(el('reportBalance628'),'기다리기를 취소했어. 전송된 요청은 차감될 수 있어. 잠시 뒤 새로고침해 줘.');
+          if(reportRequest628)reportRequest628.cancel();
         };
       }

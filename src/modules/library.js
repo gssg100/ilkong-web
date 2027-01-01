@@ -11,9 +11,11 @@
       }
       function selectLibraryView(view){
         if(state.recordFilterDraft)closeLibraryDraft();
+        var saved=state.tabViews&&state.tabViews.records,same=state.recordView===view;
         state.recordView=view==='photos'?'photos':'list';
         if(state.activeTab==='question'){
-          if(state.tabViews)delete state.tabViews.records;
+          if(saved&&!same)delete state.tabViews.records;
+          if(saved&&same&&saved.scrollY)document.querySelector('.tab[data-tab="records"]').focus({preventScroll:true});
           activateTab('records');
           return;
         }

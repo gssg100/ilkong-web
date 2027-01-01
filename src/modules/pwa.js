@@ -1,7 +1,11 @@
       // Only track temporary layers. At the feed the browser retains its usual Back action.
       function bindWebNavigation(){
         if(!IS_EXTERNAL_WEB||!window.history||!history.pushState)return;
-        var marker='ilkongLayers',level=0,moving=false,guard=0;
+        var marker='ilkongLayers',level=0,moving=false,guard=0,auto=history.scrollRestoration==='auto';
+        // Closing a layer must not restore the previous feed over the new tab.
+        function unlockScroll(){
+          if(auto&&!level)history.scrollRestoration='auto';
+        }
         function depth(){
           if(!state.session)return 0;
           var panel=document.querySelector('.overlay:not(.hidden),.viewer:not(.hidden)');
@@ -20,14 +24,15 @@
             if(next<level){
               moving=true;
               clearTimeout(guard);
-              guard=setTimeout(function(){moving=false;level=Number(history.state&&history.state[marker])||0;},1200);
+              guard=setTimeout(function(){moving=false;level=Number(history.state&&history.state[marker])||0;unlockScroll();},1200);
               history.go(next-level);return;
             }
+            if(auto&&!level&&next)history.scrollRestoration='manual';
             while(level<next){
               history.pushState({ilkongLayers:level+1},'',location.href);
               level++;
             }
-          }catch(ignore){moving=false;}
+          }catch(ignore){moving=false;unlockScroll();}
         }
         if(history.state&&history.state[marker])history.replaceState(null,'',location.href);
         window.addEventListener('popstate',function(event){
@@ -42,6 +47,7 @@
           moving=false;
           if(level>old&&depth()===0){history.replaceState(null,'',location.href);level=0;}
           sync();
+          if(auto&&!level)requestAnimationFrame(unlockScroll);
         });
         var observer=new MutationObserver(sync);
         document.querySelectorAll('.overlay,.viewer,dialog,#settingsTitle,[data-setting]').forEach(function(node){

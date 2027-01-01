@@ -291,6 +291,52 @@ test('deferred feed scroll restoration ignores a tab already left', () => {
   queued[0]();
 });
 
+test('closing a temporary layer leaves feed scrolling to the app only until the pop completes',()=>{
+  for(const initial of ['auto','manual',undefined]){
+    let sync,pop,layer=null;
+    const frames=[],states=[],calls=[];
+    const history={scrollRestoration:initial,pushState(item){states.push([item.ilkongLayers,this.scrollRestoration]);},go(n){calls.push(n);}};
+    const c=run(['bindWebNavigation'],{
+      history,IS_EXTERNAL_WEB:true,location:{href:'about:blank'},state:{session:{},sheetReturn:{}},el:key=>({id:key}),
+      window:{history,addEventListener(key,fn){assert.equal(key,'popstate');pop=fn;}},
+      document:{querySelector:key=>key.includes('overlay')?layer:null,querySelectorAll:()=>[]},
+      requestAnimationFrame:fn=>frames.push(fn),clearTimeout(){},setTimeout(){},
+      MutationObserver:class{constructor(fn){sync=fn;}}
+    });
+    c.bindWebNavigation();
+    assert.equal(history.scrollRestoration,initial);
+    layer={id:'moreSheet'};sync();
+    assert.deepEqual(states,[[1,initial?'manual':undefined]]);
+    layer=null;sync();pop({state:null});
+    assert.deepEqual(calls,[-1]);
+    assert.equal(history.scrollRestoration,initial?'manual':undefined);
+    layer={id:'moreSheet'};sync();frames.splice(0).forEach(fn=>fn());
+    assert.equal(history.scrollRestoration,initial?'manual':undefined);
+    layer=null;sync();pop({state:null});frames.splice(0).forEach(fn=>fn());
+    assert.equal(history.scrollRestoration,initial);
+  }
+});
+
+test('questions always start at the top but the same list or photo grid keeps its reading position',()=>{
+  for(const view of ['list','photos']){
+    for(const dest of ['list','photos']){
+      const seen=[],state={activeTab:'records',recordView:view,tabViews:{question:{scrollY:99},records:{scrollY:740}}};
+      const c=run(['openQuestions646','selectLibraryView'],{
+        state,hide(){},el:id=>({focus(){seen.push(id);}}),
+        document:{querySelector:()=>({focus(){seen.push('tab');}})},activateTab:key=>state.activeTab=key
+      });
+      c.openQuestions646();
+      assert.equal(state.activeTab,'question');
+      assert.equal(state.tabViews.question,undefined);
+      c.selectLibraryView(dest);
+      assert.equal(state.activeTab,'records');
+      assert.equal(state.recordView,dest);
+      assert.equal(state.tabViews.records?.scrollY,view===dest?740:undefined);
+      assert.deepEqual(seen,view===dest?['pastQuestions645','tab']:['pastQuestions645']);
+    }
+  }
+});
+
 test('composer adjusts to the visible mobile viewport and cleans up when hidden', () => {
   const classes = new Set();
   const props = {};

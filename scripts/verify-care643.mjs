@@ -122,3 +122,21 @@ test('changing report focus requires explicit replacement and fresh consent with
     assert.equal(check.checked,false);assert.ok(el('reportSend628').disabled);
   }
 });
+
+test('report entry separates food and milk drafts and refuses a switch if the current draft cannot be saved',()=>{
+  const {ctx,el,c}=setup();
+  el('careTypes').querySelector=()=>node('button');el('careFields').scrollIntoView=()=>{};
+  ctx.fillCare(c,null,'수유');ctx.record638('food');
+  const check=(choice,unit,value,memo)=>{
+    assert.equal(el('careChoice').value,choice);assert.ok(el('careValueLabel').textContent.includes('('+unit+','));
+    assert.equal(el('careSave').textContent,(unit==='g'?'이유식':'수유')+' 공유');
+    assert.equal(el('careValue').value,value);assert.equal(el('careMemo').value,memo);
+  };
+  check('이유식','g','','');el('careValue').value='45';el('careMemo').value='first';ctx.rememberCare();
+  ctx.fail=true;ctx.record638('milk');check('이유식','g','45','first');
+  ctx.fail=false;ctx.record638('milk');check('분유','mL','','');
+  el('careChoice').value='모유';el('careValue').value='91';el('careMemo').value='second';ctx.rememberCare();
+  ctx.record638('food');check('이유식','g','45','first');
+  ctx.record638('milk');check('모유','mL','91','second');
+  assert.equal(ctx.saved.drafts['이유식'].memo,'first');
+});

@@ -24,9 +24,13 @@
           var chosen=draftFor(postId,nextParent);
           if(chosen)rows.unshift(rows.splice(rows.indexOf(chosen),1)[0]);
         }
+        persistThreadDrafts(rows);
+      }
+      function persistThreadDrafts(rows){
         var key='ilkong_discussion_'+currentUserId();
         state.threadStore.failed=!(rows.length?storageSet(key,JSON.stringify(rows)):removeDeviceDraft(key));
         if(state.threadStore.failed)toast('이 기기에 보관하지 못했어. 창을 닫기 전에 내용을 복사해 줘.');
+        return !state.threadStore.failed;
       }
       function restoreThread(post){
         var id=post.id;
@@ -329,10 +333,17 @@
         }
       }
       function closeDiscussion(){
-        var discussion=state.discussion;
+        var discussion=state.discussion,target=state.compositionTarget,body=el('discussionBody');
         if(!discussion)return;
         if(state.engagementBusy[discussion.id]){toast('전송 결과를 확인한 뒤 닫아 줘.');return;}
-        state.discussion=null;el('discussionBody').replaceChildren();
+        if(target&&body.contains(target)){
+          afterInput643(target,'pendingFinish',function(){if(state.discussion===discussion)closeDiscussion();});
+          (target.editor||target).blur();
+          return;
+        }
+        if(state.threadStore&&state.threadStore.failed&&threadDrafts().some(function(d){return d.postId===discussion.id;})&&
+          !persistThreadDrafts(state.threadStore.rows)&&!confirm('댓글 초안을 기기에 저장하지 못했어. 필요한 내용을 복사했으면 닫을까?'))return;
+        state.discussion=null;body.replaceChildren();
         hide(el('discussion'));
         if(discussion.back)show(el(discussion.back));
         if(discussion.yearTop!==undefined)el('yearSheet').querySelector('.sheet').scrollTop=discussion.yearTop;

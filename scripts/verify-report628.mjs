@@ -327,3 +327,79 @@ test('a superseded local report action cannot open a stale result or insert a qu
   assert.equal(result.all(),'');assert.equal(a.c.reportCache630.length,0);
   assert.equal(a.requests.length,2);
 });
+
+test('before birth and calendar day one offer a relevant period and keep unrelated warnings',async()=>{
+  const a=setup();a.c.birth='2026-12-06';a.c.day='2027-01-01';
+  const past={...base,mode:'month',anchor:'2026-10',start:'2026-10-01',end:'2026-10-31',asOf:a.c.day,
+    prev:'2026-09',next:'2026-11',born:true,topics:[],sections:[],warnings:['출생 후 하루 이상 지난 기간을 선택해 줘.']};
+  a.state.monthJob={key:past.anchor,dirty:true};a.c.openReport628('month',past.anchor,a.el('monthReport628'));
+  a.requests[0].resolve(past);await flush();
+  assert.match(a.el('reportState628').all(),/출생 전/);assert.equal(a.el('reportPrev628').disabled,true);
+  assert.doesNotMatch(a.el('reportActions630').all(),/측정 입력/);
+  assert.match(a.el('reportActions630').all(),/출생한 달 보기/);
+  a.el('reportActions630').children[0].onclick();assert.equal(a.requests[1].args[1].anchor,'2026-12');
+  assert.equal(a.state.monthJob.key,'2026-10');assert.ok(a.state.monthJob.dirty);
+  const b=setup();b.c.birth=a.c.birth;b.c.day=a.c.day;b.click('aiMonth628');
+  b.requests[0].resolve({...past,anchor:'2027-01',start:b.c.day,end:'2026-12-31',prev:'2026-12',next:null,
+    warnings:['이번 달은 아직 하루가 지나지 않았어. 내일부터 볼 수 있어.','별도 안내']});await flush();
+  assert.match(b.el('reportState628').all(),/내일부터/);
+  assert.match(b.el('reportWarnings628').all(),/별도 안내/);assert.doesNotMatch(b.el('reportWarnings628').all(),/내일부터/);
+  assert.match(b.el('reportActions630').all(),/지난달 보기/);
+  b.el('reportActions630').children[0].onclick();assert.equal(b.requests[1].args[1].anchor,'2026-12');
+});
+test('a report with insufficient data passes only the chosen metric to the care form',async()=>{
+  for(const [keys,choice,type,key] of [[['food'],'이유식','수유','food'],[['milk'],'수유','수유','milk'],
+    [['milk','food','sleep','diaper'],'이유식','수유','food'],[['food','milk'],'수유','수유','milk'],
+    [['milk','sleep'],'수면','수면','sleep'],[['weight','diaper'],'기저귀','기저귀','diaper']]){
+    const a=setup();a.c.birth='2026-10-01';let opened;
+    a.c.openNursery=(...args)=>{opened=args;};
+    await a.ready({...infant,topics:[],sections:keys.map(k=>({key:k,title:k,lines:['이번 기간에만 기록함']}))});
+    const actions=a.el('reportActions630').children;
+    assert.equal(actions.length,keys.length);
+    actions.find(b=>b.textContent===choice+' 기록하기').onclick();
+    assert.deepEqual(opened,[type,true,key]);assert.equal(a.requests.length,1);
+  }
+});
+test('cancel drops late answers and rechecks remaining calls only on explicit request, even if still pending',async()=>{
+  for(const early of [false,true]){
+    const a=setup();await a.ready();a.agree();const req=a.send();a.click('reportCancel628');
+    assert.doesNotMatch(a.el('reportActions630').all(),/해설로 이동/);
+    assert.match(a.el('reportBalance628').all(),/취소.*다시 선택/);
+    assert.equal(a.el('reportPick630').visible(),false);
+    const check=a.el('reportBalance628').children[0];
+    if(early){check.onclick();a.click('reportRefresh628');}
+    assert.equal(a.requests.length,2);req.resolve(answer);await flush();
+    if(!early){assert.equal(a.requests.length,2);check.onclick();}
+    assert.equal(a.requests.length,3);assert.equal(a.requests[2].fn,'apiGrowthReportV628');
+    assert.equal(a.c.reportCache630.length,0);
+    a.requests[2].resolve({...base,remaining:6});await flush();
+    assert.match(a.el('reportBalance628').all(),/6회/);
+    assert.equal(a.el('reportResult628').all(),'');assert.equal(a.el('reportFocus630').disabled,false);
+    a.pick();a.send();assert.equal(a.requests.length,3);
+    assert.equal(a.el('reportConfirm628').checked,false);assert.equal(a.el('reportSend628').disabled,true);
+  }
+});
+test('pending quota recheck cannot cross account or sheet changes and cannot replay a generation',async()=>{
+  for(const next of [a=>a.click('reportClose628'),a=>a.state.session.token='other',a=>a.c.resetReport628(),a=>{a.state.revision='new';a.c.invalidateReport630();}]){
+    const a=setup();await a.ready();a.agree();const req=a.send();a.click('reportCancel628');
+    a.el('reportActions630').children[0].onclick();next(a);
+    req.reject(Error('fixture'));await flush();
+    assert.equal(a.requests.length,2);assert.equal(a.c.reportCache630.length,0);
+    if(a.state.revision==='new'){a.click('reportRefresh628');assert.equal(a.requests[2].fn,'apiGrowthReportV628');}
+  }
+});
+test('new topic after success clears consent, allows cached recall and needs a fresh explicit send',async()=>{
+  const a=setup();a.c.birth='2026-10-01';await a.ready(infant);
+  a.agree();a.send().resolve(answer);await flush();
+  const result=a.el('reportResult628'),buttons=a.el('reportActions630').children;
+  assert.match(result.all(),/다른 항목 선택/);assert.match(buttons[1].textContent,/다른 항목 선택/);
+  const pick=result.children.find(n=>n.children.some(x=>x.type==='date')).children.find(n=>n.type==='date');
+  pick.value='2027-01-10';buttons[0].onclick();assert.ok(result.children.some(n=>n.children.includes(pick)));
+  result.children.at(-1).onclick();assert.equal(result.all(),'');assert.equal(a.c.reportJob628.selected.length,0);
+  buttons[0].onclick();assert.match(result.all(),/진료 때/);assert.match(a.el('reportBalance628').all(),/추가 차감 없음/);
+  buttons[1].onclick();a.pick(1);a.send();assert.equal(a.requests.length,2);
+  assert.equal(a.el('reportConfirm628').checked,false);assert.equal(a.el('reportSend628').disabled,true);
+  a.agree();const next=a.send();a.send();assert.equal(a.requests.length,3);assert.deepEqual([...next.args[1].topics],['milk']);
+  next.resolve({...answer,remaining:0});await flush();
+  assert.doesNotMatch(result.all(),/다른 항목 선택/);assert.match(a.el('reportBalance628').all(),/0회 남음/);
+});

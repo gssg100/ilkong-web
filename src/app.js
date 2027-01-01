@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.45.0';
+      var VERSION = '6.46.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2027-01-01',
         timezone: 'Asia/Seoul',
         notes: [
+          '소식에서 댓글을 쓰고 바로 닫아도 마지막 글자까지 초안에 남겨요.',
+          '주간 보고서에서 부족한 기록을 채울 때 분유와 이유식을 구분해요.',
+          'AI 해설을 기다리다 취소해도 다시 선택할 수 있어요. 새로 요청할 때만 다시 보내요.'
+        ],
+        history: [
+          {version:'6.45.0',date:'2027-01-01',notes:[
           '아래 가운데 남기기에서 글, 사진, 오늘 한 줄을 골라요. 쓰던 글도 이어서 쓸 수 있어요.',
           '성장·AI에서 검진과 성장 기록을 살펴봐요. 질문과 가이드는 홈과 더보기에 있어요.',
           '긴 목록에서는 댓글을 펼칠 때 입력창을 준비해요. 쓰던 댓글은 그대로 남아요.'
-        ],
-        history: [
+          ]},
           {version:'6.44.0',date:'2027-01-01',notes:[
           '겹쳐 기록한 수면은 한 번만 더해요. 하루와 월별 합계에서 중복된 시간도 확인할 수 있어요.',
           '기록의 사진 모아보기에서 마지막 사진 다음에 더 불러올 수 있어요.',
@@ -843,12 +848,7 @@
         el('writePost645').onclick=function(){chooseWrite645(openHomeComposer);};
         el('writePhoto645').onclick=function(){chooseWrite645(pickHomePhotos);};
         el('writeLine645').onclick=function(){chooseWrite645(openCheckin);};
-        el('questionsHome645').onclick=el('questionsMore645').onclick=el('pastQuestions645').onclick=function(){
-          hide(el('moreSheet'));
-          if(state.tabViews)delete state.tabViews.question;
-          activateTab('question');
-          el('pastQuestions645').focus({preventScroll:true});
-        };
+        el('questionsHome645').onclick=el('questionsMore645').onclick=el('pastQuestions645').onclick=openQuestions646;
         el('guideHome645').onclick=function(){this.focus({preventScroll:true});openGuidebook();};
         el('guideMore645').onclick=function(){hide(el('moreSheet'));openGuidebook();state.sheetReturn.guidebook='moreSheet';};
         el('toTop').addEventListener('click',function(){ try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(scrollErr){ window.scrollTo(0,0); } });
@@ -1832,7 +1832,7 @@
         if(fromMore) hide(el('moreSheet'));
         if(key==='shift'){openShift(fromMore?'moreSheet':'');return;}
         if(key==='month'){openMonth('',fromMore?'moreSheet':'');return;}
-        if(key==='moments'){activateTab('question');el('questionHead').scrollIntoView();return;}
+        if(key==='moments'){openQuestions646();return;}
         if(key==='tasks')openChecklist('tasks');
         else if(key==='drafts'){openSettings();settingsPage('drafts');}
         else if(key==='health') openHealthSheet();
@@ -2715,11 +2715,11 @@
         if(commentsOpen||state.commentDrafts[postId]||state.replyTargets[postId])prepareComments645(panel,postId);
         engagement.appendChild(panel);
         toggle.addEventListener('click',function(){
-          state.openComments[postId]=!state.openComments[postId];
-          panel.classList.toggle('hidden',!state.openComments[postId]);
-          toggle.setAttribute('aria-expanded',state.openComments[postId]?'true':'false');
-          summary.hidden=state.openComments[postId]||!summary.firstChild;
-          if(state.openComments[postId]){
+          var open=state.openComments[postId]=!state.openComments[postId];
+          panel.classList.toggle('hidden',!open);
+          toggle.setAttribute('aria-expanded',String(open));
+          summary.hidden=open||!summary.firstChild;
+          if(open){
             var input=prepareComments645(panel,postId);
             if(state.newsSummary)panel.querySelectorAll('[data-mark]').forEach(paintMark);
             if(!(panel.latestPost645.comments||[]).length)focusTextEntryForDesktop(input,80);
@@ -2995,7 +2995,6 @@
         if(!content){ toast('댓글 내용을 입력해 줘.'); return; }
         if(state.engagementBusy[postId]) return;
         if(state.pinning&&state.pinning.postId===postId){toast('보관 표시가 끝난 뒤 등록해 줘.');return;}
-        state.openComments[postId]=true;
         var parent=state.replyTargets[String(postId)]||null;
         var current=findPost(postId);
         if(parent&&current&&!current.comments.some(function(c){return c.id===parent.id&&!c.deleted;})){
@@ -3007,6 +3006,7 @@
         var operation=again?unsure.operation:uuid(),earlier=again?unsure.earlier:unsure?unsure.earlier.concat(unsure.operation).slice(-5):[];
         writeThreadDraft(postId,key,raw,false,{operation:operation,sent:raw,earlier:earlier,name:parent&&parent.name,quote:parent&&parent.quote});
         if(navigator.onLine===false)return queueComment(postId,parent,raw,operation,earlier,input);
+        function threadField(){return threadRoot().querySelector('.post[data-post-id="'+cssEscape(postId)+'"] .comment-form textarea');}
         setEngagementBusy(postId,true);
         callApi('apiAddCommentV280',[owner,postId,content,key,operation].concat(earlier.length?[earlier]:[]),20000)
           .then(unwrap)
@@ -3015,7 +3015,7 @@
             delete state.commentOperations[postId+'\n'+key];
             if(key)forgetLater(postId,key);
             var active=(state.replyTargets[postId]||{}).id||'',row=draftFor(postId,key);
-            var field=input.isConnected&&input.getAttribute('data-post-id')===postId?input:threadRoot().querySelector('.post[data-post-id="'+cssEscape(postId)+'"] .comment-form textarea');
+            var field=input.isConnected&&input.getAttribute('data-post-id')===postId?input:threadField();
             var value=active===key&&field?field.value:row?row.value:'';
             if(value.startsWith(raw))value=value.slice(raw.length);
             writeThreadDraft(postId,key,value,false,{name:parent&&parent.name,quote:parent&&parent.quote});
@@ -3037,6 +3037,10 @@
             // Once a request has left the device, its response may have been lost after commit.
             // Retain its operation id in the editable draft for a safe retry.
             if(input.isConnected&&input.getAttribute('data-post-id')===postId)replyStatus(input);
+            if(input.id==='photoMessage'){
+              var field=threadField();
+              if(field)replyStatus(field);
+            }
             var kept=state.threadStore&&state.threadStore.failed?' 화면을 닫기 전에 내용을 복사해 줘.':' 쓰던 내용은 이 기기에 남아 있어.';
             if(error&&['CONFLICT','VALIDATION','BUSY','NOT_FOUND'].indexOf(error.code)>=0){toast(errorMessage(error));return;}
             toast((error&&error.code==='AUTH'?'로그인이 만료됐어. 다시 로그인한 뒤 등록해 줘.':'전송을 확인하지 못했어. 다시 누르면 한 건으로 저장돼.')+kept,null,null,5000);
@@ -3072,6 +3076,13 @@
         action();
       }
 
+      function openQuestions646(){
+        hide(el('moreSheet'));
+        if(state.tabViews)delete state.tabViews.question;
+        activateTab('question');
+        el('pastQuestions645').focus({preventScroll:true});
+      }
+
       function activateTab(name){
         if(name==='write'){
           if(!state.session||state.expiring||state.logoutBusy)return;
@@ -3083,6 +3094,7 @@
         if(name==='guide'){ openGuidebook(); return; }
         if(name==='more'){
           state.moreChoice=null;renderShortcutSettings();openOverlaySheet('moreSheet');
+          el('moreSheet').querySelector('.sheet').scrollTop=0;
           state.moreOrigin=state.dialogReturnFocus;
           return;
         }

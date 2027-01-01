@@ -31,7 +31,11 @@ function expandDomCalls(script){
     assert.ok(!names.has(key));
     names.set(key,value.slice(1,-1));
   }
-  const body=script.slice(header.length+declaration[0].length);
+  let body=script.slice(header.length+declaration[0].length);
+  if(body.includes('var $_,state = $_ = {')){
+    body=body.replace('var $_,state = $_ = {',()=>'var state = {')
+      .replace(/unpack90\('[^']*'\)|\$_(?=[.[])/g,s=>s==='$_'?'state':s);
+  }
   // An arbitrary five- or six-byte sequence, including "[$H]", can occur by
   // coincidence inside the base-90 HEIF archive. Compare it verbatim.
   return header+body.replace(/unpack90\('[^']*'\)|(\$(?:\d[a-zA-Z]|[a-zA-Z]\d|[2-9]\d*|[01]\d+))|\[(\$[a-zA-Z]{1,2}|[A-Z]{2})\]|\b([a-z][A-Z0-9]|[A-Z][a-z0-9])\b/g,(all,id,key,short)=>{
@@ -62,6 +66,32 @@ test('DOM calls preserve the receiver and leave strings, comments, regex and opt
   assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
   assert.throws(()=>compactDomCalls(src.replace('var a=', 'var $a=')),/Reserved DOM/);
   assert.throws(()=>compactDomCalls("not an IIFE"),/strict app scope/);
+});
+
+test('state member shortcut is reversible and preserves the shared object and unrelated receivers',()=>{
+  const src=["    (function () {","      'use strict';",
+    "      var state = {","        value:4,other:3","      };",
+    "var box={},copy=state.other;box.state={value:20};",
+    "state.value++;",
+    "function read(){return ++state.value;}",
+    "var n=read();",
+    "var info='state.value';",
+    "var match=/state.value/.test(info);",
+    "return [copy,state.value,n,info,match,box.state.value].join('|');","    })();"].join('\n');
+  const built=compactDomCalls(src);
+  assert.ok(built.includes('$_['));
+  assert.ok(built.includes("var info='state.value'"));
+  assert.equal(expandDomCalls(compactScript(built)),compactScript(src));
+  assert.equal(vm.runInNewContext(built),'3|6|6|state.value|true|20');
+  for(const line of ['var $_=2;','state={value:8};','function test(state){return state.value;}',
+    'function test(...state){return state.length;}','function test({state}){}',
+    'var st\\u0061te;','var st\\u{61}te;','box. state.value=3;']){
+    const sample=src.replace('var n=read();',()=>line+'\nvar n=read();');
+    const result=compactDomCalls(sample);
+    assert.ok(!result.includes('var $_,state'));
+    assert.equal(expandDomCalls(compactScript(result)),compactScript(sample));
+    assert.equal(vm.runInNewContext(result),vm.runInNewContext(sample));
+  }
 });
 
 test('property aliases preserve reads, writes, calls, chained access and evaluation order',()=>{

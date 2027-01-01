@@ -172,7 +172,7 @@
         text(el('careMemoTitle629'),d.type==='인수인계'?'전달 메모 · 필수':'메모 · 선택');
         if(memo)summary.push('메모 포함');
         text(el('carePreview'),summary.filter(Boolean).join(' · '));
-        text(el('careSave'),c.type+' 공유');
+        text(el('careSave'),slot643(c)+' 공유');
       }
       function fillCare(c,d,emptyType){
         d=d||{};
@@ -188,7 +188,7 @@
         text(el('careStatus'),c.dirty?'이 기기에 있는 초안을 열었어.':'공유하면 두 사람의 기록에 글로 남아.');
         syncCareControls(c);
       }
-      function openNursery(filter,preview){
+      function openNursery(filter,preview,metric){
         if(!state.session||state.logoutBusy)return;
         moveOldCare();
         var c=state.nursery;
@@ -207,9 +207,12 @@
           var food=filter==='이유식';
           if(food)filter='수유';
           el('careFilter').value=filter;
-          if(el('careFilter').value===filter&&c.type!==filter)switchCare(c,filter);
-          var wanted=food?'이유식':'수유';
-          if(filter==='수유'&&c.type==='수유'&&c.drafts[wanted]&&slot643(c)!==wanted&&(!c.dirty||rememberCare()))fillCare(c,c.drafts[wanted]);
+          if(metric)record638(metric);
+          else{
+            if(el('careFilter').value===filter&&c.type!==filter)switchCare(c,filter);
+            var wanted=food?'이유식':'수유';
+            if(filter==='수유'&&c.type==='수유'&&c.drafts[wanted]&&slot643(c)!==wanted&&(!c.dirty||rememberCare()))fillCare(c,c.drafts[wanted]);
+          }
         }
         if(typeof careSync623==='function')careSync623(true);
         loadCare(c,false);

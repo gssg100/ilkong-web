@@ -178,6 +178,27 @@ function propertyNames(source){
   return new Map(properties.map((name,i)=>[name,free[i-letters.length]||propertyAlias(i)]));
 }
 const scope="    (function () {\n      'use strict';";
+// Alias only the app's single, stable state object. A member read or
+// mutation is still performed at the original point. Unknown uses (including
+// a parameter, rebinding, or an escaped identifier) disable the shortcut.
+// Standalone code, comments and release guards still use their own names.
+function sharedState(source){
+  if(source.includes('$_')||/\\u(?:00[4567]|\{0*[4567])/.test(source))return false;
+  const declaration='      var state = {';
+  if(source.split('\n'+declaration+'\n').length!==2)return false;
+  const rest=source.replace(declaration,'').replace(/^\s*\/\/.*$/gm,'');
+  if(/\.\.\.state\b|\.\s+state\.|\. *\/\/[^\n]*\n\s*state\./.test(rest))return false;
+  // A bare occurrence may be a new binding. Only accept known reads.
+  const uses=/(?<![.$\u200c\u200d\p{ID_Continue}])state(?![$\u200c\u200d\p{ID_Continue}])/gu;
+  for(const {index:i} of rest.matchAll(uses)){
+    const next=rest.slice(i+5,i+8);
+    if(/^(?:\.|\[|!==|\|\||")/.test(next))continue;
+    if(next[0]===','&&rest.endsWith('||',i))continue;
+    if(next.startsWith(');')&&/\w\($/.test(rest.slice(i-2,i)))continue;
+    return false;
+  }
+  return true;
+}
 export function compactDomCalls(source){
   if(!source.trimStart().startsWith(scope.trimStart()))throw Error('Expected strict app scope');
   if(/\$(?:[a-zA-Z]{1,2}\b|\\u)|\\u(?:0024|\{0*24\})/.test(source))throw Error('Reserved DOM alias');
@@ -185,7 +206,8 @@ export function compactDomCalls(source){
   // requires an expression. Leave keys, directives, API names and release
   // guards literal. Nothing here evaluates a string or retains a DOM node.
   if(/\$(?:[2-9]|[01](?:[\da-zA-Z]|\\u)|[a-zA-Z]\d)/.test(source))throw Error('Reserved id alias');
-  const pattern=/(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|(?<=[\w$)\]])\.([a-zA-Z][a-zA-Z0-9]*)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
+  const shared=sharedState(source);
+  const pattern=/(?<![.$\u200c\u200d\p{ID_Continue}])state(?=\.[A-Za-z])|(?<![$.\u200c\u200d\p{ID_Continue}])el\('([a-zA-Z][a-zA-Z0-9_-]*)'\)|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|(?<=[\w$)\]])\.([a-zA-Z][a-zA-Z0-9]*)(?![$\u200c\u200d\p{ID_Continue}]|\?\.)/gu;
   const lines=source.split('\n'),counts=new Map(),values=new Map();
   const reserved=new Set(['call','MODE','logout','loading','#moodChoices .mood-btn']);
   function literal(token,line,i){
@@ -228,7 +250,9 @@ export function compactDomCalls(source){
   }
   const result=lines.map((line,i)=>{
     if(!eligible[i])return line;
+    if(shared&&line==='      var state = {')return '      var $_,state = $_ = {';
     return line.replace(pattern,(token,id,name,at)=>{
+      if(token==='state')return shared?'$_':token;
       if(id)return values.has(id)?'el('+values.get(id)+')':token;
       if(name)return aliases.has(name)?'['+aliases.get(name)+']':token;
       return values.get(literal(token,line,at))||token;

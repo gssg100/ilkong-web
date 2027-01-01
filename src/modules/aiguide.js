@@ -7,9 +7,12 @@
         show(hint);
       }
       function moreEntry636(missing){
-        var more=el('aiMore626');
+        var more=el('aiMore626'),tab=document.querySelector('[data-tab=growth]'),target=missing?'settings':'aiSheet626';
         text(more.querySelector('b').firstChild,missing?'출생일 확인 ':'AI 해설 ');
-        more.setAttribute('aria-controls',missing?'settings':'aiSheet626');
+        more.setAttribute('aria-controls',target);
+        tab.setAttribute('aria-controls',target);
+        tab.setAttribute('aria-label',missing?'출생일 확인':'성장·AI');
+        text(tab.lastChild,missing?'출생일':'성장·AI');
       }
       function renderAIEntry626(p){
         var born=!!careBirth623(),missing=needsBirth635();

@@ -12,13 +12,13 @@ function setup(born=false){
   function el(id){
     return nodes[id]??={id,off:true,value:'',open:false,scrollTop:40,
       classList:{toggle(_,v){nodes[id].off=v;},contains(){return nodes[id].off;}},
-      firstChild:{},setAttribute(k,v){this[k]=v;},
+      firstChild:{},lastChild:{},setAttribute(k,v){this[k]=v;},
       querySelector:selector=>el(selector),contains:()=>false,
       scrollIntoView(){this.scrolled=true;},focus(){this.focused=true;}};
   }
   const hide=n=>n.off=true,show=n=>n.off=false;
   const ctx=vm.createContext({state,el,hide,show,text:(n,value)=>n.value=value,
-    navigator:{onLine:true},document:{activeElement:null},noteState:{seq:0},unwrap:x=>x,
+    navigator:{onLine:true},document:{activeElement:null,querySelector:el},noteState:{seq:0},unwrap:x=>x,
     careBirth623:()=>born?'2026-01-01':'',
     openOverlaySheet(id,back){show(el(id));state.sheetReturn[id]=back;},
     closeOverlaySheet(id){hide(el(id));if(state.sheetReturn[id])show(el(state.sheetReturn[id]));},
@@ -151,6 +151,23 @@ test('a missing birth date after birth routes to date review without quota, AI o
   ctx.resetAIGuide626(true);
   assert.equal(el('aiDate635').off,true);
   assert.equal(el('aiHomeHint626').value,'');
+});
+
+test('bottom growth action names its actual dialog across date and account changes',()=>{
+  const {ctx,state,el,requests}=setup(false);
+  const tab=el('[data-tab=growth]');
+  const check=missing=>{
+    assert.equal(tab['aria-controls'],missing?'settings':'aiSheet626');
+    assert.equal(tab['aria-controls'],el('aiMore626')['aria-controls']);
+    assert.equal(tab['aria-label'],missing?'출생일 확인':'성장·AI');
+    assert.equal(tab.lastChild.value,missing?'출생일':'성장·AI');
+  };
+  check(false);
+  state.home={app:{phase:'BORN'}};ctx.renderAIEntry626();check(true);
+  ctx.careBirth623=()=> '2026-01-01';ctx.renderAIEntry626();check(false);
+  ctx.careBirth623=()=> '';ctx.renderAIEntry626();check(true);
+  ctx.resetAIGuide626(true);check(false);
+  assert.equal(requests.length,0);
 });
 
 const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');

@@ -219,6 +219,27 @@ test('photo and feed preserve separate plain and targeted drafts while editing, 
   assert.equal(c.draftFor('p','c',true).original,'원래 댓글');
   c.restoreThread({id:'q'});assert.equal(s.replyTargets.q.id,'c');assert.equal(s.commentDrafts.q,'다른 글');
 });
+test('a failed photo reply preserves the actual feed expansion, retries with the same ID and updates both editors',async()=>{
+  for(const open of [false,true]){
+    const {c,s,input,type,requests}=replyWorld();
+    s.openComments.p=open;
+    input.id='photoMessage';type('가상 댓글');
+    const feed=node(),painted=[];
+    c.threadRoot=()=>({querySelector:()=>feed});
+    c.replyStatus=n=>painted.push(n);
+    c.addCommentAction('p',input.value,input);
+    assert.equal(s.openComments.p,open);
+    requests[0].reject(Error('mock'));await tick();
+    assert.deepEqual(painted,[input,feed]);
+    assert.equal(s.openComments.p,open);
+    assert.equal(c.draftFor('p','').value,'가상 댓글');
+    assert.equal(c.draftFor('p','').operation,requests[0].args[4]);
+    input.id='';c.addCommentAction('p',input.value,input);
+    assert.deepEqual(plain(requests[1].args),plain(requests[0].args));
+    requests[1].resolve({});await tick();
+    assert.equal(c.threadDrafts().length,0);
+  }
+});
 test('a cancelled uncertain reply keeps its retry identity and a new plain comment stays independent',async()=>{
   const {c,s,input,choose,type,target,reload,requests}=replyWorld();
   const send=()=>{c.addCommentAction('p',input.value,input);return requests.at(-1);};
