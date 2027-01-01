@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.49.0';
+      var VERSION = '6.50.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2027-01-01',
         timezone: 'Asia/Seoul',
         notes: [
+          '글과 댓글 아래 가운데에 일콩이 스티커를 크게 보여요. 이름은 그림 바로 밑에 있어요.',
+          '스티커를 여러 개 넣으면 순서대로 나란히 모여요. 일반 이모지는 글 안에 그대로 남아요.',
+          '예전에 쓴 글도 새 배치로 보여요. 수정할 때는 처음 넣은 자리에서 스티커를 찾을 수 있어요.'
+        ],
+        history: [
+          {version:'6.49.0',date:'2027-01-01',notes:[
           '글이나 댓글에 넣은 스티커는 이름과 함께 한 줄에 쏙 들어가요.',
           '스티커 하나만 보내면 일콩이 표정을 더 크게 볼 수 있어요.',
           '긴 문장은 단어가 덜 끊기도록 띄어쓰기에서 먼저 줄을 바꿔요.'
-        ],
-        history: [
+          ]},
           {version:'6.48.0',date:'2027-01-01',notes:[
           '성장곡선과 생활 비교는 필요한 수치만 한 번에 불러와요.',
           '비교를 열 때는 사진과 댓글, 자유롭게 쓴 메모를 내려받지 않아요.',

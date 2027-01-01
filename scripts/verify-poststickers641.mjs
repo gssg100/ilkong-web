@@ -46,7 +46,7 @@ test('all 18 post drawings retain the author, label, order, neighboring grapheme
       assert.equal(c.postStickerText(p.body),'가👩‍👩‍👦['+label+']['+label+']\n끝');
       assert.equal(html.split('class="reply-sticker"').length,3);
       assert.ok(html.includes('class="bean sticker'+i+' '+(i>=6?'baby':authorId==='HAKONG'?'flower':'sprout')+'"'));
-      assert.ok(html.startsWith('가👩‍👩‍👦')&&html.endsWith('\n끝'));
+      assert.ok(html.startsWith('가👩‍👩‍👦\n끝<span class="sticker-group">'));
       assert.equal(html.split(label).length,3);
       assert.ok(!html.includes('\u2063'));
     }
@@ -73,7 +73,10 @@ test('post search highlights literal spans across drawings without matching stor
   const before=JSON.stringify(p);
   const literal={body:c.postStickerText(p.body)},other={body:'가상 🐣푹 자 내일토닥토닥'};
   const rows=[p,literal,other];
-  for(const query of ['🐣[푹 자] 내일','🐣[푹','자] 내일','[푹 자] 내일[토닥토닥]','[토닥토닥]']){
+  for(const [query,words,names] of [
+    ['🐣[푹 자] 내일','🐣 내일','푹 자'],['🐣[푹','🐣','푹'],['자] 내일',' 내일','자'],
+    ['[푹 자] 내일[토닥토닥]',' 내일','푹 자토닥토닥'],['[토닥토닥]','','토닥토닥']
+  ]){
     const sent=[];
     c.ensureSupabaseSession=async()=> 'mock';
     c.supabaseRequest=async request=>sent.push(request);
@@ -88,7 +91,8 @@ test('post search highlights literal spans across drawings without matching stor
     assert.deepEqual(c.searchVisiblePosts(rows,query),[p,literal]);
     const html=c.postCard(p,true).innerHTML;
     assert.doesNotMatch(html,/\u2063/);
-    assert.equal(Array.from(html.matchAll(/<mark class="search-hit">(.*?)<\/mark>/g),m=>m[1]).join(''),query.replace(/[[\]]/g,''));
+    const marked=section=>Array.from(section.matchAll(/<mark class="search-hit">(.*?)<\/mark>/g),m=>m[1]).join('');
+    assert.deepEqual(html.split('<span class="sticker-group">').map(marked),[words,names]);
   }
   assert.deepEqual(c.searchVisiblePosts(rows,'\u2063'),[]);
   assert.equal(c.yearSearchFilters('2026','all',true,p.body).query,literal.body);
@@ -103,7 +107,8 @@ test('home, photo viewer, reaction picker and print show drawings or plain label
   assert.equal(c.el('viewerCaption').textContent,'<가상> [푹 자]');
   c.toggleViewerRecord();
   const view=c.el('viewerRecordBody').innerHTML;
-  assert.match(view,/&lt;가상&gt; .*class="bean sticker1 flower".*<mark class="search-hit">푹 자<\/mark>/);
+  assert.match(view,/^&lt;가상&gt;\s+<mark class="search-hit">\[푹 자\]<\/mark> 〔일콩·푹 자〕<span class="sticker-group">/);
+  assert.match(view,/class="bean sticker1 flower".*<mark class="search-hit">푹 자<\/mark>/);
   assert.doesNotMatch(view,/\u2063/);
   c.state.activeTab='home';
   const card=c.postCard(p,true).innerHTML;

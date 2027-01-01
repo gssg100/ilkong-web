@@ -33,7 +33,7 @@ test('all stickers survive editing through a plain Korean comment and keep the a
     assert.equal(preview(text),'앞🐣['+labels[i]+']끝');
     for(const role of ['JISU','HAKONG']){
       const s=render({content:text,authorId:role},'');
-      assert.ok(s.startsWith('앞🐣')&&s.endsWith('끝'));
+      assert.ok(s.startsWith('앞🐣끝<span class="sticker-group">'));
       assert.ok(s.includes('bean sticker'+i+' '+(i>=6?'baby':role==='JISU'?'sprout':'flower')));
       assert.equal(s.includes('〔일콩·'),false);
       assert.ok(s.includes(labels[i]));
@@ -41,19 +41,27 @@ test('all stickers survive editing through a plain Korean comment and keep the a
   }
 });
 
-test('only a single drawing without other content gets the larger layout in posts and replies',()=>{
+test('post and reply drawings share a single group after the text regardless of insertion point',()=>{
   for(const post of [false,true]){
-    const field=post?'body':'content',hug=(post?testCtx.postStickerToken:token)(3);
+    const field=post?'body':'content',draw=post?testCtx.postStickerToken:token,hug=draw(3),nap=draw(1);
     const html=raw=>render(Object.freeze({[field]:raw,replyToName:'별이'}),'토닥',post);
-    for(const raw of [hug,' '+hug+'\n']){
-      assert.match(html(raw),/class="reply-sticker" data-solo>/);
-      assert.equal(html(raw).match(/<mark class="search-hit">토닥<\/mark>/g).length,2);
-    }
-    for(const raw of [hug+'힘내','오늘 '+hug,'앞'+hug+'뒤',hug+'\n다음 줄',hug+'🐑',hug+hug,hug+' '+hug]){
-      const result=html(raw);
-      assert.doesNotMatch(result,/data-solo/);
-      assert.equal(result.split('class="reply-sticker"').length,raw.split(hug).length);
-      assert.equal(result.replace(/<[^>]*>/g,''),raw.replaceAll(hug,'토닥토닥'));
+    const group=html(hug);
+    assert.ok(group.startsWith('<span class="sticker-group"><span class="reply-sticker">'));
+    assert.equal(group.match(/<mark class="search-hit">토닥<\/mark>/g).length,2);
+    for(const [raw,body] of [
+      [' '+hug+'\n',''],[hug+'힘내','힘내'],['오늘 '+hug,'오늘'],['앞'+hug+'뒤','앞뒤'],
+      [hug+'\n다음 줄','다음 줄'],[hug+'🐑','🐑'],['앞 '+hug+' 뒤','앞 뒤'],
+      ['  앞 '+hug+' 뒤\n','  앞 뒤\n'],['\n  '+hug+'  \n',''],
+      ['첫 줄\n'+hug+'\n다음 줄\n\n끝','첫 줄\n다음 줄\n\n끝'],['앞\n뒤\n'+hug,'앞\n뒤']
+    ])assert.equal(html(raw),body+group);
+    for(const [raw,body,names] of [
+      [hug+' '+nap,'','토닥토닥푹 자'],['오늘 '+nap+' 잘 자'+hug,'오늘 잘 자','푹 자토닥토닥'],
+      [hug+nap+'오늘'+hug,'오늘','토닥토닥푹 자토닥토닥']
+    ]){
+      const result=html(raw),chunks=result.split('<span class="sticker-group"');
+      assert.equal(chunks.length,2);
+      assert.equal(chunks[0],body);
+      assert.equal(result.replace(/<[^>]*>/g,''),body+names);
     }
   }
 });

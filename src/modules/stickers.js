@@ -87,23 +87,41 @@
         return 'bean sticker'+i+(i>=6?' baby':flower?' flower':' sprout');
       }
       function stickerMarkup(item,query,isPost){
-        var content=String((isPost?item.body:item.content)||''),pos=0,result='';
-        // Match on the same display string as search results, even across a sticker boundary.
-        var spans=query?searchSpans(stickerText(content,isPost),query):[],offset=0;
-        function paint(s,icon){
-          var start=offset;
-          offset+=s.length+(icon?2:0);
-          return searchHighlightedHtml(s,query,spans,start,icon);
-        }
-        // Text nodes do not count for :only-child. Enlarge only a message made of one drawing.
+        var content=String((isPost?item.body:item.content)||'');
         var rows=(isPost?postStickerMatches:stickerMatches)(content);
-        var solo=rows.length===1&&content.trim()===content.slice(rows[0].start,rows[0].end);
+        if(!rows.length)return searchHighlightedHtml(content,query);
+        // Search and editing keep the original reading order, including each [name].
+        var spans=query?searchSpans(stickerText(content,isPost),query):[];
+        var parts=[],art='',pos=0,offset=0;
+        function addText(end){
+          var s=content.slice(pos,end),last=parts[parts.length-1];
+          offset+=s.length;
+          // Skip the separator left by a leading drawing, a doubled space or a drawing-only line.
+          if(!last){
+            if(!s.trim())return;
+            if(pos)s=s.trimStart();
+          }
+          else if(/\n[ \t]*$/.test(last.text))s=s.replace(/^[ \t]*(?:\r?\n)?/,'');
+          else if(/[ \t]$/.test(last.text))s=s.replace(/^[ \t]+/,'');
+          if(s)parts.push({text:s,start:offset-s.length});
+        }
         rows.forEach(function(row){
-          result+=paint(content.slice(pos,row.start));
-          result+='<span class="reply-sticker"'+(solo?' data-solo':'')+'><i aria-hidden="true" class="'+stickerClass(row.i,item.authorId==='HAKONG')+'"></i><span>'+paint(stickerLabels[row.i],true)+'</span></span>';
+          addText(row.start);
+          var label=stickerLabels[row.i];
+          art+='<span class="reply-sticker"><i aria-hidden="true" class="'+stickerClass(row.i,item.authorId==='HAKONG')+'"></i><span>'+searchHighlightedHtml(label,query,spans,offset,true)+'</span></span>';
+          offset+=label.length+2;
           pos=row.end;
         });
-        return result+paint(content.slice(pos));
+        addText(content.length);
+        while(parts.length&&!parts[parts.length-1].text.trim())parts.pop();
+        if(parts.length&&!content.slice(pos).trim()){
+          var tail=parts[parts.length-1];
+          tail.text=tail.text.trimEnd();
+        }
+        var body=parts.map(function(part){
+          return searchHighlightedHtml(part.text,query,spans,part.start);
+        }).join('');
+        return body+'<span class="sticker-group"'+(rows.length>2?' data-many':'')+'>'+art+'</span>';
       }
       function stickerIcon(i){
         var icon=document.createElement('i');
@@ -119,7 +137,6 @@
         var reply=editing?input.closest('.comment-item').classList.contains('reply'):!!target;
         text(el('reactionTitle'),body?'글에 그림 넣기':(reply?'답글':'댓글')+'에 그림 넣기');
         text(el('reactionContext'),'');
-        text(el('reactionHelp'),body||editing?'저장할 때 반영돼요.':'입력칸에 담고 등록할 때 보내요.');
         stage.replaceChildren();
         var tabs=document.createElement('div'),groups=document.createElement('div');
         tabs.id='stickerTabs';groups.id='stickerStages';
@@ -134,6 +151,8 @@
           insertReplyEmoji(input,token);
         }
         function paint(){
+          var action=body||editing?'저장':'등록';
+          text(el('reactionHelp'),chosen===2?action+'하면 이모지는 글 안에 보여요.':action+'하면 스티커는 글 아래에 크게 보여요.');
           grid.replaceChildren();
           Array.from(tabs.children).forEach(function(b,i){b.setAttribute('aria-pressed',String(i===chosen));});
           groups.hidden=chosen!==1;

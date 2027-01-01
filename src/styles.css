@@ -594,7 +594,7 @@
     #guidebook summary,#noteQuestions,#noteScheduleDate,.prep-check-row{scroll-margin-block:14px}
     @media(max-width:359px){#settingsNav button{font-size:14px;padding:10px 8px}#careLastRows strong{font-size:15px}}
     /* Shared post, comment and reply reactions */
-    .comment-text .reply-mention{color:var(--accent)}
+    .comment-text .reply-mention{display:inline-block;max-width:100%;color:var(--accent)}
     .comment-bubble .comment-deleted{color:var(--muted)}
     .comment-actions .comment-react{font-weight:700;color:var(--accent)}
 .comment-actions .comment-react.bean-scene{flex-basis:100%;background:var(--card);color:var(--ink)}
@@ -1235,11 +1235,11 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
     .sticker-undo{font-weight:600;font-size:21px;color:var(--accent);background:var(--card);width:44px;min-height:44px;border:1px solid var(--line);border-radius:15px}
 
     .post-text,.comment-bubble .comment-text,.viewer-record-body{word-break:keep-all;overflow-wrap:anywhere}
-    .reply-sticker{display:inline-flex;align-items:center;vertical-align:-.45em;gap:.2em;max-width:calc(100% - .4em);margin:.08em .2em;padding:0 .45em 0 .12em;border-radius:.65em;background:var(--accent2);color:var(--accent);font-weight:700;line-height:1.35;white-space:normal;text-align:center}
-    .reply-sticker .bean{font-size:1.6em}
-    .reply-sticker>span{min-width:0;font-size:max(12px,.875em)}
-    .reply-sticker[data-solo]{display:flex;flex-direction:column;width:fit-content;margin:4px 0;padding:0;background:none}
-    .reply-sticker[data-solo] .bean{font-size:56px}
+    .sticker-group{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 8px;padding-top:8px;white-space:normal}
+    .reply-sticker{width:min(100px,calc(50% - 4px));min-width:0;text-align:center;color:var(--ink);font-size:13px;line-height:1.4;font-weight:700}
+    .reply-sticker:only-child{width:min(116px,100%)}
+    .sticker-group[data-many] .reply-sticker{width:min(84px,calc((100% - 16px)/3))}
+    .reply-sticker .bean{width:100%;height:auto;aspect-ratio:1;margin-bottom:2px}
 .insert-emoji .bean{font-size:34px}
 .insert-emoji{font-size:13px;padding:3px 10px 3px 5px}
 .edit-actions .insert-emoji{padding:2px;gap:1px;letter-spacing:-.04em}
