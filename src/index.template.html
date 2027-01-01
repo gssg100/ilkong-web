@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 일콩 기록 v6.44.0 — 일콩이와 함께하는 주간 질문 -->
+<!-- 일콩 기록 v6.45.0 — 일콩이와 함께하는 주간 질문 -->
 <html lang="ko">
 <head>
   <base target="_top">
@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'; form-action 'self'; connect-src 'self' blob: data: https://areyvrdvnaccebqbigyy.supabase.co https://script.google.com https://script.googleusercontent.com">
   <title>일콩 기록</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="ilkong-release-version" content="6.44.0">
+  <meta name="ilkong-release-version" content="6.45.0">
   <meta name="ilkong-release-date" content="2027-01-01">
   <meta name="theme-color" content="#f5efe6">
   <meta name="mobile-web-app-capable" content="yes">
@@ -34,7 +34,7 @@
       <div class="logo">🌱</div>
       <h1>우리 둘과 일콩의 기록</h1>
       <p class="login-desc">지수와 하콩이 편하게 남기는<br>우리 셋의 작은 기록장</p>
-      <div id="loginVersion" class="login-version">일콩 기록 v6.44.0 · 2027.01.01 업데이트 (KST)</div>
+      <div id="loginVersion" class="login-version">일콩 기록 v6.45.0 · 2027.01.01 업데이트 (KST)</div>
       <div class="users">
         <button type="button" class="user-btn" data-user="JISU" aria-pressed="false">지수</button>
         <button type="button" class="user-btn" data-user="HAKONG" aria-pressed="false">하콩</button>
@@ -45,7 +45,7 @@
       <div class="release-box login-release" aria-label="일콩 기록 업데이트 정보">
         <details class="release-details" id="releaseHistory">
           <summary>버전별 업데이트 내역 보기</summary>
-          <div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.44.0 · 2027.01.01</div>
+          <div id="loginReleaseStamp" class="release-stamp">최신 버전 v6.45.0 · 2027.01.01</div>
         <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul)</p>
           <div id="loginReleaseHistory" class="release-history" aria-label="버전별 변경내역"></div>
         </details>
@@ -58,7 +58,7 @@
   <section id="appPage" class="page hidden">
     <div class="wrap">
       <header class="topbar">
-            <div class="brand"><div class="brand-icon" aria-hidden="true"><i class="bean sprout0"></i></div><button id="versionText" type="button" aria-haspopup="dialog">v6.44.0 · 2027.01.01 업데이트 (KST)<strong>우리 둘과 일콩의 기록<small id="newRelease635" hidden>새 안내</small></strong></button></div>
+            <div class="brand"><div class="brand-icon" aria-hidden="true"><i class="bean sprout0"></i></div><button id="versionText" type="button" aria-haspopup="dialog">v6.45.0 · 2027.01.01 업데이트 (KST)<strong>우리 둘과 일콩의 기록<small id="newRelease635" hidden>새 안내</small></strong></button></div>
           <button id="openNews" type="button" aria-haspopup="dialog"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 10a6.5 6.5 0 0 1 13 0c0 4 2 5 2 7h-17c0-2 2-3 2-7ZM10 20a2.5 2.5 0 0 0 4 0M12 2v1"/></svg><strong id="newsLabel">소식</strong></button>
         <button id="settingsButton" title="계정 및 설정 열기" aria-haspopup="dialog" class="user-chip" type="button">지수</button>
       </header>
@@ -106,6 +106,7 @@
           <button id="homeMonthLater" type="button" aria-label="나중에 더보기에서 보기">나중에</button>
         </div>
         <button id="weeklyPrompt" class="checkup home-weekly hidden" type="button" style="width:100%;cursor:pointer;text-align:center"></button>
+            <div class="links645"><button type="button" class="secondary" id="questionsHome645">질문 모아보기</button><button type="button" class="secondary" id="guideHome645" aria-haspopup="dialog" aria-controls="guidebook">이번 주 가이드</button></div>
         </div>
       </section>
       <section id="homeSummary" class="home-summary" aria-labelledby="homeAgendaTitle">
@@ -118,9 +119,9 @@
         <button id="summaryCheckup" class="home-text-button hidden" type="button">다음 검진일 잡기 <span aria-hidden="true">›</span></button>
 
       </section>
+        <div id="views645" class="library-view hidden" role="group" aria-label="기록 표시 방식"><button id="libraryListView" type="button" aria-pressed="true">기록 목록</button><button id="libraryPhotosView" type="button" aria-pressed="false">사진 모아보기</button><button id="pastQuestions645" type="button" aria-pressed="false">질문 모음</button></div>
       <div id="questionHead" class="question-head hidden"></div>
       <div id="libraryTools" class="library-tools hidden">
-        <div class="library-view" role="group" aria-label="기록 표시 방식"><button id="libraryListView" type="button" aria-pressed="true">기록 목록</button><button id="libraryPhotosView" type="button" aria-pressed="false">사진 모아보기</button></div>
         <div class="duo-tools library-compose"><button class="secondary" id="libraryCompose" type="button">＋ 기록 쓰기</button><button type="button" class="secondary" id="openPastPhotos" aria-haspopup="dialog">지난 사진 채우기</button><button type="button" class="home-text-button hidden" id="restorePhotoSearch">이전 글 목록으로</button></div>
         <div class="library-search-row"><input id="searchInput" type="search" maxlength="300" placeholder="제목·내용·댓글 검색" aria-label="제목·내용·댓글 검색"><button id="toggleLibraryFilters" class="library-filter-toggle" type="button" aria-label="검색 필터" aria-expanded="false" aria-controls="libraryFilterPanel">필터</button></div>
         <div class="filter-strip"><div id="libraryActiveFilters" class="library-active-filters hidden" role="group" aria-label="적용된 조건"></div><button type="button" id="libraryResetNow" class="home-text-button hidden">전체 초기화</button></div>
@@ -157,13 +158,13 @@
     </div>
     <button id="toTop" class="to-top" type="button" aria-label="맨 위로 가기">↑</button>
     <nav class="tabbar" aria-label="주요 메뉴">
-      <div role="tablist" aria-label="기록 화면"><button class="tab active" data-tab="home" type="button" role="tab" aria-selected="true" aria-label="홈"><span>🏠</span>홈</button>
-      <button class="tab" data-tab="records" type="button" role="tab" aria-selected="false" aria-label="기록"><span>📓</span>기록</button>
-      <button class="tab" data-tab="question" type="button" role="tab" aria-selected="false" aria-label="질문"><span>💬</span>질문</button>
-      </div>
-      <button class="tab" data-tab="guide" type="button" aria-haspopup="dialog" aria-controls="guidebook" aria-label="가이드"><span>📚</span>가이드</button>
-      <button class="tab" data-tab="more" type="button" aria-haspopup="dialog" aria-controls="moreSheet" aria-label="더보기"><span>⋯</span>더보기</button>
-    </nav>
+      <div role="tablist" aria-label="기록 화면"><button class="tab active" data-tab="home" type="button" role="tab" aria-selected="true" aria-label="홈"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v9q0 2-2 2h-4v-7H9v7H5q-2 0-2-2Z"/></svg>홈</button>
+        <button class="tab" data-tab="records" type="button" role="tab" aria-selected="false" aria-label="기록"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12q2 0 2 2v16H6a2 2 0 0 1-2-2V5q0-2 2-2ZM4 19q0-2 2-2h14M9 8h6M9 12h4"/></svg>기록</button>
+                </div>
+        <button class="tab" data-tab="write" type="button" aria-haspopup="dialog" aria-controls="write645" aria-label="남기기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>남기기</button>
+        <button class="tab" data-tab="growth" type="button" aria-haspopup="dialog" aria-controls="aiSheet626" aria-label="성장·AI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v14q0 2 2 2h16M7 14l4-5 4 3 6-8M16 4h5v5"/></svg>성장·AI</button>
+        <button class="tab" data-tab="more" type="button" aria-haspopup="dialog" aria-controls="moreSheet" aria-label="더보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M19 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2"/></svg>더보기</button>
+      </nav>
   </section>
 
   <div id="composer" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
@@ -452,7 +453,7 @@
         </nav>
         <div data-page="" id="releaseInfo" class="release-box settings-release" aria-label="앱 버전과 변경내역">
           <h3>앱 업데이트</h3>
-            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.44.0 · 2027.01.01</div>
+            <div id="settingsReleaseStamp" class="release-stamp">최신 버전 v6.45.0 · 2027.01.01</div>
           <p class="release-footnote">업데이트 기준: 한국 시간 (Asia/Seoul) · 오프라인에서도 변경내역을 볼 수 있어.</p>
           <details class="release-details">
             <summary>버전별 업데이트 내역 보기</summary>
@@ -505,7 +506,7 @@
           <p>기록·사진 사본과 별도 환경에서 복원한 결과를 구분해 표시해. 이 기기에서 내보낸 JSON에는 사진이 들어 있지 않아.</p>
           <div id="restoreStatus" class="family-status" role="status">전체 백업 및 사진 복원 확인 전</div>
           <button id="verifyBackup" class="secondary family-option" type="button">백업 점검 결과 확인</button></div>
-        <div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.44.0 · 2027.01.01 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
+        <div class="settings-box" data-page="account" id="accountPanel" tabindex="-1"><h3>연결 · 저장 점검</h3><p id="healthText">화면 v6.45.0 · 2027.01.01 업데이트 · Supabase 초고속 저장 활성화</p><p id="healthDetail" class="upload-note" style="margin-top:8px" role="status" aria-live="polite"></p><button id="retryFeed" class="secondary" type="button">최신 기록 다시 불러오기</button></div>
         <button data-page="account" id="logout" class="danger" type="button">이 기기에서 로그아웃</button>
       </div>
     </div>
@@ -664,13 +665,25 @@
     </div>
   </div>
 
-  <div id="moreSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+  <div id="write645" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="writeTitle645">
+      <div class="sheet">
+        <div class="sheet-head"><button id="closeWrite645" class="icon" type="button" aria-label="남기기 닫기">✕</button><h2 id="writeTitle645">남기기</h2><span></span></div>
+        <div class="form">
+          <button id="writePost645" type="button" class="save">글 남기기</button>
+          <button id="writePhoto645" type="button" class="secondary">사진 남기기</button>
+          <button id="writeLine645" type="button" class="secondary">오늘 한 줄</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="moreSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
     <div class="sheet">
       <div class="sheet-head"><button id="closeMore" class="icon" type="button" aria-label="더보기 닫기">✕</button><h2 id="moreTitle">더보기</h2><span></span></div>
       <div class="form">
         <button type="button" id="aiMore626" class="ai-entry" aria-haspopup="dialog" aria-controls="aiSheet626"><strong>일콩이 성장</strong><b>AI 해설 <span aria-hidden="true">›</span></b></button>
+          <div class="links645"><button type="button" class="secondary" id="questionsMore645">이번 주 질문</button><button type="button" class="secondary" id="guideMore645" aria-haspopup="dialog" aria-controls="guidebook">이번 주 가이드</button></div>
         <section class="more-section" aria-labelledby="shortcutSectionTitle"><h3 id="shortcutSectionTitle">내 바로가기</h3><div id="favoriteShortcuts" class="more-grid"></div>
-          <details class="shortcut-settings"><summary>홈·더보기 바로가기 편집</summary><label>홈 · 소식 옆에 둘 메뉴 1개<select id="homeShortcutSelect" aria-label="홈 소식 옆 바로가기 1개"></select></label><label class="compact-choice637"><input id="compactHome637" type="checkbox">홈 간단히 보기 · 소식 아래 바로가기 한 줄 숨기기</label><fieldset><legend>더보기 상단 메뉴 · 최대 3개</legend><div id="swap629" class="hidden" role="group" aria-label="교체할 메뉴 선택"></div><div id="shortcutChoices" class="shortcut-choices"></div></fieldset><p class="shortcut-save-note">이 기기의 내 계정에 자동으로 저장돼.</p></details>
+          <details class="shortcut-settings"><summary>홈·더보기 바로가기 편집</summary><label>홈 · 성장 옆에 둘 메뉴 1개<select id="homeShortcutSelect" aria-label="홈 성장 옆 바로가기 1개"></select></label><label class="compact-choice637"><input id="compactHome637" type="checkbox">홈 간단히 보기 · 소식 아래 바로가기 한 줄 숨기기</label><fieldset><legend>더보기 상단 메뉴 · 최대 3개</legend><div id="swap629" class="hidden" role="group" aria-label="교체할 메뉴 선택"></div><div id="shortcutChoices" class="shortcut-choices"></div></fieldset><p class="shortcut-save-note">이 기기의 내 계정에 자동으로 저장돼.</p></details>
         </section>
         <section class="more-section" aria-labelledby="moreGroup0"><h3 id="moreGroup0">검진 · 출산 준비</h3><div id="moreCareGrid" class="more-grid">
           <button id="openCheckupNotes" class="more-item" type="button"><span>🏥</span>검진노트</button>

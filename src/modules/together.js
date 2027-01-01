@@ -406,7 +406,11 @@
         var strip=card.querySelector('.photo-strip');
         if(strip)strip.remove();
         if(post.images&&post.images.length)card.querySelector('.post-body').after(photoStrip(post.images));
-        var panel=card.querySelector('.comments-panel'),old=panel.querySelector('.suggestions'),open=old&&old.open;
+        var panel=card.querySelector('.comments-panel');
+        if(!panel)return;
+        panel.latestPost645=post;
+        if(!panel.firstChild)return;
+        var old=panel.querySelector('.suggestions'),open=old&&old.open;
         if(old)old.remove();
         if(post.title==='오늘 한 줄 체크인'&&post.authorId!==currentUserId()){
           suggestReplies(post,panel);

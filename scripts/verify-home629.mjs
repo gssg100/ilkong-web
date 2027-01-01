@@ -89,11 +89,17 @@ test('shared outbox alone does not need the legacy banner, active offline draft 
   assert.ok(el('offlineRetry').disabled);assert.equal(!!el('offlineOpen').disabled,false);
   c.navigator.onLine=true;c.renderOfflineBanner();assert.equal(el('offlineRetry').disabled,false);
 });
-test('tabs select pages while guide and more announce and own dialogs',()=>{
+test('two tabs select pages while write, growth and more own dialogs and guide remains accessible',()=>{
   const nav=html.match(/<nav class="tabbar"[\s\S]*?<\/nav>/)[0];
-  assert.equal(nav.match(/role="tab"/g).length,3);
-  assert.equal(nav.match(/aria-haspopup="dialog"/g).length,2);
-  for(const id of ['moreSheet','guidebook']){
+  assert.equal(nav.match(/role="tab"/g).length,2);
+  assert.equal(nav.match(/aria-haspopup="dialog"/g).length,3);
+  assert.deepEqual(Array.from(nav.matchAll(/data-tab="(\w+)"/g),m=>m[1]),['home','records','write','growth','more']);
+  for(const key of ['Home','More']){
+    assert.ok(html.includes('id="guide'+key+'645" aria-haspopup="dialog" aria-controls="guidebook"'));
+    assert.ok(html.includes('id="questions'+key+'645"'));
+  }
+  assert.ok(html.includes('id="guidebook" class="overlay hidden" role="dialog"'));
+  for(const id of ['moreSheet','aiSheet626','write645']){
     assert.ok(nav.includes('aria-controls="'+id+'"'));
     assert.ok(html.includes('id="'+id+'" class="overlay hidden" role="dialog"'));
   }

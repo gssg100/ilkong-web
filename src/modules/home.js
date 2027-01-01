@@ -204,6 +204,15 @@
             photo.setAttribute('aria-label',blocked?'작성 중인 글 확인':draft?'작성 중인 초안에 사진 추가':'사진');
           }
         }
+        if(el('write645')&&!el('write645').classList.contains('hidden')){
+          var post=el('writePost645'),add=el('writePhoto645'),one=el('writeLine645');
+          post.disabled=add.disabled=busy;
+          one.disabled=line.disabled;
+          add.classList.toggle('hidden',queued);
+          text(post,draft||queued||busy?button.textContent:'글 남기기');
+          text(add,draft||blocked?photo.getAttribute('aria-label'):'사진 남기기');
+          text(one,checkin?'한 줄 이어 쓰기':'오늘 한 줄');
+        }
         if(state.activeTab==='question')syncQuestionDraftAction();
         var message=state.saving?'기록을 저장하는 중이야.'
           :queued||state.pendingRestored?''

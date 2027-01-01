@@ -326,7 +326,7 @@
         ['checkupSave','checkupClear','checkupDateInput'].forEach(function(id){if(el(id))el(id).disabled=false;});
         hide(el('settings'));
         hide(el('composer'));
-        hide(el('checkin'));
+        hide(el('checkin'));hide(el('write645'));
         hide(el('toast'));
         stopKickTimer();
         hide(el('kickCounter'));

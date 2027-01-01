@@ -8,8 +8,8 @@ const source=['home','nursery','outbox','stickers','poststickers'].map(name=>
 
 function element(){
   const root={children:[],dataset:{},attributes:{},textContent:'',value:'',
-    setAttribute(k,v){this.attributes[k]=v;},appendChild(n){this.children.push(n);},
-    replaceChildren(...nodes){this.children=nodes;},classList:{toggle(k,v){root[k]=v;}}};
+    getAttribute(k){return this.attributes[k];},setAttribute(k,v){this.attributes[k]=v;},appendChild(n){this.children.push(n);},
+    replaceChildren(...nodes){this.children=nodes;},classList:{toggle(k,v){root[k]=v;},contains(k){return !!root[k];}}};
   return root;
 }
 function setup(store=new Map()){
@@ -46,13 +46,15 @@ test('home and records use one unambiguous action for a queued post until the qu
   for(const body of ['','가상 초안']){
     el('postBody').value=body;
     state.offlineQueued=true;c.renderHomeRecord();
-    for(const id of ['quickWrite','libraryCompose'])assert.equal(el(id).textContent,'전송 대기 글 확인');
+    for(const id of ['quickWrite','libraryCompose','writePost645'])assert.equal(el(id).textContent,'전송 대기 글 확인');
     assert.equal(el('quickPhoto').hidden,true);
+    assert.equal(el('writePhoto645').hidden,true);
     assert.equal(el('homeRecordStatus').textContent,'');
     state.offlineFlushBusy=true;c.renderHomeRecord();
-    for(const id of ['quickWrite','quickPhoto','libraryCompose'])assert.equal(el(id).disabled,true);
+    for(const id of ['quickWrite','quickPhoto','libraryCompose','writePost645','writePhoto645'])assert.equal(el(id).disabled,true);
     state.offlineFlushBusy=state.offlineQueued=false;c.renderHomeRecord();
     assert.equal(el('quickPhoto').hidden,false);
+    assert.equal(el('writePhoto645').hidden,false);
     assert.equal(el('quickPhoto').attributes['aria-label'],body?'작성 중인 초안에 사진 추가':'사진');
     assert.equal(el('quickWrite').textContent,body?'이어서 쓰기':'기록 남기기');
   }

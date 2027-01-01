@@ -667,11 +667,20 @@
             var button=el('feed').querySelector('.memory-tile[data-photo="'+cssEscape(album.rows[index].photoId)+'"] .memory-card');
             if(!button)return;
             button.focus({preventScroll:true});
-            // WebKit은 포커스를 옮긴 직후 이전 스크롤 위치를 복구할 수 있다.
-            requestAnimationFrame(function(){
-              if(document.activeElement!==button||state.viewerAlbum||!el('photoViewer').classList.contains('hidden'))return;
+            // The browser can restore the old scroll position after the first frame.
+            function reveal(){
+              if(document.activeElement!==button||state.viewerAlbum||!el('photoViewer').classList.contains('hidden')||!albumPhotoPost(album,index))return;
               var box=button.getBoundingClientRect();
-              if(box.top<76||box.bottom>window.innerHeight-74)button.scrollIntoView({block:'center'});
+              if(box.top<76||box.bottom>window.innerHeight-74){
+                button.scrollIntoView({block:'center',behavior:'instant'});
+                return true;
+              }
+            }
+            requestAnimationFrame(function(){
+              var before=window.scrollY;
+              if(reveal()&&window.scrollY!==before)requestAnimationFrame(function(){
+                if(window.scrollY===before)reveal();
+              });
             });
           },0);
           return;

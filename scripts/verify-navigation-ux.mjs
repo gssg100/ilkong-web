@@ -75,8 +75,8 @@ test('record-only search, comments and date filters do not leak into home or que
 test('home summary is hidden on record/question tabs and restored when returning home', () => {
   const state = { ...baseState(), activeTab: 'home', recordSegment: 'ALL', home: { posts } };
   const classes = {};
-  const tabs = ['home', 'records', 'question', 'guide', 'more'].map((tab) => ({
-    getAttribute: () => tab,
+  const tabs = ['home', 'records', 'write', 'growth', 'more'].map((tab,index) => ({
+    getAttribute: name => name==='role'?(index<2?'tab':null):tab,
     classList: { toggle(name, value) { if (name === 'active') this.active = value; } },
     setAttribute(name, value) { if (name === 'aria-selected') this.selected = value; },
   }));
@@ -86,7 +86,7 @@ test('home summary is hidden on record/question tabs and restored when returning
     el(id) { return classes[id] ||= { classList: { hidden: false, toggle(name, hidden) { if (name === 'hidden') this.hidden = hidden; } } }; },
     openGuidebook() { throw new Error('should not open guide'); },
     openOverlaySheet() { throw new Error('should not open sheet'); },
-    syncSegUI() {}, renderQuestionHead() {}, ensureAllPostsForLibrary() {}, renderPosts() {},
+    syncSegUI() {}, syncLibraryView() {}, renderQuestionHead() {}, ensureAllPostsForLibrary() {}, renderPosts() {},
     captureFeedView: () => ({ scrollY: 0 }), restoreFeedView() {},
     window: { scrollTo() {} },
   });
@@ -96,7 +96,9 @@ test('home summary is hidden on record/question tabs and restored when returning
   c.activateTab('question');
   assert.equal(classes.homeSummary.classList.hidden, true);
   assert.equal(classes.questionHead.classList.hidden, false);
-  assert.equal(tabs[2].selected, 'true');
+  assert.equal(tabs[1].selected, 'true');
+  assert.equal(tabs[0].selected, 'false');
+  for(const action of tabs.slice(2))assert.equal(action.selected,undefined);
   c.activateTab('home');
   assert.equal(classes.homeSummary.classList.hidden, false);
   assert.equal(classes.libraryTools.classList.hidden, true);
@@ -244,8 +246,8 @@ test('switching tabs restores the last reading position; reselecting clears it',
   const state = { ...baseState(), activeTab: 'home', home: { posts }, tabViews: {}, recordSegment: 'ALL' };
   let y = 930;
   const restored = [], scrolled = [], rendered = [];
-  const tabs = ['home', 'records', 'question'].map((name) => ({
-    getAttribute: () => name,
+  const tabs = ['home', 'records', 'write', 'growth', 'more'].map((name,index) => ({
+    getAttribute: key => key==='role'?(index<2?'tab':null):name,
     classList: { toggle() {} },
     setAttribute() {},
   }));
@@ -256,7 +258,7 @@ test('switching tabs restores the last reading position; reselecting clears it',
     el(id) { return elements[id] ||= { classList: { toggle() {} } }; },
     captureFeedView: () => ({ scrollY: y }),
     restoreFeedView: (view, tab) => restored.push({ tab, y: view.scrollY }),
-    syncSegUI() {}, renderQuestionHead() {}, ensureAllPostsForLibrary() {},
+    syncSegUI() {}, syncLibraryView() {}, renderQuestionHead() {}, ensureAllPostsForLibrary() {},
     renderPosts: () => rendered.push(true),
     window: { scrollTo(value) { scrolled.push(value); } },
   });
@@ -413,6 +415,6 @@ test('past questions appear immediately after this week, followed by the shared 
   previous.onclick();assert.equal(actions[0][0],'1970-01-08');assert.equal(actions[0][3],previous);
   c.today=()=>0;const empty=node('box');c.renderQuestionCalendar(empty);
   assert.deepEqual(empty.children,[shared]);
-  assert.match(html,/<summary>홈·더보기 바로가기 편집<\/summary><label>홈 · 소식 옆에 둘 메뉴 1개<select id="homeShortcutSelect"/);
+  assert.match(html,/<summary>홈·더보기 바로가기 편집<\/summary><label>홈 · 성장 옆에 둘 메뉴 1개<select id="homeShortcutSelect"/);
   assert.match(html,/<legend>더보기 상단 메뉴 · 최대 3개<\/legend>/);
 });

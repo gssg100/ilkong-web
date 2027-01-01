@@ -43,7 +43,7 @@ test('agenda moves next to growth without detaching the focused date or insertin
   assert.deepEqual(inserted,['dated','empty']);
 });
 test('photo action keeps its icon while adapting to writing, editing, and waiting states',()=>{
-  const nodes={},el=id=>nodes[id]??={dataset:{},classList:{toggle(k,v){this[k]=v;}},setAttribute(k,v){this[k]=v;}};
+  const nodes={},el=id=>nodes[id]??={dataset:{},classList:{toggle(k,v){this[k]=v;},contains(k){return !!this[k];}},setAttribute(k,v){this[k]=v;},getAttribute(k){return this[k];}};
   const state={session:{},homeFromSnapshot:true};
   const ctx=vm.createContext({el,state,text:(n,t)=>n.textContent=t,today:()=> '2027-01-01'});
   vm.runInContext(home,ctx);
@@ -56,5 +56,7 @@ test('photo action keeps its icon while adapting to writing, editing, and waitin
     assert.equal(photo.firstChild,icon);
     assert.equal(photo.lastChild.nodeValue.trim(),label);
     assert.equal(photo.classList.hidden,queued);
+    assert.equal(el('writePhoto645').classList.hidden,queued);
+    assert.equal(el('writePhoto645').textContent,edit?'작성 중인 글 확인':draft?'작성 중인 초안에 사진 추가':'사진 남기기');
   }
 });

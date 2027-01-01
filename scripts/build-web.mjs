@@ -141,12 +141,27 @@ function propertyAlias(i){
 }
 // Two suffix positions also allow a digit next to a letter. These names
 // are distinct from the all-letter property aliases and the decimal ids.
-function valueAlias(index){
+function valueAlias(index,free){
+  if(index<10)return '$'+index;
+  if(index-10<free.length)return free[index-10];
+  index-=free.length;
   if(index<100)return '$'+index;
   const n=index-100,slot=Math.floor(n/letters.length);
   if(slot>=20)return '$'+(index-20*letters.length);
   const digit=String(slot%10),letter=letters[n%letters.length];
   return '$'+(slot<10?digit+letter:letter+digit);
+}
+// A mixed-case pair or a letter followed by a digit can never be a keyword,
+// a property alias or a dollar-prefixed fallback. Reserve names even when
+// found only in comments or strings so source expansion stays unambiguous.
+function freeValueNames(source){
+  if(/\\u(?:00[34567][\da-fA-F]|\{0*[34567][\da-fA-F]\})/.test(source))return [];
+  const used=new Set(source.match(/\b[a-zA-Z][a-zA-Z0-9]\b/g)),free=[];
+  for(const a of letters){
+    const other=a<'a'?letters.slice(0,26):letters.slice(26);
+    for(const b of other+'0123456789')if(!used.has(a+b))free.push(a+b);
+  }
+  return free;
 }
 if(properties.length>letters.length*(letters.length+1)||new Set(properties).size!==properties.length)throw Error('Invalid property alias table');
 // Keep the first 52 names. Use a shorter constant for later properties only
@@ -203,10 +218,10 @@ export function compactDomCalls(source){
       if(value)counts.set(value,(counts.get(value)||0)+1);
     }
   });
-  const aliases=propertyNames(source);
+  const aliases=propertyNames(source),free=freeValueNames(source);
   let constants='const '+properties.map(name=>aliases.get(name)+"='"+name+"'").join(',');
   for(const [value,n] of [...counts].sort((a,b)=>b[1]-a[1])){
-    const alias=valueAlias(values.size+2);
+    const alias=valueAlias(values.size+2,free);
     const entry=','+alias+"='"+value+"'";
     if((Buffer.byteLength(value)+2-alias.length)*n<=Buffer.byteLength(entry))continue;
     values.set(value,alias);constants+=entry;

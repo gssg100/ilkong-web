@@ -122,6 +122,24 @@ test('close returns to the latest photo, including when a new tile replaced it',
   assert.equal(focused.at(-1),replaced);assert.equal(scrolled.length,0);
   step();assert.equal(scrolled.at(-1),replaced);
 });
+test('after a browser scroll reset, retry only once for the same tile and same collection',()=>{
+  for(const mode of ['reset','moved','new-focus','filter','visible']){
+    const {open,c,step,focused}=setup();
+    c.window.scrollY=0;
+    open(0);c.moveViewer(1);c.closePhotoViewer();step();
+    const button=focused.at(-1);
+    let calls=0;
+    button.scrollIntoView=()=>{calls++;c.window.scrollY=456;};
+    step();
+    assert.equal(calls,1);
+    c.window.scrollY=mode==='moved'?123:0;
+    if(mode==='filter')c.state.signature='changed';
+    if(mode==='new-focus')c.document.activeElement=null;
+    if(mode==='visible')button.getBoundingClientRect=()=>({top:200,bottom:300});
+    step();
+    assert.equal(calls,mode==='reset'?2:1);
+  }
+});
 test('return scroll is cancelled when focus moves elsewhere before paint',()=>{
   const {open,c,step,scrolled}=setup();
   open(0);c.moveViewer(1);c.closePhotoViewer();step();

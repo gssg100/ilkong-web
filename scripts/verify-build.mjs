@@ -26,7 +26,7 @@ function expandDomCalls(script){
   assert.ok(declaration);
   const names=new Map();
   for(const part of declaration[1].split(',')){
-    assert.match(part,/^(?:\$(?:[a-zA-Z]{1,2}|\d[a-zA-Z]|[a-zA-Z]\d|\d+)|[A-Z]{2})='[a-zA-Z0-9가-힣. #?!:_·…()_-]+'$/);
+    assert.match(part,/^(?:\$(?:[a-zA-Z]{1,2}|\d[a-zA-Z]|[a-zA-Z]\d|\d+)|[A-Z]{2}|[a-z][A-Z0-9]|[A-Z][a-z0-9])='[a-zA-Z0-9가-힣. #?!:_·…()_-]+'$/);
     const [key,value]=part.split('=');
     assert.ok(!names.has(key));
     names.set(key,value.slice(1,-1));
@@ -34,7 +34,8 @@ function expandDomCalls(script){
   const body=script.slice(header.length+declaration[0].length);
   // An arbitrary five- or six-byte sequence, including "[$H]", can occur by
   // coincidence inside the base-90 HEIF archive. Compare it verbatim.
-  return header+body.replace(/unpack90\('[^']*'\)|(\$(?:\d[a-zA-Z]|[a-zA-Z]\d|[2-9]\d*|[01]\d+))|\[(\$[a-zA-Z]{1,2}|[A-Z]{2})\]/g,(all,id,key)=>{
+  return header+body.replace(/unpack90\('[^']*'\)|(\$(?:\d[a-zA-Z]|[a-zA-Z]\d|[2-9]\d*|[01]\d+))|\[(\$[a-zA-Z]{1,2}|[A-Z]{2})\]|\b([a-z][A-Z0-9]|[A-Z][a-z0-9])\b/g,(all,id,key,short)=>{
+    if(short)return names.has(short)?"'"+names.get(short)+"'":all;
     if(id){assert.ok(names.has(id));return "'"+names.get(id)+"'";}
     if(!key||(!key.startsWith('$')&&!names.has(key)))return all;
     assert.ok(names.has(key));
@@ -155,9 +156,29 @@ test('id aliases share only names and leave strings, member calls and repeated l
   assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
   assert.throws(()=>compactDomCalls(src.replace('var hits','var $2')),/Reserved id/);
 });
+test('two-character labels avoid locals, object keys, parameters, globals and quoted text',()=>{
+  const rows=Array.from({length:1900},(_,i)=>"'선택 항목 "+i+"'").join(',');
+  const src=["    (function () {","      'use strict';",
+    "var aA=1,obj={aB:2},word='aC';",
+    "function sum(aD){return aA+obj.aB+aD+aE+a0+Aa;}",
+    "var one=["+rows+"],two=["+rows+"],three=["+rows+"];",
+    "return [sum(3),word,one,two,three].join('|');","    })();"].join('\n');
+  const out=compactDomCalls(src),globals={aE:4,a0:5,Aa:6};
+  assert.ok(out.includes("aF='선택 항목 8'"));
+  assert.ok(out.includes("a1='선택 항목 ")&&out.includes("Ab='선택 항목 ")&&out.includes("$10='선택 항목 "));
+  assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
+  assert.equal(vm.runInNewContext(out,globals),vm.runInNewContext(src,globals));
+  for(const name of ['\\u0061A','a\\u{000041}','a\\u0030']){
+    const escaped=src.replace('var aA=','var '+name+'=');
+    const built=compactDomCalls(escaped);
+    assert.ok(built.includes("$10='선택 항목 8'"));
+    assert.equal(expandDomCalls(compactScript(built)),compactScript(escaped));
+  }
+});
 test('mixed id aliases round-trip every boundary before returning to decimal ids',()=>{
   const rows=Array.from({length:1150},(_,i)=>"'선택 항목 "+i+"'").join(',');
   const src=["    (function () {","      'use strict';",
+    "var a\\u0041=1;",
     "var one=["+rows+"],two=["+rows+"],three=["+rows+"];",
     "var lookup={},values=one.map(function(x,i){lookup[x]=i;return lookup[two[i]]+lookup[three[i]];});",
     "return values.join(',')+'a'.replace(/(a)/,'$1');","    })();"].join('\n');

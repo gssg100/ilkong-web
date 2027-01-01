@@ -4,13 +4,19 @@
         return {query:state.searchQuery||'',author:segment==='JISU'||segment==='HAKONG'?segment:'',favorite:!!state.recordFavorite||segment==='FAVORITE',photo:state.recordView==='photos'||segment==='PHOTO'||category==='PHOTO',trip:!!state.recordTrip||segment==='TRIP',category:category.indexOf('CAT:')===0?category.slice(4):'',mood:category.indexOf('MOOD:')===0?category.slice(5):'',month:state.monthFilter||'',from:state.rangeFrom||'',to:state.rangeTo||''};
       }
       function syncLibraryView(){
-        var photos=state.recordView==='photos';
-        el('libraryListView').setAttribute('aria-pressed',photos?'false':'true');
-        el('libraryPhotosView').setAttribute('aria-pressed',photos?'true':'false');
+        var question=state.activeTab==='question',photos=state.recordView==='photos';
+        el('libraryListView').setAttribute('aria-pressed',photos||question?'false':'true');
+        el('libraryPhotosView').setAttribute('aria-pressed',photos&&!question?'true':'false');
+        el('pastQuestions645').setAttribute('aria-pressed',question?'true':'false');
       }
       function selectLibraryView(view){
         if(state.recordFilterDraft)closeLibraryDraft();
         state.recordView=view==='photos'?'photos':'list';
+        if(state.activeTab==='question'){
+          if(state.tabViews)delete state.tabViews.records;
+          activateTab('records');
+          return;
+        }
         syncLibraryView();
         renderPosts(state.home&&state.home.posts||[]);
       }

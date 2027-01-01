@@ -138,10 +138,19 @@
     #guidebook summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
     .guide-range{color:var(--muted);font-size:11px;font-weight:400;margin-left:4px}
     .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:46;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--safe-bottom);box-shadow:0 -4px 18px rgba(51,45,39,.07)}
-    .tab{flex:1;border:0;background:transparent;color:var(--muted);padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;min-height:56px;-webkit-tap-highlight-color:transparent}
-    .tab span{font-size:21px;line-height:1;transition:transform .12s ease}
+    .tab{flex:1;min-width:0;justify-content:center;border:0;background:transparent;color:var(--muted);padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;min-height:56px;-webkit-tap-highlight-color:transparent}
+    .tab svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s ease}
     .tab.active{color:var(--accent)}
-    .tab.active span{transform:translateY(-2px)}
+    .tab.active svg{transform:translateY(-2px)}
+    .tab[data-tab="write"]{color:var(--accent);padding-block:3px 6px}
+    .tab[data-tab="write"] svg{width:32px;height:32px;padding:4px;color:var(--on-accent);background:var(--accent);border-radius:50%}
+    .links645{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+    .links645 button{min-height:44px;font-size:14px;font-weight:700;padding:6px 3px}
+    #moreSheet .links645{margin-bottom:16px}
+    #write645{align-items:flex-end}
+    #write645 .sheet{height:auto;max-height:90%;padding-top:0;border-radius:24px 24px 0 0}
+    #write645 .form{display:grid;gap:10px}
+    #write645 .form button{min-height:52px;font-size:16px;font-weight:700}
     .segbar{display:flex;gap:7px;margin:6px 16px 10px;overflow-x:auto;scrollbar-width:none}
     .segbar::-webkit-scrollbar{display:none}
     .seg{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 15px;color:var(--ink);font-weight:700;font-size:13px;min-height:38px}
@@ -275,8 +284,8 @@
     .chk-field span,.field label,.chk-sub{font-size:13px}.chk-field input,.chk-field select{font-size:16px;min-height:44px}
     .hl-pill,.comment-action,.reaction-btn,.comment-toggle,.mood-btn,.seg,.comment-send,.note-actions button,.post-action,.reply-target button{min-height:44px;min-width:44px}
     .hl-pill{font-size:14px;padding:10px 13px}.engagement-top{flex-wrap:wrap}.comment-action{font-size:13px}
-    .library-view{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:10px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
-    .library-view button{min-height:44px;padding:8px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:14px}
+    .library-view{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:4px;padding:4px;margin:0 16px 10px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+    .library-view button{min-height:44px;padding:8px 2px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:14px}
     .library-view button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
     .library-period{display:grid;grid-template-columns:max-content minmax(0,124px) minmax(0,152px);align-items:center;gap:6px 8px;margin:9px 0;color:var(--muted);font-size:13px}
     .library-period>label{font-weight:750}.library-period select,.library-period input{width:100%;min-height:44px;padding:8px;font-size:14px}
@@ -1159,7 +1168,7 @@ button.bean-scene[aria-pressed=false]::after{content:'＋';color:var(--accent);f
       #reportSections628 b{font-size:13px;color:var(--accent)}
       @media(min-width:650px){#reportSections628{grid-template-columns:repeat(2,minmax(0,1fr))}#reportSections628 article:only-child{grid-column:1/-1}}
 @media(max-width:360px){#reportSheet628 .sheet-head h2{font-size:16px}.rp-nav strong{font-size:14px}.rp-nav span{font-size:12px}.rp-nav{gap:3px}}
-    .tabbar>[role=tablist]{display:flex;flex:3}
+    .tabbar>[role=tablist]{display:flex;flex:2;min-width:0}
     .home-pair629{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
     #homeUpdates .home-pair629 button{margin:0;min-height:59px;border:1px solid var(--line);border-radius:14px;padding:7px 10px;background:var(--card);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
     .home-pair629 .home-shortcut{gap:1px 6px}
