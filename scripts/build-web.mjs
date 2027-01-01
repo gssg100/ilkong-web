@@ -213,7 +213,21 @@ const helpers=[
   'invalidateHomeResponses','cssEscape','restoreDialogFocus','imageRequestKey','cancelDraftSave',
   'renderHomeRecord','pagedResponseIsCurrent','pagedRequest','pagedCache','scheduleDraftSave',
   'renderPosts','pushOwner','storeNoteDraft','isPersistentImageDataUrl','checkinDraftKey',
-  'rememberCommentDraft','previewText','paintNewsSummary','checkPushSubscriptionStatus'
+  'rememberCommentDraft','previewText','paintNewsSummary','checkPushSubscriptionStatus',
+  'persistPendingSave','readCareQueue','setEngagementBusy','renderHomeSummary','shortcutPreferences',
+  'loadPreparationPlan','editPreparationTask','refreshHome','postStickerText','idbRemove',
+  'yearIsActive','validClientRequestId','guideActive626','scheduleCareFlush','renderMoodChoices',
+  'renderCareQueue','renderBirthPlan','writeThreadDraft','renderLaborTimer','photoTargetReady',
+  'reportFresh628','renderPreviews','pastActive','isPhotoDay','hasComposerContent','findPost',
+  'context638','searchHighlightedHtml','formatOperationalTime','fillHealthFormForDate',
+  'renderPreparationCareForm','renderChecklist','fingerprintHome','overlayOpen','askDraftExit',
+  'stopLapsePlay','monthDraftKey','markPushIssue','clearCompositionWatchdog','weeklyQuestion',
+  'updateEngagement','reportReady628','renderPastRows','pendingSaveKey','noteForDate',
+  'persistentImageKey','persistKickSession','observeImage','noteFormData','pendingSnapshot',
+  'reloadRecords','openMonth','renderCheckupSettings','configureComposerMode','renderReplyTarget',
+  'renderLaborResume','renderKickCounter','recordSearchQuery','renderLoadMore','openAIGuide626',
+  'completedLabor','checklistMoney','openWeeklyAnswer','careQueueKey','setViewerRecordMode',
+  'rememberImageMemory','persistLaborSession','viewReport628','reactionQuote','monthCanLeave'
 ];
 function helperAliases(source){
   const out=new Map();
@@ -223,7 +237,7 @@ function helperAliases(source){
   for(const m of source.matchAll(/(?:\bfunction(?:\s{2,}|[\t\n]|\s*\*+\s*)|\.\s+)([a-zA-Z]\w*)\s*\(/g))available.delete(m[1]);
   for(const m of source.matchAll(/[$\u200c\u200d\p{ID_Continue}]+/gu)){
     const name=m[0];
-    if(/^_[a-zA-Z0-9]$/.test(name))used.add(name);
+    if(/^(?:_[a-zA-Z0-9]|[a-zA-Z]_)$/.test(name))used.add(name);
     if(!available.has(name))continue;
     if(source[m.index+name.length]!=='('){available.delete(name);continue;}
     if(source.endsWith('function ',m.index)){
@@ -231,7 +245,8 @@ function helperAliases(source){
       declared.add(name);
     }else if(/^\([^()]*\)\s*\{/.test(source.slice(m.index+name.length,m.index+name.length+240)))available.delete(name);
   }
-  const free=Array.from(letters+'0123456789',c=>'_'+c).filter(x=>!used.has(x));
+  const free=Array.from(letters+'0123456789',c=>'_'+c)
+    .concat(Array.from(letters,c=>c+'_')).filter(x=>!used.has(x));
   for(const name of available)if(declared.has(name)&&out.size<free.length)out.set(name,free[out.size]);
   return out;
 }

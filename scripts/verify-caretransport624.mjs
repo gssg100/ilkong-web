@@ -47,11 +47,26 @@ test('only the dedicated consent view may request postnatal explanations',()=>{
   assert.doesNotMatch(ui,/api\.openai|localStorage|sessionStorage|innerHTML|console\.|\.insertAdjacentHTML|\.submit\(/);
   assert.equal(ui.split("callApi('apiCareExplainV626'").length,2);
 });
-test('revision supplied to consent is from the completed page set, including restart',async()=>{
-  const page=(id,revision,more,total=1)=>({posts:[{id,body:'08:00 · 5kg',recordDate:'2025-03-01',title:'[육아] 성장'}],total,hasMore:more,nextOffset:1,revision});
-  const pages=[page('a','r1',true,2),page('b','r2',false,2),page('c','r3',false)];
-  const job={}, c=vm.createContext({pagedRequest:async()=>pages.shift()});
+test('only direct transport can fetch care measurements, never the legacy adapter',async()=>{
+  for(const flag of ['SUPABASE_PRIMARY_WRITE_CUTOVER','SUPABASE_DIRECT_ROLLOUT','allowlist','network','ok']){
+    const {c,sent}=setup(),fn='apiCareSeriesV648';
+    if(flag==='allowlist')delete c.SUPABASE_DIRECT_FUNCTIONS[fn];
+    else if(flag==='network')c.error=Object.assign(Error('gateway'),{code:'SERVER'});
+    else if(flag!=='ok')c[flag]=false;
+    const req=c.callApi(fn,['obsolete','life'],24000);
+    if(flag==='ok')await req;else await assert.rejects(req,flag==='network'?/gateway/:/성장/);
+    assert.equal(sent.length,flag==='network'||flag==='ok'?1:0);
+    if(sent.length)assert.deepEqual(JSON.parse(JSON.stringify(sent[0].req)),{op:'direct_call',token:'fake-direct',fn,args:['life'],requestId:'fake-action'});
+  }
+});
+test('consent receives the completed snapshot revision after a conflict',async()=>{
+  const job={mode:'growth',birth:'2025-01-01',end:'2025-05-03'},state={session:{token:'fixture'}};
+  let count=0;
+  const c=vm.createContext({state,unwrap:r=>r,callApi:async()=>{
+    if(!count++)throw Object.assign(Error('changed'),{code:'CONFLICT'});
+    return {mode:job.mode,birth:job.birth,asOf:job.end,revision:'r3',total:1,rows:[['2025-03-01',0,'08:00 · 5kg']]};
+  }});
   vm.runInContext(read('carepanel'),c);
-  const rows=await c.carePages623({query:'[육아] 성장',from:'2025-01-01',to:'2025-05-03'},()=>true,job);
-  assert.equal(job.revision,'r3');assert.equal(rows.length,1);assert.equal(rows[0].id,'c');
+  const rows=await c.carePages623({from:job.birth,to:job.end},()=>true,job);
+  assert.equal(job.revision,'r3');assert.equal(rows.length,1);assert.equal(rows[0].body,'08:00 · 5kg');assert.equal(count,2);
 });

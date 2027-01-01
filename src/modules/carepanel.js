@@ -16,45 +16,27 @@
         el('careTools623').classList.toggle('hidden',!birth);
       }
       function carePages623(filters,current,job){
-        var changes=0;
-        function read(){
-          var rows=[],ids=new Set(),revision,total;
-          function restart(){
-            if(++changes>1)throw new Error('changed');
-            return read();
-          }
-          function part(offset){
+        var growth=job.mode==='growth',types=['성장','수유','기저귀','수면'];
+        function read(retry){
+          if(!current())return Promise.resolve(null);
+          return callApi('apiCareSeriesV648',[state.session.token,job.mode],24000).then(unwrap).then(function(data){
             if(!current())return null;
-            return pagedRequest('search_posts',{filters:filters,offset:offset,limit:50}).then(function(page){
-              if(!current())return null;
-              if(!page||!Array.isArray(page.posts)||page.posts.length>50||!Number.isSafeInteger(page.total)||page.total<0)throw new Error('invalid');
-              if(offset&&(revision!==page.revision||total!==page.total))return restart();
-              total=page.total;revision=page.revision;
-              for(var i=0;i<page.posts.length;i++){
-                var p=page.posts[i];
-                if(!p||!p.id||ids.has(p.id))return restart();
-                ids.add(p.id);
-                if(p.status==='삭제'||p.recordDate<filters.from||p.recordDate>filters.to||typeof p.body!=='string')continue;
-                if(!/^\[육아\] (성장|기저귀|수유|수면)$/.test(p.title))continue;
-                var isGrowth=p.title==='[육아] 성장';
-                if(isGrowth!==(filters.query==='[육아] 성장'))continue;
-                var lines=p.body.split(/\r?\n/,2),body=lines[0];
-                if(isGrowth&&lines[1]&&/^\[측정\] (병원|집|장소 미상) · (누운 키|선 키|방식 미상)(?: · 머리둘레 [\d.]{1,8}cm)?$/.test(lines[1]))body+='\n'+lines[1];
-                rows.push({id:p.id,title:p.title,recordDate:p.recordDate,body:body});
-              }
-              var next=offset+page.posts.length;
-              if(next>total||!!page.hasMore!==(next<total))return restart();
-              if(!page.hasMore){
-                if(job)job.revision=revision;
-                return rows;
-              }
-              if(!revision||!page.posts.length||Number(page.nextOffset)!==next)return restart();
-              return part(next);
+            if(!data||data.mode!==job.mode||data.birth!==job.birth||data.asOf!==job.end||
+               typeof data.revision!=='string'||!data.revision||!Array.isArray(data.rows)||data.total!==data.rows.length)throw Error();
+            var rows=data.rows.map(function(row){
+              if(!Array.isArray(row)||row.length!==3||typeof row[0]!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(row[0])||
+                 row[0]<filters.from||row[0]>filters.to||!Number.isInteger(row[1])||!types[row[1]]||(row[1]===0)!==growth||
+                 typeof row[2]!=='string'||row[2].length>140||/[\r\n]/.test(growth?row[2].replace('\n[측정] ',''):row[2]))throw Error();
+              return {title:'[육아] '+types[row[1]],recordDate:row[0],body:row[2]};
             });
-          }
-          return part(0);
+            job.revision=data.revision;
+            return rows;
+          }).catch(function(error){
+            if(retry&&error&&error.code==='CONFLICT'&&current())return read(false);
+            throw error;
+          });
         }
-        return read();
+        return read(true);
       }
       function careOpen623(mode,refresh,preview){
         var c=state.nursery,birth=careBirth623(),end=today(),root=el('carePanel623');
@@ -66,7 +48,7 @@
         var toggle=el(growth?'openGrowth623':'openLife623');
         toggle.setAttribute('aria-expanded','true');
         var first=new Date((calendarDay(end)-14)*86400000).toISOString().slice(0,10);
-        var filters={from:growth||birth>first?birth:first,to:end,query:growth?'[육아] 성장':'[육아]'};
+        var filters={from:growth||birth>first?birth:first,to:end};
         function active(){
           if(!careCurrent(c)||state.logoutBusy||job!==c.comparison||el('nursery').classList.contains('hidden'))return false;
           if(end!==today()||birth!==careBirth623()){careSync623(true);return false;}

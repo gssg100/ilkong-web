@@ -19,7 +19,10 @@
             if(!field)syncCareControls(c);
           }
         }
-        if(c.day&&limit&&limit!==now)reloadCareDay(c);
+        if(c.day&&limit&&limit!==now){
+          if(c.dayJob&&c.dayJob.defer)loadCareDay(c,now,true);
+          else reloadCareDay(c);
+        }
         if(c.comparison&&c.comparison.end!==now&&typeof careSync623==='function')careSync623(true);
       }
       function reloadCareDay(c){
@@ -216,8 +219,11 @@
           }
         }
         if(typeof careSync623==='function')careSync623(true);
-        loadCare(c,false);
-        loadCareDay(c,today());
+        // A comparison has its own compact source. Leave the separate history
+        // and daily total ready to open without loading either in the background.
+        var compare=preview&&!filter;
+        loadCare(c,false,compare);
+        loadCareDay(c,today(),compare);
         renderCareQueue();if(!preview)flushCareQueue();
       }
       function closeNursery(){
@@ -511,14 +517,14 @@
         if(data.legacy)notes.push('이전 방식으로 쓴 글 '+data.legacy+'건은 합계에서 뺐어.');
         return notes.join(' ');
       }
-      function loadCareDay(c,day){
+      function loadCareDay(c,day,defer){
         if(!c||!careCurrent(c)||state.logoutBusy||el('nursery').classList.contains('hidden'))return;
         var field=el('careSummaryDay'),now=today(),body=el('careDailyBody'),note=el('careDailyNote'),retry=el('careDayRetry');
         if(!isFinite(calendarDay(day))||day<'2000-01-01'||day>now){
           field.value=c.day||now;
           toast('2000년부터 오늘까지의 날짜를 골라 줘.');return;
         }
-        var job=c.dayJob={};
+        var job=c.dayJob={defer:!!defer};
         function active(){return careCurrent(c)&&!state.logoutBusy&&c.dayJob===job&&!el('nursery').classList.contains('hidden');}
         function paint(change){
           var restore=careListAnchor();
@@ -533,14 +539,17 @@
           });
         }
         paint(function(){
-          if(c.day!==day){c.hasDay=false;body.replaceChildren();}
+          if(defer||c.day!==day){c.hasDay=false;body.replaceChildren();}
           c.day=day;field.min='2000-01-01';field.max=now;field.value=day;
           el('carePrevDay').disabled=day===field.min;
           el('careNextDay').disabled=day===now;
           el('careToday').disabled=day===now;
+          text(retry,defer?'하루 요약 보기':'하루 요약 다시 불러오기');
+          if(defer){text(note,'');show(retry);return;}
           hide(retry);
           text(note,c.hasDay?'지난 합계 · 새로 확인 중…':'하루 요약 확인 중…');
         });
+        if(defer)return;
         if(navigator.onLine===false){failed();return;}
         return pagedRequest('care_day',{day:day}).then(function(data){
           if(!active())return;
@@ -574,12 +583,19 @@
           });
         };
       }
-      function loadCare(c,more){
+      function loadCare(c,more,defer){
         if(!c||!careCurrent(c))return;
         var seq=++c.seq,filter=el('careFilter').value,button=el('careMore');
-        if(c.filter!==filter){
+        if(defer||c.filter!==filter){
           c.filter=filter;c.posts=[];c.offset=0;c.revision='';c.retryCount=0;
           el('careList').replaceChildren();hide(button);
+        }
+        if(defer){
+          c.total=0;
+          el('careSummary').replaceChildren(reactionButton('home-text-button','최근 돌봄과 기록 보기 ›',function(){
+            if(current())loadCare(c,false);
+          }));
+          text(button,'육아 기록 보기');button.disabled=false;show(button);return;
         }
         var target=c.retryCount||(more?c.offset+40:Math.max(40,Math.ceil(c.offset/40)*40)),tries=0,changed=false;
         function current(){return careCurrent(c)&&seq===c.seq&&filter===el('careFilter').value;}
@@ -722,6 +738,8 @@
           if(typeof careRefresh623==='function')careRefresh623(c);
         };
         el('careShowDay').onclick=function(){
+          var c=state.nursery;
+          if(c&&c.dayJob&&c.dayJob.defer)reloadCareDay(c);
           el('careDailyTitle').focus({preventScroll:true});
           el('careDaily').scrollIntoView({block:'start'});
         };
@@ -743,7 +761,10 @@
           reloadCareDay(state.nursery);
         }
         el('careDayRetry').onclick=reloadDay;
-        window.addEventListener('online',reloadDay);
+        window.addEventListener('online',function(){
+          var c=state.nursery;
+          if(c&&!(c.dayJob&&c.dayJob.defer))reloadDay();
+        });
         document.addEventListener('visibilitychange',function(){refreshCareClock();});
         el('careMore').onclick=function(){loadCare(state.nursery,true);};
         el('careSchedule').onclick=function(){careAppointment('');};

@@ -14,16 +14,17 @@ function fixture(){
   const ctx=vm.createContext({el,state,navigator:{onLine:true},today:()=>now,calendarDay:v=>Date.parse(v+'T00:00Z')/86400000,
     hide:x=>{x.off=true;},show:x=>{x.off=false;},careWaiting:()=>0,careCurrent:n=>n===state.nursery&&n.owner===state.session?.token,
     duoNode:(tag,text)=>({tag,text,setAttribute(){}}),duoButton:(text,onclick)=>({text,onclick}),
-    pagedRequest:(op,args)=>new Promise((resolve,reject)=>calls.push({op,args,resolve,reject})),
+    unwrap:r=>r,callApi:(op,args)=>new Promise((resolve,reject)=>calls.push({op,args,resolve,reject})),
     renderGrowth623:(_,rows,birth)=>shown.push({kind:'growth',rows,birth}),
     renderLife623:(_,rows,birth,end)=>shown.push({kind:'life',rows,birth,end})});
   vm.runInContext(code,ctx);
   ctx.bindCarePanel623();ctx.careSync623(true);
   return {c,ctx,calls,p,shown,state,el,root:el('carePanel623'),roll:v=>now=v};
 }
-const page=(posts,total=posts.length,revision='r1',offset=0)=>({total,revision,posts,hasMore:offset+posts.length<total,nextOffset:offset+posts.length});
-const growth=(id='mock')=>({id,recordDate:'2024-03-04',title:'[육아] 성장',body:'09:55 · 4kg\n[측정] 병원 · 누운 키 · 머리둘레 36cm\nNOT-FOR-COMPARISON',authorId:'NOT-FOR-COMPARISON'});
+const page=(mode,rows=[],revision='r1',birth='2024-01-01')=>({mode,rows,revision,total:rows.length,birth,asOf:'2024-03-10'});
+const growth=(body='09:55 · 4kg\n[측정] 병원 · 누운 키 · 머리둘레 36cm')=>['2024-03-04',0,body];
 const next=()=>new Promise(r=>setImmediate(r));
+const changed=()=>Object.assign(Error('retry'),{code:'CONFLICT'});
 test('no comparison requests without explicit opening and a valid birth date; clears when birth date goes away',async()=>{
   const f=fixture();
   assert.equal(f.calls.length,0);
@@ -32,56 +33,63 @@ test('no comparison requests without explicit opening and a valid birth date; cl
     assert.ok(f.el('careTools623').off);assert.ok(f.root.off);assert.equal(f.calls.length,0);
   }
 });
-test('all pages collected with absolute offsets, single series, discard notes and other content',async()=>{
-  const f=fixture(),job=f.ctx.careOpen623('growth');
-  const first=Array.from({length:50},(_,i)=>growth('f'+i));
-  assert.equal(f.calls[0].op,'search_posts');
-  assert.deepEqual(JSON.parse(JSON.stringify(f.calls[0].args)),{filters:{query:'[육아] 성장',from:'2024-01-01',to:'2024-03-10'},offset:0,limit:50});
-  f.calls[0].resolve(page(first,54));await next();
-  assert.equal(f.shown.length,0);assert.equal(f.calls[1].args.offset,50);
-  f.calls[1].resolve(page([{...growth('a'),title:'임의의 글'},{...growth('b'),status:'삭제'},{...growth('c'),recordDate:'2023-02-01'},
-    {...growth('d'),body:'10:23 · 3kg\nNOT-FOR-COMPARISON'}],54,'r1',50));await job;
-  assert.equal(f.shown[0].rows.length,51);
-  assert.equal(f.shown[0].rows[0].body,'09:55 · 4kg\n[측정] 병원 · 누운 키 · 머리둘레 36cm');
-  assert.ok(!JSON.stringify(f.shown).includes('NOT-FOR-COMPARISON'));
+test('one projection request for 0, 50, 51, 301 or 1000 growth rows and no association data',async()=>{
+  for(const n of [0,50,51,301,1000]){
+    const f=fixture(),work=f.ctx.careOpen623('growth');
+    assert.equal(f.calls[0].op,'apiCareSeriesV648');
+    assert.deepEqual(Array.from(f.calls[0].args),['mock','growth']);
+    f.calls[0].resolve(page('growth',Array.from({length:n},()=>growth())));await work;
+    assert.equal(f.calls.length,1);assert.equal(f.shown[0].rows.length,n);
+    if(n)assert.deepEqual({...f.shown[0].rows[0]},{recordDate:growth()[0],title:'[육아] 성장',body:growth()[2]});
+  }
 });
-test('KST date window includes leap day and today for sleep, clips at birth, excludes care memo',async()=>{
+test('KST life window includes leap day, wake-up today, and a placeholder for unreadable values',async()=>{
   const f=fixture(),job=f.ctx.careOpen623('life');
-  assert.equal(f.calls[0].args.filters.from,'2024-02-25');
-  assert.equal(f.calls[0].args.filters.to,'2024-03-10');
-  f.calls[0].resolve(page([{...growth('s'),title:'[육아] 수면',body:'01:20 · 120분\nNOTE'},growth()]));await job;
-  assert.equal(f.shown[0].rows.length,1);assert.equal(f.shown[0].rows[0].body,'01:20 · 120분');
+  assert.deepEqual(Array.from(f.calls[0].args),['mock','life']);
+  f.calls[0].resolve(page('life',[['2024-03-10',3,'01:20 · 120분'],['2024-02-29',2,''],['2024-02-25',1,'09:00 · 분유']]));await job;
+  assert.equal(f.shown[0].rows.length,3);
+  assert.deepEqual(Array.from(f.shown[0].rows,r=>r.title),['[육아] 수면','[육아] 기저귀','[육아] 수유']);
   f.p.birthDate='2024-03-06';f.ctx.careSync623(false);assert.ok(f.root.off);
-  const newer=f.ctx.careOpen623('life');assert.equal(f.calls[1].args.filters.from,'2024-03-06');f.calls[1].resolve(page([]));await newer;
+  const newer=f.ctx.careOpen623('life');f.calls[1].resolve(page('life',[['2024-03-05',1,'']],'r2',f.p.birthDate));await newer;
+  assert.equal(f.shown.length,1);assert.equal(f.root.children[1].id,'cgRetry623');
 });
-test('switching reports, closing and logout ignore late paged responses',async()=>{
+test('switching reports, closing and logout ignore late results without reissuing',async()=>{
   const f=fixture(),a=f.ctx.careOpen623('growth'),b=f.ctx.careOpen623('life');
-  f.calls[0].resolve(page([growth()],2));await a;
-  f.calls[1].resolve(page([]));await b;assert.deepEqual(f.shown.map(x=>x.kind),['life']);
+  f.calls[0].reject(changed());await a;
+  f.calls[1].resolve(page('life'));await b;assert.deepEqual(f.shown.map(x=>x.kind),['life']);
   f.ctx.careOpen623('life');assert.equal(f.root.off,true);
-  const late=f.ctx.careOpen623('growth');f.state.session=null;f.ctx.careHide623();f.calls[2].resolve(page([growth()]));await late;
+  const late=f.ctx.careOpen623('growth');f.state.session=null;f.ctx.careHide623();f.calls[2].resolve(page('growth',[growth()]));await late;
   assert.equal(f.shown.length,1);assert.equal(f.root.children.length,0);
 });
-test('if records change, restart once without mixing two revisions',async()=>{
-  const f=fixture(),work=f.ctx.careOpen623('growth');
-  f.calls[0].resolve(page([growth('old')],2));await next();
-  f.calls[1].resolve(page([growth('x')],2,'r2',1));await next();
-  assert.equal(f.calls[2].args.offset,0);f.calls[2].resolve(page([growth('latest')],1,'r2'));await work;
-  assert.equal(f.shown[0].rows.length,1);assert.equal(f.shown[0].rows[0].id,'latest');
-});
-test('failed or malformed pages show retry and never a partial summary',async()=>{
-  for(const bad of [page([growth(),growth()]),page([],1),{posts:[]},{...page([growth()],2),nextOffset:4}]){
+test('if records change, retry only once without mixing revisions',async()=>{
+  for(const fail of [true,false]){
     const f=fixture(),work=f.ctx.careOpen623('growth');
-    f.calls[0].resolve(bad);await next();if(f.calls[1])f.calls[1].resolve(bad);await work;
+    f.calls[0].reject(changed());await next();assert.equal(f.shown.length,0);
+    if(fail)f.calls[1].reject(changed());
+    else f.calls[1].resolve(page('growth',[growth()],'r2'));
+    await work;assert.equal(f.calls.length,2);assert.equal(f.shown.length,fail?0:1);
+    if(fail)assert.equal(f.root.children[1].id,'cgRetry623');
+    else assert.equal(f.c.comparison.revision,'r2');
+  }
+});
+test('failed, partial or inconsistent responses never become a chart or consent revision',async()=>{
+  for(const bad of [null,{rows:[]},page('growth',[],''),page('life'),page('growth',[],'r2','2024-01-02'),
+    {...page('growth'),asOf:'2024-03-11'},{...page('growth'),total:1},
+    ...[null,[],['2024-02-25',0,3],['2023-01-01',0,''],['2024-03-11',0,''],['2024-3-04',0,''],
+      ['2024-03-04',1,''],['2024-03-04','0',''],[...growth(),'memo'],growth('09:00 · 3kg\nmemo'),growth('x'.repeat(141))]
+      .map(x=>page('growth',[growth(),x]))]){
+    const f=fixture(),work=f.ctx.careOpen623('growth');
+    f.calls[0].resolve(bad);await work;
     assert.equal(f.shown.length,0);assert.equal(f.root.children[1].id,'cgRetry623');
-    f.root.children[1].onclick();f.calls.at(-1).resolve(page([growth()]));await next();assert.equal(f.shown.length,1);
+    assert.equal(f.c.comparison.revision,undefined);
+    f.root.children[1].onclick();f.calls.at(-1).resolve(page('growth',[growth()]));await next();assert.equal(f.shown.length,1);
   }
 });
 test('offline, re-login, hiding the sheet and midnight cannot show stale results',async()=>{
   const f=fixture();f.ctx.navigator.onLine=false;
   f.ctx.careOpen623('life');assert.equal(f.calls.length,0);assert.equal(f.root.children[1].id,'cgRetry623');
   for(const edit of [ff=>ff.state.session.token='other',ff=>ff.el('nursery').off=true,ff=>ff.roll('2024-03-11'),ff=>ff.p.phase='PREGNANCY']){
-    const g=fixture(),late=g.ctx.careOpen623('life');edit(g);g.calls[0].resolve(page([]));await late;
+    const g=fixture(),late=g.ctx.careOpen623('life');edit(g);g.calls[0].resolve(page('life'));await late;
     assert.equal(g.shown.length,0);
   }
 });

@@ -32,11 +32,11 @@ function expandDomCalls(script){
     names.set(key,value.slice(1,-1));
   }
   let body=script.slice(header.length+declaration[0].length);
-  const calls=body.match(/^const ((?:_[a-zA-Z0-9]=[a-zA-Z0-9]+,?)+);/);
+  const calls=body.match(/^const ((?:(?:_[a-zA-Z0-9]|[a-zA-Z]_)=[a-zA-Z0-9]+,?)+);/);
   if(calls){
     const refs=new Map(calls[1].split(',').map(pair=>pair.split('=')));
     assert.equal(refs.size,calls[1].split(',').length);
-    body=body.slice(calls[0].length).replace(/unpack90\('[^']*'\)|(?<![.$\u200c\u200d\p{ID_Continue}])_[a-zA-Z0-9](?=\()/gu,
+    body=body.slice(calls[0].length).replace(/unpack90\('[^']*'\)|(?<![.$\u200c\u200d\p{ID_Continue}])(?:_[a-zA-Z0-9]|[a-zA-Z]_)(?=\()/gu,
       token=>refs.get(token)||token);
   }
   if(body.includes('var $_,state = $_ = {')){
@@ -123,6 +123,21 @@ test('private helper aliases retain function identity, arguments, hoisting and m
     assert.equal(expandDomCalls(compactScript(result)),compactScript(changed));
     assert.equal(vm.runInNewContext(result),vm.runInNewContext(changed));
   }
+});
+
+test('additional private calls skip both reserved spellings and nested bindings',()=>{
+  const first=Array.from('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',s=>'_'+s+'=0');
+  const src=["    (function () {","      'use strict';",
+    "var "+first.join(',')+",a_=2;",
+    "      function calendarDay(n){return n+1;}",
+    "function inside(b_){return calendarDay(b_)+a_;}",
+    "return inside(8);","    })();"].join('\n');
+  const out=compactDomCalls(src);
+  assert.match(out,/;const c_=calendarDay;/);
+  assert.equal(vm.runInNewContext(out),11);
+  assert.equal(expandDomCalls(compactScript(out)),compactScript(src));
+  const full=src.replace("var ","var "+Array.from('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',s=>s+'_=0').join(',')+",");
+  assert.doesNotMatch(compactDomCalls(full),/=calendarDay;/);
 });
 
 test('property aliases preserve reads, writes, calls, chained access and evaluation order',()=>{

@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.47.0';
+      var VERSION = '6.48.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2027-01-01',
         timezone: 'Asia/Seoul',
         notes: [
+          '성장곡선과 생활 비교는 필요한 수치만 한 번에 불러와요.',
+          '비교를 열 때는 사진과 댓글, 자유롭게 쓴 메모를 내려받지 않아요.',
+          '기록을 불러오는 중에 내용이 바뀌면 새 기록으로 한 번 더 확인해요.'
+        ],
+        history: [
+          {version:'6.47.0',date:'2027-01-01',notes:[
           '성장·AI에서 임신 중에는 최근 검진을, 출생 후에는 지난 7일의 기록을 먼저 살펴봐요.',
           '보낼 내용을 확인하고 직접 요청할 때만 AI 해설을 써요. 미리보기에는 횟수가 들지 않아요.',
           '더보기와 알림 설정을 정리했어요. 미저장함에서 초안과 전송 상태를 따로 확인해요.'
-        ],
-        history: [
+          ]},
           {version:'6.46.0',date:'2027-01-01',notes:[
           '소식에서 댓글을 쓰고 바로 닫아도 마지막 글자까지 초안에 남겨요.',
           '주간 보고서에서 부족한 기록을 채울 때 분유와 이유식을 구분해요.',
@@ -4052,6 +4057,7 @@
         focusFirstInDialog(sheet);
       }
       function closeOverlaySheet(id){
+        if(id==='nursery'&&state.nursery&&state.nursery.comparison)careHide623();
         hide(el(id));
         var back=state.sheetReturn[id];
         delete state.sheetReturn[id];
