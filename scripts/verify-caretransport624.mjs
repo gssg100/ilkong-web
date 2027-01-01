@@ -15,37 +15,30 @@ function setup(){
   vm.runInContext(direct,c);
   return {c,sent};
 }
-test('after birth both routes are direct-only and strip the older app token',async()=>{
-  const {c,sent}=setup();
-  await c.callApi(status,['fixture-old'],9000);
-  const selection={confirmed:true,id:'synthetic',metric:'milk'};
-  await c.callApi(generation,['fixture-old',selection],30000);
-  assert.deepEqual(JSON.parse(JSON.stringify(sent)),[status,generation].map((fn,i)=>({req:{op:'direct_call',token:'fake-direct',fn,args:i?[selection]:[],requestId:'fake-action'},timeout:i?30000:9000})));
-  assert.ok(!JSON.stringify(sent).includes('fixture-old'));
+test('retired care status and explanation calls are rejected before login, even with a stale allowlist',async()=>{
+  for(const primary of [true,false])for(const rollout of [true,false])for(const read of [true,false]){
+    const {c,sent}=setup();
+    c.SUPABASE_PRIMARY_WRITE_CUTOVER=primary;c.SUPABASE_DIRECT_ROLLOUT=rollout;c.SUPABASE_READ_ROLLOUT=read;
+    c.ensureSupabaseSession=()=>assert.fail('no session exchange');
+    for(const fn of [status,generation]){
+      assert.equal(c.SUPABASE_DIRECT_FUNCTIONS[fn],undefined);
+      for(const stale of [false,true]){
+        if(stale)c.SUPABASE_DIRECT_FUNCTIONS[fn]=true;
+        await assert.rejects(c.callApi(fn,['old',{confirmed:true,metric:'milk'}],9000),/종료/);
+      }
+    }
+    assert.equal(sent.length,0);
+  }
+  assert.doesNotMatch(api,/var SUPABASE_READ_OPS=[^;]*direct_call/);
 });
-test('a timeout, disconnected network or server error cannot replay a paid explanation',async()=>{
+test('a care series request contains the mode only, with no automatic replay',async()=>{
   for(const reason of ['abort','gateway','network','fetch','format']){
     const {c,sent}=setup();c.error=Object.assign(Error(reason),{code:'SERVER'});
-    await assert.rejects(c.callApi(generation,['old',{}]));
+    await assert.rejects(c.callApi('apiCareSeriesV648',['obsolete','growth'],24000),new RegExp(reason));
     assert.equal(sent.length,1);
+    assert.deepEqual([...sent[0].req.args],['growth']);assert.equal(sent[0].timeout,24000);
+    assert.ok(!JSON.stringify(sent).includes('obsolete'));
   }
-  assert.ok(!api.match(/var SUPABASE_READ_OPS=[^;]*direct_call/));
-});
-test('no outbound request on unsupported release or disabled direct connection',async()=>{
-  for(const flag of ['SUPABASE_PRIMARY_WRITE_CUTOVER','SUPABASE_DIRECT_ROLLOUT','allowlist']){
-    for(const name of [generation,status]){
-      const {c,sent}=setup();if(flag==='allowlist')delete c.SUPABASE_DIRECT_FUNCTIONS[name];else c[flag]=false;
-      await assert.rejects(c.callApi(name,['old',{}]),/AI/);assert.equal(sent.length,0);
-    }
-  }
-});
-test('only the dedicated consent view may request postnatal explanations',()=>{
-  for(const mod of ['nursery','carepanel','growth','life','duo','fetalreport','year','outbox']){
-    assert.doesNotMatch(read(mod),/apiCareExplainV626|apiCareAIStatusV626|api\.openai\.com/);
-  }
-  const ui=read('careai');
-  assert.doesNotMatch(ui,/api\.openai|localStorage|sessionStorage|innerHTML|console\.|\.insertAdjacentHTML|\.submit\(/);
-  assert.equal(ui.split("callApi('apiCareExplainV626'").length,2);
 });
 test('only direct transport can fetch care measurements, never the legacy adapter',async()=>{
   for(const flag of ['SUPABASE_PRIMARY_WRITE_CUTOVER','SUPABASE_DIRECT_ROLLOUT','allowlist','network','ok']){
@@ -59,10 +52,11 @@ test('only direct transport can fetch care measurements, never the legacy adapte
     if(sent.length)assert.deepEqual(JSON.parse(JSON.stringify(sent[0].req)),{op:'direct_call',token:'fake-direct',fn,args:['life'],requestId:'fake-action'});
   }
 });
-test('consent receives the completed snapshot revision after a conflict',async()=>{
+test('a single conflict retry uses the completed measurement revision',async()=>{
   const job={mode:'growth',birth:'2025-01-01',end:'2025-05-03'},state={session:{token:'fixture'}};
   let count=0;
-  const c=vm.createContext({state,unwrap:r=>r,callApi:async()=>{
+  const c=vm.createContext({state,unwrap:r=>r,callApi:async(name,args)=>{
+    assert.equal(name,'apiCareSeriesV648');assert.deepEqual([...args],['fixture','growth']);
     if(!count++)throw Object.assign(Error('changed'),{code:'CONFLICT'});
     return {mode:job.mode,birth:job.birth,asOf:job.end,revision:'r3',total:1,rows:[['2025-03-01',0,'08:00 · 5kg']]};
   }});

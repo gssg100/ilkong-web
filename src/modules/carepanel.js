@@ -38,7 +38,7 @@
         }
         return read(true);
       }
-      function careOpen623(mode,refresh,preview){
+      function careOpen623(mode,refresh){
         var c=state.nursery,birth=careBirth623(),end=today(),root=el('carePanel623');
         if(!c||!careCurrent(c)||state.logoutBusy||!birth||el('nursery').classList.contains('hidden'))return;
         var before=c.comparison;
@@ -67,7 +67,7 @@
         return carePages623(filters,active,job).then(function(rows){
           if(!active()||!rows)return;
           root.replaceChildren();
-          if(growth)renderGrowth623(root,rows,birth,!!job.revision,preview);
+          if(growth)renderGrowth623(root,rows,birth,!!job.revision);
           else renderLife623(root,rows,birth,end);
           if(careWaiting())root.append(duoNode('p','전송 대기 중인 기록은 공유된 뒤에 반영돼.','upload-note'));
           root.removeAttribute('aria-busy');

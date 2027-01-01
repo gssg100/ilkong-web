@@ -72,10 +72,10 @@ test('record-only search, comments and date filters do not leak into home or que
   assert.deepEqual(c.filteredPosts(posts).map((post) => post.id), ['hospital']);
 });
 
-test('home summary is hidden on record/question tabs and restored when returning home', () => {
+test('home updates are hidden on record/question tabs and restored when returning home', () => {
   const state = { ...baseState(), activeTab: 'home', recordSegment: 'ALL', home: { posts } };
   const classes = {};
-  const tabs = ['home', 'records', 'write', 'growth', 'more'].map((tab,index) => ({
+  const tabs = ['home', 'records', 'write', 'more'].map((tab,index) => ({
     getAttribute: name => name==='role'?(index<2?'tab':null):tab,
     classList: { toggle(name, value) { if (name === 'active') this.active = value; } },
     setAttribute(name, value) { if (name === 'aria-selected') this.selected = value; },
@@ -91,16 +91,16 @@ test('home summary is hidden on record/question tabs and restored when returning
     window: { scrollTo() {} },
   });
   c.activateTab('records');
-  assert.equal(classes.homeSummary.classList.hidden, true);
+  assert.equal(classes.homeUpdates.classList.hidden, true);
   assert.equal(classes.libraryTools.classList.hidden, false);
   c.activateTab('question');
-  assert.equal(classes.homeSummary.classList.hidden, true);
+  assert.equal(classes.homeUpdates.classList.hidden, true);
   assert.equal(classes.questionHead.classList.hidden, false);
   assert.equal(tabs[1].selected, 'true');
   assert.equal(tabs[0].selected, 'false');
   for(const action of tabs.slice(2))assert.equal(action.selected,undefined);
   c.activateTab('home');
-  assert.equal(classes.homeSummary.classList.hidden, false);
+  assert.equal(classes.homeUpdates.classList.hidden, false);
   assert.equal(classes.libraryTools.classList.hidden, true);
   assert.equal(tabs[0].selected, 'true');
 });
@@ -190,19 +190,19 @@ test('reversed date range gives an inline warning and avoids unnecessary loading
   assert.match(html, /@media\(max-width:540px\)\{\.date-range-controls\{display:grid/);
 });
 
-test('closing settings and kick counter from More returns to the visible More panel', () => {
+test('closing settings and the labor timer from More returns to the visible More panel', () => {
   const moreButton = { id: 'tab-more' };
-  const nodes = Object.fromEntries(['settings', 'kickCounter', 'moreSheet', 'photoPicker'].map((id) => [
+  const nodes = Object.fromEntries(['settings', 'laborTimer', 'moreSheet', 'photoPicker'].map((id) => [
     id, { id, hidden: id === 'moreSheet' },
   ]));
   const state = { sheetReturn: { settings: 'moreSheet' }, dialogReturnFocus: { id: 'stale' } };
   const focused = [], restored = [];
-  const c = run(['closeOverlaySheet', 'closeSettings', 'closeKickCounter'], {
+  const c = run(['closeOverlaySheet', 'closeSettings', 'closeLaborTimer'], {
     state, el: (id) => nodes[id], hide: (node) => { node.hidden = true; },
     show: (node) => { node.hidden = false; }, focusFirstInDialog: (node) => focused.push(node.id),
     restoreDialogFocus: () => restored.push(true),
     document: { querySelector: () => moreButton },
-    stopKickTimer() {}, persistKickSession() {},
+    stopLaborTimer() {}, persistLaborSession() {}, renderLaborResume() {},
   });
   c.closeSettings();
   assert.equal(nodes.settings.hidden, true);
@@ -211,9 +211,9 @@ test('closing settings and kick counter from More returns to the visible More pa
   assert.equal(state.dialogReturnFocus, moreButton);
   assert.equal(state.sheetReturn.settings, undefined);
   nodes.moreSheet.hidden = true;
-  state.sheetReturn.kickCounter = 'moreSheet';
-  c.closeKickCounter();
-  assert.equal(nodes.kickCounter.hidden, true);
+  state.sheetReturn.laborTimer = 'moreSheet';
+  c.closeLaborTimer();
+  assert.equal(nodes.laborTimer.hidden, true);
   assert.equal(nodes.moreSheet.hidden, false);
   assert.deepEqual(focused, ['moreSheet', 'moreSheet']);
   c.closeOverlaySheet('photoPicker');
@@ -246,7 +246,7 @@ test('switching tabs restores the last reading position; reselecting clears it',
   const state = { ...baseState(), activeTab: 'home', home: { posts }, tabViews: {}, recordSegment: 'ALL' };
   let y = 930;
   const restored = [], scrolled = [], rendered = [];
-  const tabs = ['home', 'records', 'write', 'growth', 'more'].map((name,index) => ({
+  const tabs = ['home', 'records', 'write', 'more'].map((name,index) => ({
     getAttribute: key => key==='role'?(index<2?'tab':null):name,
     classList: { toggle() {} },
     setAttribute() {},
@@ -461,6 +461,6 @@ test('past questions appear immediately after this week, followed by the shared 
   previous.onclick();assert.equal(actions[0][0],'1970-01-08');assert.equal(actions[0][3],previous);
   c.today=()=>0;const empty=node('box');c.renderQuestionCalendar(empty);
   assert.deepEqual(empty.children,[shared]);
-  assert.match(html,/<summary>홈·더보기 바로가기 편집<\/summary><label>홈 · 성장 옆에 둘 메뉴 1개<select id="homeShortcutSelect"/);
+  assert.match(html,/<summary>홈·더보기 바로가기 편집<\/summary><label>홈 바로가기 1개<select id="homeShortcutSelect" aria-label="홈 바로가기 1개"/);
   assert.match(html,/<legend>더보기 상단 메뉴 · 최대 3개<\/legend>/);
 });

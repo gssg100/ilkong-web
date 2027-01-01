@@ -68,10 +68,22 @@ test('manual scenes and old captions cannot reach any provider route',()=>{
   assert.doesNotMatch(app+src+api,/monthAIEditor|apiPolishMonthV619|apiMonthAIStatusV619|include modules\/monthai/);
   assert.doesNotMatch(src,/apiFetalExplainV626|apiFetalAIStatusV626/);
 });
-test('prenatal AI generation is direct-only, never read fallback or automatic retries',()=>{
+test('prenatal status and explanation calls are rejected without session exchange, fallback or retries',async()=>{
   const api=readFileSync(new URL('../src/modules/api.js',import.meta.url),'utf8');
-  for(const f of ['apiFetalExplainV626','apiFetalAIStatusV626'])assert.ok(api.includes(f+':true'));
-  assert.ok(api.includes("if(name==='apiFetalExplainV626') return send();"));
-  const start=api.indexOf("if(name==='apiFetalExplainV626'||");
-  assert.ok(start>0);assert.match(api.slice(start,start+380),/return callSupabaseDirect\(name,args,timeout\);/);
+  const direct=api.slice(api.indexOf('      var SUPABASE_DIRECT_FUNCTIONS='),api.indexOf('      function callLegacyApi('));
+  for(const primary of [false,true])for(const rollout of [false,true])for(const read of [false,true]){
+    const attempts=[];
+    const blocked=(...args)=>{attempts.push(args);throw Error('unexpected transport');};
+    const c=vm.createContext({SUPABASE_READ_ROLLOUT:read,SUPABASE_PRIMARY_WRITE_CUTOVER:primary,SUPABASE_DIRECT_ROLLOUT:rollout,
+      ensureSupabaseSession:blocked,supabaseRequest:blocked,callLegacyApi:blocked,callSupabaseLegacyApi:blocked});
+    vm.runInContext(direct,c);
+    for(const fn of ['apiFetalExplainV626','apiFetalAIStatusV626']){
+      assert.equal(c.SUPABASE_DIRECT_FUNCTIONS[fn],undefined);
+      for(const stale of [false,true]){
+        if(stale)c.SUPABASE_DIRECT_FUNCTIONS[fn]=true;
+        await assert.rejects(c.callApi(fn,['test-token',{confirmed:true,metric:'efw'}]),/종료/);
+      }
+    }
+    assert.deepEqual(attempts,[]);
+  }
 });

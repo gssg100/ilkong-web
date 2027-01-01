@@ -31,7 +31,6 @@
       }
       function renderFamilyActions(p){
         var born=!!(p&&p.phase==='BORN');
-        if(typeof renderAIEntry626==='function')renderAIEntry626(p);
         el('pregActions').classList.toggle('hidden',!p||born);
         updateCareHome(born,false);
         if(typeof careSync623==='function'&&state.nursery)careSync623(false);
@@ -49,10 +48,10 @@
       }
       // 아기가 태어나면 임신 때만 쓰는 메뉴를 한곳에 모은다. 출생일을 취소하면 원래 자리로 돌아간다.
       var MORE_LAYOUT={
-        pregnancy:{moreCareGrid:['openCheckupNotes','openChecklist','openKickMore','openLaborMore','openBirthPlanMore'],
+        pregnancy:{moreCareGrid:['openCheckupNotes','openChecklist','openLaborMore','openBirthPlanMore'],
           morePrintGrid:['openCapsule','openTimelapse','openBook'],rareGrid:['openHealthMore','nurseryMore','shiftMore'],pregArchiveGrid:[]},
         born:{moreCareGrid:['nurseryMore','shiftMore','openHealthMore','openCheckupNotes','openChecklist'],
-          morePrintGrid:['openCapsule','openBook'],rareGrid:[],pregArchiveGrid:['openKickMore','openLaborMore','openTimelapse','openBirthPlanMore']}
+          morePrintGrid:['openCapsule','openBook'],rareGrid:[],pregArchiveGrid:['openLaborMore','openTimelapse','openBirthPlanMore']}
       };
       function renderPhaseMenus(p){
         if(!p||p.valid===false)return;
@@ -67,7 +66,7 @@
         text(el('moreGroup0'),born?'돌봄 · 건강':'검진 · 출산 준비');
       }
       function resetNursery(){
-        if(typeof resetAIGuide626==='function')resetAIGuide626(true);
+        if(typeof resetReport628==='function')resetReport628();
         if(typeof careHide623==='function')careHide623();
         el('moreSheet').querySelectorAll('details[open]').forEach(function(panel){panel.open=false;});
         renderPhaseMenus({phase:'PREGNANCY'});

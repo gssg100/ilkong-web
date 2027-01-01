@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.50.0';
+      var VERSION = '6.51.0';
       var RELEASE_INFO = {
         version: VERSION,
         date: '2027-01-01',
         timezone: 'Asia/Seoul',
         notes: [
+          '홈에서 일정을 뺐어요. 일정과 할 일은 더보기의 출산 준비에서 볼 수 있어요.',
+          '성장 AI 해설과 태동 세기를 없앴어요. 저장한 기록과 성장곡선은 그대로 볼 수 있어요.',
+          '이제 바뀐 점은 화면 위쪽의 제목이나 버전을 누를 때만 열려요.'
+        ],
+        history: [
+          {version:'6.50.0',date:'2027-01-01',notes:[
           '글과 댓글 아래 가운데에 일콩이 스티커를 크게 보여요. 이름은 그림 바로 밑에 있어요.',
           '스티커를 여러 개 넣으면 순서대로 나란히 모여요. 일반 이모지는 글 안에 그대로 남아요.',
           '예전에 쓴 글도 새 배치로 보여요. 수정할 때는 처음 넣은 자리에서 스티커를 찾을 수 있어요.'
-        ],
-        history: [
+          ]},
           {version:'6.49.0',date:'2027-01-01',notes:[
           '글이나 댓글에 넣은 스티커는 이름과 함께 한 줄에 쏙 들어가요.',
           '스티커 하나만 보내면 일콩이 표정을 더 크게 볼 수 있어요.',
@@ -119,13 +124,13 @@
         imagePersistentReads:{},remoteThumbFetching:{}, imagePersistentKnown:{}, imagePersistChain:Promise.resolve(), homeSnapshotPersistChain:Promise.resolve(), pendingPersistChain:Promise.resolve(), logoutBusy:false, imageCacheReady:false,
         imageLoadQueue:[], imageLoadActive:0, imageLoadSerial:0, imageFallbackTimers:{},
         imageQueueRunning:false, imageBatchSupport:null, imageDataApiName:'', composerMode:'create', recordDateManual:false, editingPostId:'', editExistingPhotoCount:0, offlineQueued:false, offlineFlushBusy:false, offlineFlushTimer:null, homeRecordPublished:'', pendingRestored:false, composerMutationGeneration:0, composerClosing:false,
-        searchQuery:'', viewFilter:'ALL', monthFilter:'', rangeFrom:'', rangeTo:'', activeTab:'home', tabViews:{}, recordSegment:'ALL', recordFavorite:false, recordTrip:false, recordFilterDraft:null, recordView:'list', catFilter:'', viewerImages:[], viewerIndex:0, composerBackup:null, editAttempt:null, weekGuideOpen:false, birthBusy:false, kick:null, kickTimer:null, checkupBusy:false,
+        searchQuery:'', viewFilter:'ALL', monthFilter:'', rangeFrom:'', rangeTo:'', activeTab:'home', tabViews:{}, recordSegment:'ALL', recordFavorite:false, recordTrip:false, recordFilterDraft:null, recordView:'list', catFilter:'', viewerImages:[], viewerIndex:0, composerBackup:null, editAttempt:null, weekGuideOpen:false, birthBusy:false, checkupBusy:false,
         checkinMood:'', checkinCondition:'', checkinAttempt:null, checkinBusy:false, homeSummaryChecklist:[], homeSummaryChecklistAt:0, homeSummaryChecklistLoading:false, heroExpanded:false, lastSyncAt:0, lastSyncError:''
       };
 
       function el(id){ return document.getElementById(id); }
       function show(node){ if(node) node.classList.remove('hidden'); }
-      function hide(node){ if(node&&node.id==='checkupNotes'&&typeof clearFetalAI==='function')clearFetalAI(); if(node) node.classList.add('hidden'); }
+      function hide(node){ if(node) node.classList.add('hidden'); }
       function text(node,value){ if(node) node.textContent = value == null ? '' : String(value); }
       function releaseDateLabel(isoDate){ return String(isoDate||'').replace(/-/g,'.'); }
       function releaseVersionLine(){
@@ -538,7 +543,6 @@
         var owner=state.session.token;
         restorePendingSave(userId).then(function(restored){
           if(!state.session||state.session.token!==owner)return;
-          if(!restored&&!state.resumeWriting)offerWhatsNew633(userId);
           resumeWriting(userId);
           renderOutbox();scheduleCareFlush(1200);
           if(restored&&state.composerMode==='create'&&state.saveAttempt&&['saving','queued'].indexOf(state.pendingSaveStatus)>=0){
@@ -577,7 +581,6 @@
         el('openCheckin').addEventListener('click',function(){
           hide(el('composer')); openCheckin(true);
         });
-        el('upcomingCheckup').onclick=function(){openCheckupNotes(state.home.app.pregnancy.checkupDate);};
         el('discardHealth').onclick=function(){
           if(healthState.loading||healthState.saving||!confirm('이 날짜의 미저장 입력만 버릴까?'))return;
           delete healthState.drafts[healthState.date];healthState.saveError='';
@@ -588,7 +591,7 @@
         el('queueInbox647').onclick=function(){openShortcut('drafts');};
         el('familyDrafts').addEventListener('toggle',function(){if(this.open)renderDraftInbox();});
         bindNursery();
-        bindAIGuide626();bindReport628();
+        bindReport628();
         bindDuo();
         el('babyPhoto').onclick=openMemories;
         el('babyItems').onclick=function(){openChecklist('items');preparationState.filter='after';renderChecklist(preparationState.items);};
@@ -602,18 +605,6 @@
           var target=e.target.closest('button');
           if(target)state.moreChoice=target;
         },true);
-        el('homeAllTasks').addEventListener('click',function(){ openChecklist('tasks'); });
-        el('addAgenda629').onclick=function(){
-          var session=state.session;
-          openChecklist('tasks').then(function(ok){
-            if(ok===false||!preparationState.plan||session!==state.session||preparationState.tab!=='tasks'||el('checklist').classList.contains('hidden'))return;
-            if(!preparationState.taskDraft)editPreparationTask(null);
-            var field=el('prepTaskEditor').querySelector('input');
-            if(field)field.focus();
-          });
-        };
-        el('homeAgendaRetry').addEventListener('click',function(){ refreshHomeAgenda(true); });
-        el('summaryCheckup').addEventListener('click',openCheckupNotes);
         el('summaryChecklist').addEventListener('click',openHomeShortcut);
         el('compactHome637').onchange=function(){
           var id=currentUserId();
@@ -637,12 +628,6 @@
         var checkinConditionButtons=document.querySelectorAll('.checkin-condition');
         for(var cc=0;cc<checkinConditionButtons.length;cc++) checkinConditionButtons[cc].addEventListener('click',function(){ var value=this.getAttribute('data-checkin-condition')||''; state.checkinCondition=state.checkinCondition===value?'':value; renderCheckinChoices(); persistCheckinDraft(); });
         el('checkinNote').addEventListener('input',function(e){ if(e.isComposing||isImeComposing(this)) return; persistCheckinDraft(); });
-        el('quickKick').addEventListener('click',openKickCounter);
-        el('closeKick').addEventListener('click',closeKickCounter);
-        el('kickTap').addEventListener('click',kickTap);
-        el('kickUndo').addEventListener('click',kickUndo);
-        el('kickReset').addEventListener('click',kickReset);
-        el('saveKick').addEventListener('click',saveKickRecord);
         el('closeComposer').addEventListener('click',closeComposer);
         el('composerKeep').onclick=function(){finishComposerExit(true);};
         el('composerDrop').onclick=function(){finishComposerExit(false);};
@@ -786,7 +771,6 @@
           if(this.__ilkongQuestion) openWeeklyAnswer(this.__ilkongQuestion,null,false,this);
         });
         el('openChecklist').addEventListener('click',openChecklist);
-        el('openKickMore').addEventListener('click',function(){ hide(el('moreSheet')); state.sheetReturn.kickCounter='moreSheet'; openKickCounter(); });
         el('openLaborMore').addEventListener('click',function(){ hide(el('moreSheet')); state.sheetReturn.laborTimer='moreSheet'; openLaborTimer(); });
         el('runCleanup').addEventListener('click',runCleanup);
         el('checkupSuggest').addEventListener('click',applyCheckupSuggestion);
@@ -879,7 +863,7 @@
         el('closeMore').addEventListener('click',function(){ closeOverlaySheet('moreSheet'); });
         el('moreSheet').addEventListener('click',function(e){ if(e.target===el('moreSheet')) closeOverlaySheet('moreSheet'); });
         el('openSettingsMore').addEventListener('click',function(){ hide(el('moreSheet')); openSettings(); state.sheetReturn.settings='moreSheet'; });
-        var moreTargets={openTimelapse:'lapseViewer',openCapsule:'capsule',openCheckupNotes:'checkupNotes',openChecklist:'checklist',openKickMore:'kickCounter',openLaborMore:'laborTimer',openHealthMore:'healthSheet',openBirthPlanMore:'birthPlanSheet',openBook:'bookMaker'};
+        var moreTargets={openTimelapse:'lapseViewer',openCapsule:'capsule',openCheckupNotes:'checkupNotes',openChecklist:'checklist',openLaborMore:'laborTimer',openHealthMore:'healthSheet',openBirthPlanMore:'birthPlanSheet',openBook:'bookMaker'};
         Object.keys(moreTargets).forEach(function(id){
           el(id).addEventListener('click',function(){
             hide(el('moreSheet'));
@@ -1017,14 +1001,12 @@
         if(active&&el('loginPage').contains(active)&&typeof active.blur==='function') active.blur();
         hide(el('loginPage'));
         show(el('appPage'));
-        refreshNewsBadge635();
         text(el('settingsButton'),(user.emoji||'🌿')+' '+user.name);
         text(el('settingsUser'),user.name+' 계정');
         renderSessionInfo();
         activateTab('home');
         renderHomeSummary(null);
         renderHomeRecord();
-        // 저장된 홈 또는 첫 응답에서 기준 버전을 알게 되면 일정을 한 번 조회한다.
         scheduleCareFlush(2500);
         startAutoRefresh();
       }
@@ -1106,16 +1088,11 @@
           .then(function(result){
             state.refreshing=false;
             state.refreshPromise=null;
-            // 첫 화면 조회가 실패하거나 입력 때문에 보류돼도 일정은 독립적으로 확인한다.
-            if(!state.home&&state.session&&state.session.token===requestToken)refreshHomeAgenda();
             if(options.source==='pull') resetPullIndicator(280);
             return result;
           });
         return state.refreshPromise;
       }
-
-      // ===== v2.9.2 검진 D-day =====
-      // 히어로에 다음 검진 D-day 배너를 그린다. 지난 날짜는 서버가 이미 걸러서 보내지 않는다.
 
       // 임신 주차별 표준 검진 간격: 28주까지 4주, 36주까지 2주, 이후 매주.
       // 다음 검진일을 매번 손으로 계산하지 않도록 날짜를 제안한다.
@@ -1188,7 +1165,7 @@
         }
         if(edit.changed)text(status,'저장된 날짜 '+(date||'없음')+' · 편집 중 '+(input.value||'날짜 미선택'));
         else if(date)text(status,'다음 검진: '+date+(dday===0?' (오늘!)':' (D-'+dday+')'));
-        else text(status,'검진일을 넣어두면 홈 화면 위에 D-day가 떠. 검진이 끝나면 다음 날짜로 바꿔 줘.');
+        else text(status,'다음 검진일을 저장하면 여기와 검진노트에서 확인할 수 있어.');
         if(date)show(clearButton);else hide(clearButton);
       }
 
@@ -1201,7 +1178,7 @@
         return callApi('apiSetCheckupV291',[token,checkupDate||''],20000).then(unwrap).then(function(){
           if(!state.session||state.session.token!==token)return false;
           var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy;
-          if(pregnancy){pregnancy.checkupDate=checkupDate||'';pregnancy.checkupDday=checkupDate?calendarDay(checkupDate)-calendarDay(today()):null;renderHomeSummary(pregnancy);}
+          if(pregnancy){pregnancy.checkupDate=checkupDate||'';pregnancy.checkupDday=checkupDate?calendarDay(checkupDate)-calendarDay(today()):null;}
           if(fromSettings)state.checkupEdit=null;
           renderCheckupSettings();toast(checkupDate?'검진일을 저장했어 🏥':'검진일을 지웠어.');
           return refreshHome({source:'checkup',silent:true,force:true}).then(function(){return true;},function(){return true;});
@@ -1215,233 +1192,10 @@
         });
       }
 
-      // ===== v2.9.0 태동 카운터 =====
-      // 세션은 이 기기(localStorage)에 계속 저장돼서 앱이 꺼져도 6시간 안에는 이어서 셀 수 있다.
-      // 저장은 검증된 기존 글 저장 파이프라인을 그대로 사용한다(같은 requestId 재시도 = 중복 저장 없음).
-      function kickStorageKey(){ return 'ilkong_kick_v290_'+currentUserId(); }
-
-      function loadKickSession(){
-        try {
-          var raw=storageGet(kickStorageKey());
-          if(!raw) return null;
-          var data=JSON.parse(raw);
-          if(!data) return null;
-          var lastActive=Number(data.lastTapAt||data.startAt||0);
-          if(!lastActive||(!data.posted&&Date.now()-lastActive>6*3600000)){ storageRemove(kickStorageKey()); return null; }
-          return {
-            count:Math.max(0,Number(data.count)||0),
-            taps:Array.isArray(data.taps)?data.taps:[], posted:!!data.posted, recordDate:data.recordDate||'',
-            startAt:Number(data.startAt)||0,
-            lastTapAt:Number(data.lastTapAt)||0,
-            requestId:String(data.requestId||''),
-            requestSignature:String(data.requestSignature||'')
-          };
-        } catch(e){ return null; }
-      }
-
-      function persistKickSession(){
-        try {
-          var k=state.kick;
-          if(!k||!k.count){ storageRemove(kickStorageKey()); return; }
-          storageSet(kickStorageKey(),JSON.stringify({taps:k.taps,posted:k.posted,recordDate:k.recordDate,count:k.count,startAt:k.startAt,lastTapAt:k.lastTapAt,requestId:k.requestId,requestSignature:k.requestSignature}));
-        } catch(e){}
-      }
-
-      function clearKickSession(){
-        state.kick={count:0,startAt:0,lastTapAt:0,requestId:'',requestSignature:'',saving:false};
-        try { storageRemove(kickStorageKey()); } catch(e){}
-      }
-
-      function openKickCounter(){
-        if(state.saving) return;
-        if(state.kick&&state.kick.saving)return;
-        var restored=loadKickSession();
-        state.kick=restored?Object.assign({saving:false},restored):{count:0,startAt:0,lastTapAt:0,requestId:'',requestSignature:'',saving:false};
-        if(restored&&restored.count) toast('세던 태동을 이어서 열었어 👣');
-        state.dialogReturnFocus=document.activeElement;
-        show(el('kickCounter'));
-        focusFirstInDialog(el('kickCounter'));
-        renderKickCounter();
-        startKickTimer();
-      }
-
-      function closeKickCounter(){
-        if(state.kick&&state.kick.saving)return;
-        stopKickTimer();
-        persistKickSession(); // 세션 유지 — 다시 열면 이어서 센다
-        closeOverlaySheet('kickCounter');
-      }
-
-      function startKickTimer(){ stopKickTimer(); state.kickTimer=setInterval(renderKickStatusLine,1000); }
-      function stopKickTimer(){ if(state.kickTimer){ clearInterval(state.kickTimer); state.kickTimer=null; } }
-
-      function kickTap(){
-        var k=state.kick;
-        if(!k||k.saving) return;
-        if(k.posted) return;
-        var stamp=Date.now();
-        if(!k.startAt) k.startAt=stamp;
-        if(!k.taps) k.taps=[];
-        k.taps[k.count++]=stamp;
-        k.lastTapAt=stamp;
-        persistKickSession();
-        renderKickCounter();
-        if(k.count===10){
-          toast('10회 도달 👏 활발하게 잘 놀고 있네!');
-          if(navigator.vibrate){ try { navigator.vibrate([40, 100, 40]); } catch(vibError){} }
-        } else {
-          if(navigator.vibrate){ try { navigator.vibrate(25); } catch(vibError){} }
-        }
-      }
-
-      function kickUndo(){
-        var k=state.kick;
-        if(!k||k.saving||!k.count) return;
-        if(k.posted) return;
-        k.count--;
-        if(k.taps) k.taps.length=k.count;
-        k.lastTapAt=k.taps&&k.taps[k.count-1]||0;
-        if(!k.count){ k.startAt=0; k.lastTapAt=0; }
-        persistKickSession();
-        renderKickCounter();
-      }
-
-      function kickReset(){
-        var k=state.kick;
-        if(!k||k.saving) return;
-        if(k.count&&!confirm(k.posted?'글은 보관하고 시간 저장 재시도를 그만둘까?':'세던 태동을 지우고 처음부터 다시 셀까?')) return;
-        clearKickSession();
-        renderKickCounter();
-      }
-
       function formatClock(ts){
         var d=new Date(Number(ts)||0);
         if(isNaN(d.getTime())) return '';
         return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
-      }
-
-      function kickMinutes(k){
-        var tenth=k.taps&&k.taps[9];
-        return tenth&&k.startAt?Math.max(1,Math.round((tenth-k.startAt)/60000)):0;
-      }
-      function buildKickBody(k){
-        var minutes=k.startAt&&k.lastTapAt?Math.max(0,Math.round((k.lastTapAt-k.startAt)/60000)):0;
-        var duration=!k.lastTapAt?'종료 시간 미확인':minutes>0?minutes+'분':'1분 미만';
-        var range=k.startAt?' ('+formatClock(k.startAt)+' ~ '+formatClock(k.lastTapAt||k.startAt)+')':'';
-        var tenNote=kickMinutes(k)?('\n🔟 10회까지 '+kickMinutes(k)+'분'):'';
-        return '👣 태동 '+k.count+'회\n⏱ '+duration+range+tenNote;
-      }
-
-      function saveKickRecord(){
-        var k=state.kick;
-        if(!k||k.saving) return;
-        if(!k.count){ toast('아직 센 태동이 없어. 태동이 느껴지면 큰 버튼을 눌러 줘.'); return; }
-        var token=state.session.token, minutes=kickMinutes(k);
-        function current(){return state.session&&state.session.token===token&&state.kick===k;}
-        var signature=k.count+'|'+k.startAt+'|'+k.lastTapAt;
-        if(k.requestSignature!==signature||!validClientRequestId(k.requestId)){
-          k.requestId=uuid(); k.requestSignature=signature;
-          k.recordDate=kstDateString(new Date(k.startAt));
-        }
-        k.recordDate=k.recordDate||today();
-        k.saving=true; persistKickSession(); renderKickCounter();
-        var payload={recordDate:k.recordDate,title:'',body:buildKickBody(k),category:'태동',mood:'',imageCount:0,requestId:k.requestId};
-        var post=k.posted?Promise.resolve():callApi('apiStartPostV221',[token,payload],22000)
-          .then(unwrap).then(function(result){
-            if(!current()||!result||!result.postId) throw new Error('기록 번호를 확인해 줘.');
-            return callApi('apiFinishPostV221',[token,result.postId],22000);
-          }).then(unwrap);
-        return post.then(function(){
-          if(!current()) return;
-          k.posted=true; persistKickSession();
-          if(minutes) return callApi('apiSaveHealthLogV470',[token,{date:k.recordDate,kickTenMinutes:String(minutes),requestId:k.requestId}],16000).then(unwrap);
-        }).then(function(){
-          if(!current()) return;
-          clearKickSession(); stopKickTimer(); closeOverlaySheet('kickCounter');
-          toast(minutes?'태동 글과 10회 시간을 저장했어.':'태동 기록을 저장했어.');
-          if(minutes) loadHealthLogs();
-          return loadHome({source:'kick',force:true});
-        }).catch(function(error){
-          if(!current())return;
-          k.saving=false; persistKickSession(); renderKickCounter();
-          toast(k.posted?'글은 저장했어. 시간만 다시 저장해 줘.':'저장을 끝내지 못했어. 다시 시도해 줘. '+errorMessage(error));
-        });
-      }
-
-      function renderKickCounter(){
-        var k=state.kick||{count:0,saving:false};
-        text(el('kickCount'),String(k.count||0));
-        var locked=!!(k.saving||k.posted);
-        el('closeKick').disabled=!!k.saving;
-        text(el('kickReset'),k.posted?'재시도 취소':'처음부터');
-        var undoButton=el('kickUndo'); if(undoButton) undoButton.disabled=!k.count||locked;
-        var resetButton=el('kickReset'); if(resetButton) resetButton.disabled=!!k.saving;
-        var tapButton=el('kickTap'); if(tapButton) tapButton.disabled=locked;
-        var saveButton=el('saveKick');
-        if(saveButton){ saveButton.disabled=!!k.saving; text(saveButton,k.saving?'저장 중…':k.posted?'시간 재시도':'기록 저장'); }
-        renderKickStatusLine();
-      }
-
-      function renderKickStatusLine(){
-        var status=el('kickStatus'), k=state.kick;
-        if(!status) return;
-        if(k&&k.posted){text(status,k.saving?'글 저장 완료 · 시간 저장 중…':'글은 저장됐어. 시간 저장만 다시 시도해 줘.');return;}
-        if(!k||!k.startAt){ text(status,'첫 태동이 느껴지면 큰 버튼을 눌러 줘'); renderKickTenBox(); return; }
-        var elapsed=Math.max(0,Math.floor((Date.now()-k.startAt)/1000));
-        text(status,formatClock(k.startAt)+' 시작 · '+Math.floor(elapsed/60)+'분 '+('0'+(elapsed%60)).slice(-2)+'초 경과');
-        renderKickTenBox();
-      }
-
-      // 지난 기록들의 '10회까지 걸린 시간' 평균. 가이드가 강조하는 "평소 패턴"의 기준이 된다.
-      function kickTenAverage(){
-        var values=(healthState.logs||[]).filter(function(log){ return log.kickTenMinutes; })
-          .slice(-14).map(function(log){ return Number(log.kickTenMinutes); });
-        if(!values.length) return 0;
-        var sum=values.reduce(function(a,b){ return a+b; },0);
-        return Math.round(sum/values.length);
-      }
-
-      // 10회를 채우면 걸린 시간을 알려주고, 평소보다 오래 걸리면 그 사실을 짚어준다.
-      function renderKickTenBox(){
-        var box=el('kickTenBox');
-        if(!box) return;
-        var k=state.kick;
-        if(!k||!k.startAt||!k.count){ box.className='labor-signal hidden'; box.innerHTML=''; return; }
-        var minutes=kickMinutes(k);
-        if(k.count>=10&&!minutes){box.className='labor-signal warn';text(box,'이전 기록의 10회 시각은 확인할 수 없어. 횟수만 저장할게.');return;}
-        var avg=kickTenAverage();
-        if(k.count<10){
-          var left=10-k.count;
-          var elapsedMin=Math.max(0,Math.round((Date.now()-k.startAt)/60000));
-          if(elapsedMin>=120){
-            box.className='labor-signal on';
-            box.innerHTML='⚠️ <strong>2시간이 지났는데 '+k.count+'회예요</strong><br>기다리지 말고 의료진에게 연락하세요';
-          } else {
-            box.className='labor-signal warn';
-            box.innerHTML='10회까지 '+left+'회 남았어요 · '+elapsedMin+'분 경과'+(avg?(' · 평소 '+avg+'분'):'');
-          }
-          return;
-        }
-        if(minutes>120){
-          box.className='labor-signal on';
-          box.innerHTML='⚠️ <strong>10회 채우는 데 '+minutes+'분 걸렸어요</strong><br>2시간이 넘었어요. 의료진에게 연락하세요';
-        } else if(avg&&minutes>=avg*2&&minutes-avg>=15){
-          box.className='labor-signal warn';
-          box.innerHTML='🎉 10회 완료 · <strong>'+minutes+'분</strong><br>평소('+avg+'분)보다 오래 걸렸어요. 한 번 더 세어보고 계속 느리면 연락하세요';
-        } else {
-          box.className='labor-signal warn';
-          box.innerHTML='🎉 <strong>10회 완료 · '+minutes+'분</strong>'+(avg?('<br>평소 '+avg+'분과 비슷해요'):'<br>저장하면 다음부터 평소 패턴과 비교해줄게');
-        }
-      }
-
-      // 태동 버튼은 임신 16주 이상(태동을 느끼기 시작하는 시기)에만 보인다.
-      function renderKickButton(pregnancy){
-        var button=el('quickKick');
-        if(!button) return;
-        var phase=String(pregnancy&&pregnancy.phase||'').toUpperCase();
-        var week=pregnancy?Number(pregnancy.week):NaN;
-        var visible=!!(pregnancy&&pregnancy.valid!==false&&phase!=='BORN'&&isFinite(week)&&week>=16);
-        button.classList.toggle('hidden',!visible);
       }
 
       // ===== v2.8.9 출생 전환 =====
@@ -1743,7 +1497,6 @@
         state.hasMore=!!home.hasMore;
         state.nextOffset=Number(home.nextOffset||((home.posts||[]).length));
         state.loadedCount=Math.max(PAGE_SIZE,(home.posts||[]).length);
-        refreshNewsBadge635();
         var pregnancy=home.app&&home.app.pregnancy?home.app.pregnancy:null;
         var week=pregnancy?Number(pregnancy.week):NaN;
         var day=pregnancy?Number(pregnancy.day):NaN;
@@ -1766,7 +1519,6 @@
         }
         renderWeekGuide(pregnancy);
         renderMilestone(pregnancy);
-        renderKickButton(pregnancy);
         renderWeeklyPrompt();
         renderDailyTip(pregnancy);
         renderPregProgress(pregnancy);
@@ -1774,7 +1526,7 @@
         renderTripSegment();
         renderHomeSummary(pregnancy);
         if(!el('settings').classList.contains('hidden')){renderCheckupSettings();renderCheckupSuggestion();}
-        if(!options.dateOnly){ refreshHomeSummaryChecklist(); refreshHomeAgenda(); }
+        if(!options.dateOnly)refreshHomeSummaryChecklist();
         if(state.activeTab==='question') renderQuestionHead();
         if(!options.fromSnapshot&&!options.dateOnly) persistHomeSnapshot(home);
         setTimeout(pushWidgetState,50);
@@ -1787,7 +1539,6 @@
         renderLoadMore();
         syncRecords();
         if(!options.fromSnapshot) followReactionLink();
-        if(!options.fromSnapshot&&!options.dateOnly)offerWhatsNew633();
         return changed;
       }
 
@@ -1807,7 +1558,6 @@
           {key:'health',icon:'🩺',title:'엄마 건강 기록',description:'체중 · 혈압 · 영양제',sheet:'healthSheet'},
           {key:'notes',icon:'🏥',title:'검진노트',description:'질문과 검진 메모',sheet:'checkupNotes'},
           {key:'checklist',icon:'🍼',title:'출산 준비',description:'준비물 모아보기',sheet:'checklist'},
-          {key:'kick',icon:'👣',title:'태동 세기',description:'움직임 기록하기',sheet:'kickCounter'},
           {key:'shift',icon:'🌙',title:'돌봄 교대',description:'최근 돌봄과 전달 메모'},
           {key:'tasks',icon:'📅',title:'함께 할 일',description:'담당과 일정 보기',sheet:'checklist'},
           {key:'drafts',icon:'📝',title:'미저장함',description:'이 기기에서 이어 쓰기',sheet:'settings'},
@@ -1859,7 +1609,6 @@
         else if(key==='health') openHealthSheet();
         else if(key==='notes') openCheckupNotes();
         else if(key==='checklist') openChecklist('items');
-        else if(key==='kick') openKickCounter();
         if(fromMore) state.sheetReturn[item.sheet]='moreSheet';
       }
 
@@ -1872,7 +1621,7 @@
         if(!box) return;
         box.innerHTML='';
         var prefs=shortcutPreferences(), options=shortcutOptions();
-        var targets={shift:'shiftMore',month:'monthMore',health:'openHealthMore',notes:'openCheckupNotes',checklist:'openChecklist',kick:'openKickMore',memories:'openMemories'};
+        var targets={shift:'shiftMore',month:'monthMore',health:'openHealthMore',notes:'openCheckupNotes',checklist:'openChecklist',memories:'openMemories'};
         Object.keys(targets).forEach(function(key){
           el(targets[key]).classList.toggle('hidden',prefs.favorites.indexOf(key)>=0);
         });
@@ -1936,11 +1685,11 @@
       }
 
       function renderHomeSummary(pregnancy){
-        if(!el('homeSummary')) return;
+        if(!el('homeUpdates')) return;
         var compact=storageGet('ilkong_compact637_'+currentUserId())==='1';
         el('compactHome637').checked=compact;
         el('homeUpdates').classList.toggle('compact637',compact);
-        renderHomeAgenda(pregnancy);
+        renderHomeMonth(today());
         if(typeof renderFamilyActions==='function')renderFamilyActions(pregnancy);
         if(typeof renderPhaseMenus==='function')renderPhaseMenus(pregnancy);
         if(el('babyActions'))el('babyActions').classList.toggle('hidden',!(pregnancy&&pregnancy.phase==='BORN'));
@@ -2158,7 +1907,7 @@
         state.pendingFeedRender=null;
         // Keep the original shortcut nodes and their event listeners across feed rebuilds.
         var extras=el('homeExtras');
-        if(extras&&extras.parentNode!==el('homeSummary'))el('homeSummary').appendChild(extras);
+        if(extras&&extras.parentNode!==el('homeUpdates'))el('homeUpdates').appendChild(extras);
         if(state.activeTab==='records'||state.activeTab==='question') return renderPagedFeed();
         var feed=el('feed');
         captureLoadedImageSources(feed);
@@ -2351,8 +2100,7 @@
       function overlayOpen(){
         if(state.whatsNew633&&state.whatsNew633.open)return true;
         if(!el('reportSheet628').classList.contains('hidden'))return true;
-        if(!el('aiSheet626').classList.contains('hidden'))return true;
-        return !!state.discussion||!el('write645').classList.contains('hidden')||!el('shiftSheet').classList.contains('hidden')||!el('monthSheet').classList.contains('hidden')||!el('yearSheet').classList.contains('hidden')||!el('expenseSheet').classList.contains('hidden')||!el('pairSheet').classList.contains('hidden')||!el('newsSheet').classList.contains('hidden')||el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('kickCounter').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
+        return !!state.discussion||!el('write645').classList.contains('hidden')||!el('shiftSheet').classList.contains('hidden')||!el('monthSheet').classList.contains('hidden')||!el('yearSheet').classList.contains('hidden')||!el('expenseSheet').classList.contains('hidden')||!el('pairSheet').classList.contains('hidden')||!el('newsSheet').classList.contains('hidden')||el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
       }
 
       function shouldPauseAutoRefresh(){
@@ -3111,7 +2859,6 @@
           renderHomeRecord();
           return;
         }
-        if(name==='growth'){openAIGuide626(false);return;}
         if(name==='guide'){ openGuidebook(); return; }
         if(name==='more'){
           state.moreChoice=null;renderShortcutSettings();openOverlaySheet('moreSheet');
@@ -3119,6 +2866,7 @@
           state.moreOrigin=state.dialogReturnFocus;
           return;
         }
+        if(!['home','records','question'].includes(name))return;
         if(name===state.activeTab){ scrollFeedTop(); return; }
         state.tabViews=state.tabViews||{};
         if(state.recordFilterDraft)closeLibraryDraft();
@@ -3135,7 +2883,6 @@
         el('heroSection').classList.toggle('hidden',!isHome);
         el('quickBar').classList.toggle('hidden',!isHome);
         el('homeUpdates').classList.toggle('hidden',!isHome);
-        el('homeSummary').classList.toggle('hidden',!isHome);
         el('recordsSeg').classList.toggle('hidden',!isRecords);
         el('views645').classList.toggle('hidden',!isRecords&&!isQuestion);
         if(isRecords||isQuestion)syncLibraryView();
@@ -3332,6 +3079,16 @@
         if(week<28) return 2;
         return 3;
       }
+      function needsBirth635(){
+        var app=state.home&&state.home.app||{};
+        return String(app.pregnancy&&app.pregnancy.phase||app.phase).toUpperCase()==='BORN'&&!careBirth623();
+      }
+      function goBirth635(){
+        if(!state.session||state.logoutBusy||state.expiring)return;
+        openSettings();settingsPage('dates');
+        var status=el('birthStatus');
+        status.focus({preventScroll:true});status.scrollIntoView({block:'center'});
+      }
       function currentPregnancyWeekInfo(){
         if(needsBirth635())return {phase:'BORN',missing:true};
         var pregnancy=pregnancyForToday(state.home&&state.home.app&&state.home.app.pregnancy,state.home&&state.home.asOfDate);
@@ -3456,7 +3213,7 @@
       // ===== v3.2.0 새 기능 =====
       // ===== v4.6.0 진통 간격 타이머 =====
       // 가이드가 37주부터 안내하는 5-1-1(5분 간격·1분 지속·1시간 지속)을 직접 재준다.
-      // 태동 카운터와 같은 방식으로 기기에 저장돼 앱을 닫아도 이어서 잴 수 있다.
+      // 기기에 저장돼 앱을 닫아도 이어서 잴 수 있다.
       // @include modules/labor.js
 
       function formatBytes(bytes){
@@ -3688,8 +3445,6 @@
       // @include modules/carepanel.js
       // @include modules/growth.js
       // @include modules/life.js
-      // @include modules/careai.js
-      // @include modules/aiguide.js
       // @include modules/growthreport.js
 
       // --- 타임랩스 영상 내보내기 ---
@@ -3861,10 +3616,9 @@
 
       function bindOfflineWatchers(){
         try{
-          window.addEventListener('online',function(){ renderOfflineBanner(); scheduleOfflineFlush(1200); scheduleCareFlush(1200); refreshHomeAgenda(true); });
+          window.addEventListener('online',function(){ renderOfflineBanner(); scheduleOfflineFlush(1200); scheduleCareFlush(1200); });
           window.addEventListener('offline',renderOfflineBanner);
           document.addEventListener('visibilitychange',function(){ if(document.hidden) return; if(state.offlineQueued) scheduleOfflineFlush(1500); if(state.session) scheduleCareFlush(1500); });
-          window.addEventListener('online',resumeUnsent636);
         window.addEventListener('online',renderOutbox);
           window.addEventListener('offline',renderOutbox);
         }catch(watcherError){}
@@ -4075,13 +3829,6 @@
         if(back==='reportSheet628'){resumeReport630(id);return;}
         if(back&&el(back)){
           show(el(back));
-          if(back==='nursery'&&id==='checkupNotes'&&state.nursery&&state.nursery.noteBack638){
-            var ret=state.nursery.noteBack638;state.nursery.noteBack638=null;
-            state.dialogReturnFocus=ret.focus;
-            if(ret.source.isConnected&&ret.source.getClientRects().length)ret.source.focus({preventScroll:true});
-            else el('careClose').focus({preventScroll:true});
-            return;
-          }
           if(back==='monthSheet'&&state.monthJob){el('monthClose').focus({preventScroll:true});return;}
           if(back==='shiftSheet'){openShift(state.sheetReturn.shiftSheet);return;}
           if(back==='newsSheet'&&state.changeReturn){
@@ -4101,7 +3848,6 @@
       }
       function closeTopDialogFromKeyboard(){
         if(!el('reportSheet628').classList.contains('hidden')){closeReport628();return true;}
-        if(!el('aiSheet626').classList.contains('hidden')){closeAIGuide626();return true;}
         if(state.discussion){closeDiscussion();return true;}
         if(!el('shiftSheet').classList.contains('hidden')){closeOverlaySheet('shiftSheet');return true;}
         if(!el('monthSheet').classList.contains('hidden')){closeMonth();return true;}
@@ -4117,7 +3863,6 @@
         if(!el('lapseViewer').classList.contains('hidden')){ stopLapsePlay(); closeOverlaySheet('lapseViewer'); return true; }
         if(!el('composer').classList.contains('hidden')){ closeComposer(); return true; }
         if(!el('settings').classList.contains('hidden')){ if(state.settingsGroup)settingsPage('');else closeSettings(); return true; }
-        if(!el('kickCounter').classList.contains('hidden')){ closeKickCounter(); return true; }
         if(!el('nursery').classList.contains('hidden')){closeFamilyEditor('nursery');return true;}
         if(!el('laborTimer').classList.contains('hidden')){ closeLaborTimer(); return true; }
         if(!el('healthSheet').classList.contains('hidden')){ closeFamilyEditor('healthSheet'); return true; }
@@ -4135,8 +3880,7 @@
       }
       function topOpenDialog(){
         if(!el('reportSheet628').classList.contains('hidden'))return el('reportSheet628');
-        if(!el('aiSheet626').classList.contains('hidden'))return el('aiSheet626');
-        var ids=['discussion','shiftSheet','monthSheet','yearSheet','expenseSheet','pairSheet','newsSheet','nursery','photoViewer','lapseViewer','composer','settings','kickCounter','laborTimer','healthSheet','birthPlanSheet','checkin','write645','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
+        var ids=['discussion','shiftSheet','monthSheet','yearSheet','expenseSheet','pairSheet','newsSheet','nursery','photoViewer','lapseViewer','composer','settings','laborTimer','healthSheet','birthPlanSheet','checkin','write645','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<ids.length;i++){
           var node=el(ids[i]);
           if(node&&!node.classList.contains('hidden')) return node;

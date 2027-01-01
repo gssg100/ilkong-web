@@ -5,42 +5,41 @@ import vm from 'node:vm';
 const read=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
 const html=read('index.template.html'), home=read('modules/home.js'), css=read('styles.css');
 const at=id=>html.indexOf('id="'+id+'"');
-test('birth tools, unsent records, new posts and growth remain directly reachable',()=>{
-  const order=['versionText','openNews','settingsButton','heroSection','resumeLabor','heroToggle','pregActions','openNursery','careLastRows','homeShift','quickWrite','quickPhoto','quickLine','sharedQueue','homeHandover','partnerNew','aiHome626','summaryChecklist','homeExtras','feed'];
+test('birth tools, unsent records, new posts and the personal shortcut remain directly reachable',()=>{
+  const order=['versionText','openNews','settingsButton','heroSection','resumeLabor','heroToggle','pregActions','openNursery','careLastRows','homeShift','quickWrite','quickPhoto','quickLine','sharedQueue','homeHandover','partnerNew','summaryChecklist','homeExtras','feed'];
   order.forEach((id,i)=>assert.ok(at(id)>=0&&(!i||at(id)>at(order[i-1])),id));
   assert.match(html,/id="openNews"[^>]*aria-haspopup="dialog"/);
   assert.match(css,/#toTop:not\(\.show\)\{visibility:hidden/);
   assert.match(css,/homeUpdates\.compact637\) #pregActions/);
   assert.match(css,/homeUpdates\.compact637\) #babyActions/);
 });
-test('agenda moves next to growth without detaching the focused date or inserting into header',()=>{
-  const nodes={},inserted=[],today=()=> '2027-01-01';
-  const create=()=>({dataset:{},classList:{toggle(){}},children:[],setAttribute(){},
-    appendChild(el){this.children.push(el);},addEventListener(){},querySelector(){return null;}});
-  const el=id=>nodes[id]??=create();
-  const bar={},wrap={},updates=el('homeUpdates'),summary=el('homeSummary');
-  el('summaryChecklist').parentElement=bar;
-  let focused=false;
-  summary.contains=()=>focused;
-  summary.parentElement=wrap;
-  updates.insertBefore=(row,before)=>{assert.equal(before,bar);row.parentElement=updates;inserted.push('dated');};
-  updates.after=row=>{row.parentElement=wrap;inserted.push('empty');};
-  const data={tasks:[]};
-  const ctx=vm.createContext({el,state:{session:{token:'test'}},today,renderHomeMonth(){},text(){},document:{createElement:create},
-    preparationState:{owner:'test',plan:{data},planAt:1},calendarDay:s=>Date.parse(s)/86400000,formatKoreanDate:s=>s});
-  vm.runInContext(home,ctx);
-  ctx.renderHomeMonth=()=>{};
-  ctx.renderHomeAgenda(null);
-  data.tasks.push({id:'x',title:'one',dueDate:today()});
-  focused=true;
-  ctx.renderHomeAgenda(null);
-  assert.deepEqual(inserted,[]);
-  focused=false;
-  ctx.renderHomeAgenda(null);
-  assert.equal(el('homeAgenda').children[0].className,'home-agenda-group today643');
-  data.tasks.length=0;
-  ctx.renderHomeAgenda(null);
-  assert.deepEqual(inserted,['dated','empty']);
+test('the home page has no schedule panel and retains shortcuts and manual planning',()=>{
+  const app=read('app.js');
+  const main=html.slice(at('heroSection'),at('views645'));
+  assert.doesNotMatch(main,/homeSummary|homeAgenda|upcomingCheckup|summaryCheckup|homeAllTasks|addAgenda629|일정 추가|일정 다시 확인/);
+  assert.doesNotMatch(home+app,/refreshHomeAgenda|renderHomeAgenda|homeAgendaEntries|loadPreparationPlan\(/);
+  for(const id of ['summaryChecklist','homeNotes','homeMonthCard','questionsHome645','guideHome645'])assert.ok(main.includes('id="'+id+'"'),id);
+  assert.match(html,/id="openChecklist"[\s\S]*data-prep-tab="tasks"[\s\S]*id="prepAddTask"/);
+  assert.match(app,/el\('openChecklist'\)\.addEventListener\('click',openChecklist\)/);
+  assert.match(app,/el\('summaryChecklist'\)\.addEventListener\('click',openHomeShortcut\)/);
+  assert.match(read('modules/settings.js'),/el\('homeUpdates'\)\.appendChild\(extras\)/);
+});
+test('the original month, questions and guide controls survive an empty feed and tab changes',()=>{
+  const state={activeTab:'home'}, extras={}, updates={appendChild:n=>n.parentNode=updates};
+  const feed={querySelectorAll:()=>[],appendChild:n=>n.parentNode=feed,
+    set innerHTML(value){assert.notEqual(extras.parentNode,feed,'move controls before replacing the feed');}};
+  const nodes={homeUpdates:updates,homeExtras:extras,feed};
+  const ctx=vm.createContext({state,el:id=>nodes[id],hide(){},text(){},renderLibraryFilterSummary(){},
+    feedInputIsActive:()=>false,captureLoadedImageSources(){},filteredPosts:posts=>posts,feedGroupLabel:()=>null,
+    appendHomeGroup:(_,rows,i)=>i,emptyStateHtml:()=>'',renderPagedFeed(){feed.innerHTML='';}});
+  vm.runInContext(read('app.js').match(/^      function renderPosts\([^]*?^      }/m)[0],ctx);
+  updates.appendChild(extras);
+  for(const [tab,rows,container] of [['home',[{}],feed],['home',[],updates],['home',[{}],feed],
+    ['records',[],updates],['home',[{}],feed],['question',[],updates]]){
+    state.activeTab=tab;
+    ctx.renderPosts(rows);
+    assert.equal(extras.parentNode,container);
+  }
 });
 test('photo action keeps its icon while adapting to writing, editing, and waiting states',()=>{
   const nodes={},el=id=>nodes[id]??={dataset:{},classList:{toggle(k,v){this[k]=v;},contains(k){return !!this[k];}},setAttribute(k,v){this[k]=v;},getAttribute(k){return this[k];}};

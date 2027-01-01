@@ -23,12 +23,12 @@ test('birth moves only the pregnancy tools and cancelling it restores the origin
   const m=menus(),before=JSON.stringify(m.grids);
   m.c.renderPhaseMenus({phase:'PREGNANCY'});assert.equal(JSON.stringify(m.grids),before,'the pregnancy layout must equal the template');
   m.c.renderPhaseMenus({phase:'BORN'});
-  assert.deepEqual(m.grids.pregArchiveGrid,['openKickMore','openLaborMore','openTimelapse','openBirthPlanMore']);
+  assert.deepEqual(m.grids.pregArchiveGrid,['openLaborMore','openTimelapse','openBirthPlanMore']);
   assert.equal(m.grids.moreCareGrid[0],'nurseryMore');
   assert.equal(m.node('pregArchive').classList.hidden,false);
   assert.deepEqual(Object.values(m.grids).flat().sort(),Object.values(shown).flat().sort(),'no menu may disappear');
   m.c.renderPhaseMenus(null);m.c.renderPhaseMenus({valid:false});
-  assert.equal(m.grids.pregArchiveGrid.length,4,'unknown data must not move menus');
+  assert.equal(m.grids.pregArchiveGrid.length,3,'unknown data must not move menus');
   m.c.renderPhaseMenus({phase:'PREGNANCY'});assert.equal(JSON.stringify(m.grids),before);
   assert.equal(m.node('pregArchive').classList.hidden,true);
 });

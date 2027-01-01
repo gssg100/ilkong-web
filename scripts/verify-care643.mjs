@@ -5,7 +5,6 @@ import {readFileSync} from 'node:fs';
 const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8');
 const source=[
   read('app').match(/function calendarDay\(value\)\{[\s\S]+?\n      \}/)[0],
-  read('modules/duo').match(/function questionLines\(raw\)\{[\s\S]+?\n      \}/)[0],
   read('modules/nursery'),read('modules/growthreport')
 ].join('\n');
 function node(id,textContent=''){
@@ -30,9 +29,9 @@ function setup(){
   Object.assign(ctx,{careNow:()=> '09:00',careCurrent:u=>state.nursery===u,renderFamilyActions:()=>{},
     storageSet:(k,v)=>{if(ctx.fail)return false;ctx.saved=JSON.parse(v);return true;},
     nurseryKey:()=> 'synthetic',removeDeviceDraft:()=>true,careBirth623:()=> '2026-11-01',
-    card630:()=>node('article'),reportCurrent628:()=>true});
+    noteFormDirty:()=>false});
   const c=state.nursery={drafts:{},owner:'fixture'};
-  return {ctx,el,state,c};
+  return {ctx,el,state,c,elements};
 }
 test('feed units keep separate dates, times, amounts and memos on toggle, reload, failed discard and share',()=>{
   const {ctx,el,c}=setup();
@@ -62,64 +61,40 @@ test('legacy dual feed migrates once, never resurrecting the cleared amount',()=
     assert.equal(old.otherFeed,'23');
   }
 });
-test('visit question picker defaults to next checkup and accepts only a valid date and same-owner shortcuts',()=>{
-  const {ctx,state}=setup(),pick=ctx.visitPick643(),b=pick.add(node('button'));
-  assert.match(b.textContent,/다음 검진 2027-01-04/);
-  pick.root.children[2].onclick();assert.equal(pick.field.value,'2026-12-20');assert.match(b.textContent,/2026-12-20/);
-  pick.root.children[3].onclick();assert.equal(pick.field.value,'2027-01-04');
-  pick.field.value='';pick.field.oninput();assert.equal(b.disabled,true);
-  pick.field.value='2027-01-09';pick.field.onchange();assert.equal(b.disabled,false);assert.match(b.textContent,/2027-01-09/);
-  ctx.noteState.owner='other';state.home.app.pregnancy.checkupDate='2026-12-30';
-  const fallback=ctx.visitPick643();assert.equal(fallback.field.value,ctx.today());assert.equal(fallback.root.children.length,2);
-});
-test('WebKit change after date input preserves the pressed button text node',()=>{
-  const pick=setup().ctx.visitPick643(),button=pick.add(node('button'));
-  pick.field.value='2027-01-10';pick.field.oninput();
-  assert.match(button.textContent,/2027-01-10/);
-  Object.freeze(button);
-  assert.doesNotThrow(()=>pick.field.onchange());
-});
-test('question appends once to the chosen local draft, never after a date, account or request change',async()=>{
-  for(const mode of ['same','date','account','request','loading','failed']){
-    const {ctx,el,state}=setup(),target='2027-01-04',box=el('noteQuestions');
-    box.value='기존';el('noteDate').value=target;
-    ctx.openCheckupNotes=day=>{assert.equal(day,target);return Promise.resolve(mode!=='failed');};
-    const add=()=>ctx.prepare638('fixture','질문?',()=>true,target);
-    add();
-    if(mode==='date')el('noteDate').value=ctx.today();
-    if(mode==='account')state.session.token='other';
-    if(mode==='request')ctx.noteState.seq++;
-    if(mode==='loading')ctx.noteState.loading=true;
-    await new Promise(resolve=>setImmediate(resolve));
-    if(mode==='same'){
-      assert.equal(box.changed,'input');assert.equal(box.focused,true);
-      add();await new Promise(resolve=>setImmediate(resolve));assert.equal(box.value,'기존\n질문?');
-    }else{assert.equal(box.value,'기존');assert.equal(box.changed,undefined);}
+test('an unfinished checkup note blocks report navigation before hiding the comparison',()=>{
+  for(const issue of ['busy','loading','merge','orphan','conflict','dirty']){
+    const {ctx,el,state}=setup();
+    const job=ctx.reportJob628={owner:'fixture',home:'a',phase:'',data:{asOf:ctx.today(),born:false}};
+    ctx.careBirth623=()=>'';
+    ctx.noteState[issue]=true;ctx.noteFormDirty=()=>issue==='dirty';
+    ctx.openCheckupNotes=()=>assert.fail('must not overwrite the note');
+    state.sheetReturn={};ctx.input630(job);
+    assert.equal(el('reportSheet628').classList.contains('hidden'),false);
+    assert.deepEqual(state.sheetReturn,{});
   }
 });
-function report(remaining){
-  const {ctx,el}=setup(),topics=['weight','diaper','sleep','milk'];
-  const job=ctx.reportJob628={owner:'fixture',phase:'2026-11-01',data:{start:'2026-12-25',end:'2026-12-31',
-    priorStart:'2026-12-18',priorEnd:'2026-12-24',asOf:ctx.today(),revision:'a',enabled:true,remaining,limit:10,
-    model:'gpt-6.3-astra',born:true,mode:'week',anchor:'',warnings:[],topics,
-    sections:topics.map(key=>({key,title:key,lines:['1','2','3']}))}};
-  ctx.renderReport628(job);return {ctx,el,job};
-}
-test('zero remaining still shows comparisons and cannot send',()=>{
-  const {job,el}=report(0);
-  assert.match(el('reportBalance628').textContent,/0회 남음/);assert.equal(el('reportSections628').children.length,4);
-  assert.equal(job.ready,false);assert.ok(el('reportConfirm628').disabled);assert.ok(el('reportSend628').disabled);
+test('an available checkup note opens without injecting generated questions or changing a draft',()=>{
+  const {ctx,el,state}=setup();
+  const job=ctx.reportJob628={owner:'fixture',home:'a',phase:'',data:{asOf:ctx.today(),born:false}};
+  ctx.careBirth623=()=>'';
+  let opened=0;ctx.openCheckupNotes=()=>opened++;
+  state.sheetReturn={};el('noteQuestions').value='내 질문';
+  ctx.input630(job);
+  assert.equal(opened,1);assert.equal(state.sheetReturn.checkupNotes,'reportSheet628');
+  assert.equal(el('noteQuestions').value,'내 질문');assert.equal(el('noteQuestions').changed,undefined);
 });
-test('changing report focus requires explicit replacement and fresh consent without losing another selection',()=>{
-  for(const [focus,key,label] of [['sleep','sleep','수면으로'],['feeding','milk','수유로']]){
-    const {job,el}=report(1),select=el('reportFocus630'),check=el('reportConfirm628');
-    job.buttons[0].b.onclick();job.buttons[1].b.onclick();assert.ok(job.ready);check.checked=true;
-    select.value=focus;select.onchange();
-    assert.deepEqual([...job.selected],['weight','diaper']);assert.equal(job.ready,false);
-    assert.ok(el('reportHow630').textContent.includes(label));assert.equal(check.checked,false);assert.ok(check.disabled);
-    job.buttons[1].b.onclick();
-    assert.deepEqual([...job.selected],['weight',key]);assert.ok(job.ready);assert.equal(check.disabled,false);
-    assert.equal(check.checked,false);assert.ok(el('reportSend628').disabled);
+test('comparisons ignore legacy quota and provider fields without creating consent or submission controls',()=>{
+  for(const extra of [{},{remaining:0,enabled:false},{remaining:10,enabled:true,explanation:'stale response'}]){
+    const {ctx,el,elements}=setup(),topics=['weight','diaper','sleep','milk'];
+    const job=ctx.reportJob628={owner:'fixture',phase:'2026-11-01',data:{start:'2026-12-25',end:'2026-12-31',
+      priorStart:'2026-12-18',priorEnd:'2026-12-24',asOf:ctx.today(),revision:'a',...extra,
+      born:true,mode:'week',anchor:'',warnings:[],topics,
+      sections:topics.map(key=>({key,title:key,lines:['1','2','3']}))}};
+    ctx.renderReport628(job);
+    assert.match(el('reportState628').textContent,/4개 비교 가능/);
+    assert.equal(el('reportSections628').children.length,4);
+    assert.equal(el('reportActions630').children.length,0);
+    assert.doesNotMatch(JSON.stringify(elements),/stale response|report(?:Confirm|Consent|Send|Balance|Focus|Options|Result)/);
   }
 });
 

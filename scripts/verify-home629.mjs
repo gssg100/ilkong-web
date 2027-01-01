@@ -30,7 +30,7 @@ function setup(phase='BORN',stored=null){
   });
   return ctx;
 }
-test('phase defaults follow birth without writing preferences or changing existing favorites',()=>{
+test('phase defaults and legacy preferences keep valid favorites and filter the retired counter',()=>{
   const c=setup();
   assert.deepEqual([...c.shortcutPreferences().favorites],['shift','health','memories']);
   assert.equal(c.shortcutPreferences().home,'month');
@@ -39,8 +39,8 @@ test('phase defaults follow birth without writing preferences or changing existi
   assert.deepEqual([...c.shortcutPreferences().favorites],['notes','checklist','memories']);
   for(const phase of ['PREGNANCY','BORN']){
     const d=setup(phase,JSON.stringify({home:'kick',favorites:['kick','notes','health']}));
-    assert.deepEqual([...d.shortcutPreferences().favorites],['kick','notes','health']);
-    assert.equal(d.shortcutPreferences().home,'kick');
+    assert.deepEqual([...d.shortcutPreferences().favorites],['notes','health']);
+    assert.equal(d.shortcutPreferences().home,'checklist');
   }
 });
 test('a full favorites list requires explicit choice, preserves order and restores focus',()=>{
@@ -70,12 +70,13 @@ test('cancelling replacement, failed writes and stale lists never overwrite save
   swap.children[1].click();
   assert.deepEqual([...c.shortcutPreferences().favorites],['month','tasks','shift']);
 });
-test('news stays in the header, personal shortcut stays beside growth, recurring items travel with first entry',()=>{
+test('news stays in the header, the personal shortcut keeps its retry action, recurring items travel with first entry',()=>{
   const header=html.slice(html.indexOf('<header class="topbar"'),html.indexOf('</header>'));
   const actions=html.slice(html.indexOf('class="home-pair629"'),html.indexOf('id="homeExtras"'));
-  const extras=html.slice(html.indexOf('id="homeExtras"'),html.indexOf('id="homeSummary"'));
+  const extras=html.slice(html.indexOf('id="homeExtras"'),html.indexOf('id="views645"'));
   assert.match(header,/versionText[\s\S]*openNews[\s\S]*settingsButton/);
-  assert.match(actions,/aiHome626[\s\S]*summaryChecklist/);
+  assert.match(actions,/id="summaryChecklist"[\s\S]*id="retryItems"/);
+  assert.doesNotMatch(actions,/aiHome626|aiDate635/);
   assert.doesNotMatch(extras,/summaryChecklist/);
   assert.match(extras,/homeMonthCard[\s\S]*weeklyPrompt/);
   assert.match(app,/first&&extras&&state.activeTab==='home'/);
@@ -89,17 +90,17 @@ test('shared outbox alone does not need the legacy banner, active offline draft 
   assert.ok(el('offlineRetry').disabled);assert.equal(!!el('offlineOpen').disabled,false);
   c.navigator.onLine=true;c.renderOfflineBanner();assert.equal(el('offlineRetry').disabled,false);
 });
-test('two tabs select pages while write, growth and more own dialogs and guide remains accessible',()=>{
+test('two tabs select pages while write and more open dialogs and guide remains accessible',()=>{
   const nav=html.match(/<nav class="tabbar"[\s\S]*?<\/nav>/)[0];
   assert.equal(nav.match(/role="tab"/g).length,2);
-  assert.equal(nav.match(/aria-haspopup="dialog"/g).length,3);
-  assert.deepEqual(Array.from(nav.matchAll(/data-tab="(\w+)"/g),m=>m[1]),['home','records','write','growth','more']);
+  assert.equal(nav.match(/aria-haspopup="dialog"/g).length,2);
+  assert.deepEqual(Array.from(nav.matchAll(/data-tab="(\w+)"/g),m=>m[1]),['home','records','write','more']);
   for(const key of ['Home','More']){
     assert.ok(html.includes('id="guide'+key+'645" aria-haspopup="dialog" aria-controls="guidebook"'));
     assert.ok(html.includes('id="questions'+key+'645"'));
   }
   assert.ok(html.includes('id="guidebook" class="overlay hidden" role="dialog"'));
-  for(const id of ['moreSheet','aiSheet626','write645']){
+  for(const id of ['moreSheet','write645']){
     assert.ok(nav.includes('aria-controls="'+id+'"'));
     assert.ok(html.includes('id="'+id+'" class="overlay hidden" role="dialog"'));
   }

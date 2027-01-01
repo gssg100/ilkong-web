@@ -63,22 +63,19 @@
       function growthPair626(rows,index){
         return index!==3&&rows.length>1&&!rows[0].duplicate&&!rows[1].duplicate&&rows[0].day!==rows[1].day;
       }
-      function renderGrowth623(root,posts,birthDay,verified,preview){
+      function renderGrowth623(root,posts,birthDay,verified){
         var data=growthReadings623(posts,birthDay),sets=data.sets,labels=['몸무게','누운 키','선 키','키 (방식 미상)','머리둘레'];
         var head=duoNode('div','','gr-head'),select=duoNode('select'),body=duoNode('div'),chosen=-1;
         head.append(duoNode('h3','성장곡선'));root.replaceChildren(head,note('우리 아이 측정 추이 · 같은 방법으로 잰 값끼리 비교해.'),body);
         function note(s){return duoNode('p',s,'upload-note');}
         if(data.ignored)root.append(note('날짜·시각이나 측정값을 확인할 수 없는 기록 '+data.ignored+'건은 제외했어.'));
-        var preferred=-1;
         sets.forEach(function(rows,i){
           if(!rows.length)return;
           var valid=verified&&growthPair626(rows,i);
           var option=duoNode('option',labels[i]+(valid?' · 비교 가능':''));option.value=String(i);select.append(option);
-          if(valid&&(preferred<0||sets[preferred][0].at<rows[0].at))preferred=i;
           if(chosen<0||sets[chosen][0].at<rows[0].at)chosen=i;
         });
-        if(preview&&preferred>=0)chosen=preferred;
-        if(chosen<0){body.append(note('아래 새 기록에서 성장을 골라 잰 항목만 적어 줘. 첫 측정부터 여기에 표시돼. 다른 날에 같은 항목을 한 번 더 기록하면 AI 해설을 볼 수 있어.'));return;}
+        if(chosen<0){body.append(note('아래 새 기록에서 성장을 골라 잰 항목만 적어 줘. 첫 측정부터 여기에 표시돼. 다른 날에도 같은 항목을 기록하면 변화를 볼 수 있어.'));return;}
         select.setAttribute('aria-label','성장곡선 항목');select.value=String(chosen);head.append(select);
         function draw(){
           var i=Number(select.value),unit=i?'cm':'kg',rows=sets[i],last=rows[0],prev=rows[1];
@@ -118,7 +115,6 @@
             reveal();box.append(more);
           }
           box.append(table);body.append(box,note('잰 날짜와 시각을 기준으로 표시해. 키는 재는 방법별로 나눠 봐. 성별·교정 연령과 기준표를 확인할 수 없어 백분위는 계산하지 않아.'));
-          if(typeof careExplain624==='function')careExplain624(body,i,rows);
         }
         select.onchange=draw;draw();
       }

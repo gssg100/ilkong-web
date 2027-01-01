@@ -1,6 +1,6 @@
       // 출산 준비: 실제 보유·최소 구매와 상담·일정을 같은 진입점에서 관리한다.
       var checklistBusy=false;
-      var preparationState={owner:'',seq:0,planSeq:0,planLoading:false,planAt:0,planRequestedAt:0,planRevision:'',planError:'',tab:'items',filter:'all',category:'',items:[],plan:null,loading:false,saving:false,itemDraft:null,planDraft:null,taskDraft:null,taskEditor:null,loadError:'',taskNotice:'',taskChanging:false,bound:false};
+      var preparationState={owner:'',seq:0,planSeq:0,planLoading:false,planRevision:'',planError:'',tab:'items',filter:'all',category:'',items:[],plan:null,loading:false,saving:false,itemDraft:null,planDraft:null,taskDraft:null,taskEditor:null,loadError:'',taskNotice:'',taskChanging:false,bound:false};
       var PREP_STATES={unknown:'상태 미확인',planned:'준비 예정',partial:'일부 확보',ready:'이미 있음',waiting:'제공·배송 예정',hold:'구매 보류',skip:'구매 안 함'};
       var PREP_METHODS={unknown:'방식 미정',new:'새 제품',used:'당근',gift:'물려받기·선물',hospital:'병원 제공',owned:'기존 보유'};
       var PREP_TIMINGS={unknown:'시기 미정',before:'출산 전',after:'출산 후',as_needed:'필요 시'};
@@ -14,7 +14,7 @@
           var body=guide.querySelector&&guide.querySelector('.prep-guide-body');if(body)body.innerHTML='';
         });
         preparationState.planPromise=null;
-        preparationState.taskNotice='';preparationState.taskChanging=false;preparationState.restoreFilters=null;preparationState.recentId='';el('taskScope').value='all';el('hideDone').checked=false;preparationState.seq++;preparationState.planSeq++;preparationState.owner='';preparationState.items=[];preparationState.plan=null;preparationState.planLoading=false;preparationState.planAt=0;preparationState.planRequestedAt=0;preparationState.planRevision='';preparationState.planError='';preparationState.tab='items';preparationState.itemDraft=null;preparationState.planDraft=null;preparationState.taskDraft=null;preparationState.loading=false;preparationState.saving=false;preparationState.loadError='';checklistBusy=false;
+        preparationState.taskNotice='';preparationState.taskChanging=false;preparationState.restoreFilters=null;preparationState.recentId='';el('taskScope').value='all';el('hideDone').checked=false;preparationState.seq++;preparationState.planSeq++;preparationState.owner='';preparationState.items=[];preparationState.plan=null;preparationState.planLoading=false;preparationState.planRevision='';preparationState.planError='';preparationState.tab='items';preparationState.itemDraft=null;preparationState.planDraft=null;preparationState.taskDraft=null;preparationState.loading=false;preparationState.saving=false;preparationState.loadError='';checklistBusy=false;
         ['prepItemEditor','prepCareForm','prepTaskEditor','prepTasks','prepEvidence','checklistList','prepSummary','prepServiceCalendar','prepTaskSummary'].forEach(function(id){if(el(id))el(id).innerHTML='';});
         if(el('checkItemInput'))el('checkItemInput').value='';if(el('checklist'))hide(el('checklist'));
       }
@@ -242,7 +242,6 @@
         var token=preparationOwner();if(!token)return Promise.resolve(false);
         var seq=++preparationState.planSeq, revision=state.revision;
         preparationState.planLoading=true;
-        preparationState.planRequestedAt=Date.now();
         preparationState.planRevision=revision;
         preparationState.planPromise=callApi('apiGetPreparationPlanV500',[token],20000).then(unwrap).then(function(data){
           if(!state.session||state.session.token!==token||seq!==preparationState.planSeq)return false;
@@ -251,7 +250,7 @@
             preparationState.plan=plan;
             if(preparationState.planDraft&&!preparationState.planDraft.dirty)preparationState.planDraft=null;
           }
-          preparationState.planAt=Date.now();preparationState.planError='';
+          preparationState.planError='';
           if(!el('checklist').classList.contains('hidden')) renderPreparationPlan();
           return true;
         }).catch(function(error){
@@ -267,7 +266,6 @@
           if(!state.session||state.session.token!==token||seq!==preparationState.planSeq)return;
           preparationState.planLoading=false;
           preparationState.planPromise=null;
-          renderHomeAgenda(state.home&&state.home.app&&state.home.app.pregnancy);
         });
         return preparationState.planPromise;
       }
@@ -702,7 +700,7 @@
         return callApi('apiSavePreparationPlanV500',[token,patch,version],20000).then(unwrap).then(function(result){
           if(!state.session||state.session.token!==token)return false;preparationState.saving=false;preparationState.plan=result.plan;
           if(fromForm){forgetPrep('care');preparationState.planDraft=null;}else if(preparationState.planDraft&&!preparationState.planDraft.dirty)preparationState.planDraft=null;
-          renderPreparationPlan();renderHomeAgenda(state.home&&state.home.app&&state.home.app.pregnancy);toast(options&&options.message||'출산 준비 계획을 저장했어 🌱');return true;
+          renderPreparationPlan();toast(options&&options.message||'출산 준비 계획을 저장했어 🌱');return true;
         }).catch(function(error){if(state.session&&state.session.token===token){preparationState.saving=false;preparationState.lastPlanErrorCode=error&&error.code||'';preparationState.lastPlanError=errorMessage(error);text(el('prepPlanStatus'),errorMessage(error));if(fromForm&&preparationState.planDraft){preparationState.planDraft.error=errorMessage(error);preparationState.planDraft.conflict=error&&error.code==='CONFLICT';renderPreparationCareForm();}else if(error&&error.code==='CONFLICT'&&!(options&&options.reload))loadPreparationPlan();}return false;});
       }
       function preparationLink(parent,title,url){

@@ -3,11 +3,16 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-const source=readFileSync(new URL('../src/modules/whatsnew.js',import.meta.url),'utf8');
+const read=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
+const app=read('app.js');
+const startup=['enterAppImmediately','resumeRecordOnLogin','applyHome'].map(name=>
+  app.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'))[0]
+).join('\n');
+const source=read('modules/whatsnew.js')+'\n'+startup;
 const notes=['새싹콩의 선물','꽃콩과 함께 <가상>'];
-function setup(store=new Map(),version='6.33.0'){
-  const top={},badge={hidden:true},root={classList:{contains:()=>false}},items=[],writes=[],dialogs=[];
-  const state={activeTab:'home',session:{user:'A'}};
+function setup(version='6.33.0',supported=true){
+  const top={},root={classList:{contains:()=>false}},items=[],dialogs=[];
+  const state={activeTab:'home',session:{user:'A',token:'A'}};
   const page={hidden:false,querySelector:()=>null,
     body:{appendChild(d){dialogs.push(d);}},
     createElement(tag){
@@ -16,56 +21,61 @@ function setup(store=new Map(),version='6.33.0'){
       const parts={button:{},strong:{},ul:{rows:[],appendChild(li){this.rows.push(li);}}};
       return {parts,open:false,attrs:{},querySelector(s){return parts[s];},
         setAttribute(k,v){this.attrs[k]=v;},
-        showModal(){this.open=true;items.push(this);},
+        showModal:supported?function(){this.open=true;items.push(this);}:undefined,
         set innerHTML(t){this.markup=t;parts.ul.rows=[];},
         get innerHTML(){return this.markup;},
         close(){this.open=false;items.splice(items.indexOf(this),1);if(this.onclose)this.onclose();}
       };
     }
   };
+  const nodes={versionText:top,appPage:root,settings:{classList:{contains:()=>true}}};
   const ctx=vm.createContext({
-    state,document:page,location:{hash:''},el:id=>({versionText:top,newRelease635:badge,appPage:root})[id],
+    state,document:page,el:id=>nodes[id]??={},
     VERSION:version,RELEASE_INFO:{notes,date:'2026-12-27'},releaseDateLabel:d=>d.replaceAll('-','.'),
     currentUserId:()=>state.session?.user||'',text:(n,t)=>{n.textContent=t;},
-    unsafeToApplyHomeResponse:()=>false,hasComposerContent:()=>false,overlayOpen:()=>!!state.whatsNew633?.open,
-    storageGet:k=>store.get(k),storageSet:(k,v)=>{writes.push([k,v]);store.set(k,v);}
+    overlayOpen:()=>!!state.whatsNew633?.open,
+    storageGet:()=>assert.fail('unexpected storage read'),storageSet:()=>assert.fail('unexpected storage write'),
+    restorePendingSave:async()=>false,resumeWriting(){},renderOutbox(){},scheduleCareFlush(){},
+    hide(){},show(){},renderSessionInfo(){},activateTab(){},renderHomeSummary(){},renderHomeRecord(){},startAutoRefresh(){},
+    adoptRenewedSession(){},homeForToday:v=>v,fingerprintHome:v=>v.revision,today:()=>'2026-12-27',PAGE_SIZE:20,
+    refreshNews(){},renderDateFreshness(){},renderWeekGuide(){},renderMilestone(){},renderWeeklyPrompt(){},
+    renderDailyTip(){},renderPregProgress(){},renderTripBanner(){},renderTripSegment(){},refreshHomeSummaryChecklist(){},
+    persistHomeSnapshot(){},setTimeout(){},pushWidgetState(){},renderPosts(){},renderLoadMore(){},syncRecords(){},followReactionLink(){}
   });
   vm.runInContext(source,ctx);
   ctx.bindWhatsNew633();
-  function entry(user='A'){
-    state.session={user};state.home={};ctx.offerWhatsNew633(user);
+  async function entry(user='A',homeFirst=false){
+    state.session={user,token:user};
+    ctx.enterAppImmediately({name:user});
+    ctx.applyHome({revision:'snapshot'},{fromSnapshot:true});
+    ctx.resumeRecordOnLogin(user);
+    if(!homeFirst)await Promise.resolve();
+    ctx.applyHome({revision:'live'});
+    await Promise.resolve();
+    ctx.applyHome({revision:'refresh'});
   }
-  return {state,ctx,page,top,badge,root,items,writes,entry,store,dialogs};
+  return {state,ctx,page,top,root,items,entry,dialogs};
 }
 
-test('no dialog before authenticated live home and draft recovery, regardless of arrival order',()=>{
-  for(const first of ['restore','home']){
-    const {ctx,state,items,writes}=setup();
-    if(first==='home'){state.home={};ctx.offerWhatsNew633();}
-    else ctx.offerWhatsNew633('A');
-    assert.equal(items.length,0);
-    state.home={};state.homeFromSnapshot=true;
-    ctx.offerWhatsNew633('A');
-    assert.equal(items.length,0);
-    state.homeFromSnapshot=false;ctx.offerWhatsNew633();
-    ctx.offerWhatsNew633();ctx.offerWhatsNew633('A');
-    assert.equal(items.length,1);
-    assert.equal(items[0].open,true);
-    assert.equal(writes.length,0);
+test('login, draft recovery, live home and refresh never open the release dialog in either order',async()=>{
+  for(const homeFirst of [true,false]){
+    const o=setup();
+    assert.equal(o.items.length,0);
+    await o.entry('A',homeFirst);
+    assert.equal(o.items.length,0);
+    assert.equal(o.dialogs[0].open,false);
   }
 });
 
-test('an initial deep link, recovery, ongoing edits and foreground sheets take precedence',()=>{
+test('the title and version share one manual dialog button with no unread release badge',()=>{
+  const template=read('index.template.html');
+  assert.match(template,/<button id="versionText"[^>]+aria-haspopup="dialog"[^>]*>v[^<]+<strong>[^<]+<\/strong><\/button>/);
+  assert.doesNotMatch(template,/newRelease635|새 안내/);
+  assert.doesNotMatch(app,/offerWhatsNew633|refreshNewsBadge635/);
+});
+
+test('manual requests respect closed sessions, hidden pages and foreground dialogs',()=>{
   for(const block of [
-    o=>o.ctx.location.hash='#conversation=mock',
-    o=>o.state.pendingConversation='pending',
-    o=>o.state.resumeWriting={screen:'composer'},
-    o=>o.state.pendingRestored=true,
-    o=>o.ctx.hasComposerContent=()=>true,
-    o=>o.ctx.unsafeToApplyHomeResponse=()=>true,
-    o=>o.page.activeElement={tagName:'SELECT'},
-    o=>o.state.saving=true,
-    o=>o.state.activeTab='records',
     o=>o.ctx.overlayOpen=()=>true,
     o=>o.page.querySelector=()=>({open:true}),
     o=>o.root.classList.contains=()=>true,
@@ -75,15 +85,15 @@ test('an initial deep link, recovery, ongoing edits and foreground sheets take p
     o=>o.state.session=null
   ]){
     const o=setup();
-    o.state.home={};block(o);o.ctx.offerWhatsNew633('A');
+    block(o);o.top.onclick();
     assert.equal(o.items.length,0,String(block));
-    assert.equal(o.writes.length,0);
   }
 });
 
-test('dynamic notes are plain text, other taps do not dismiss, explicit close remembers only the current version',()=>{
-  const {items,entry,top,writes}=setup();
-  entry();
+test('dynamic notes are plain text, other taps do not dismiss, explicit close allows a manual revisit',()=>{
+  const {items,top}=setup();
+  top.onclick();top.onclick();
+  assert.equal(items.length,1);
   const d=items[0];
   assert.equal(d.attrs['aria-labelledby'],'changesTitle633');
   assert.equal(d.attrs['aria-describedby'],'changesList633');
@@ -93,54 +103,55 @@ test('dynamic notes are plain text, other taps do not dismiss, explicit close re
   d.onclick({target:d.parts.ul});assert.equal(d.open,true);
   d.onclick({target:d.parts.button});
   assert.equal(items.length,0);
-  assert.deepEqual(writes,[['ilkong_news633_A','6.33.0']]);
-  entry();assert.equal(items.length,0);
   top.onclick();assert.equal(items.length,1);
   items[0].onclick({target:items[0]});assert.equal(items.length,0);
 });
 
-test('browser close and Escape persist per device, per account and per version',()=>{
-  const a=setup();a.entry();a.items[0].close();
-  const b=setup(a.store);b.entry();assert.equal(b.items.length,0);
-  b.entry('B');assert.equal(b.items.length,1);
-  b.items[0].close();assert.equal(a.store.size,2);
-  const next=setup(a.store,'6.34.0');next.entry();
-  assert.equal(next.items.length,1);
-  const device=setup();device.entry();assert.equal(device.items.length,1);
+test('fresh installs, account switches and upgrades stay quiet even without local storage',async()=>{
+  for(const version of ['6.33.0','6.34.0']){
+    const o=setup(version);
+    for(const user of ['A','B','A']){
+      await o.entry(user);
+      assert.equal(o.items.length,0);
+      o.top.onclick();
+      assert.ok(o.items[0].parts.strong.textContent.includes(version));
+      o.items[0].close();
+      o.ctx.resetWhatsNew633();
+    }
+  }
 });
 
-test('logout or account change never records a dismissal or flashes a previous pending dialog',()=>{
-  const {ctx,state,items,writes,entry}=setup();
-  ctx.offerWhatsNew633('A');ctx.resetWhatsNew633();state.home={};
-  state.session={user:'B'};ctx.offerWhatsNew633();assert.equal(items.length,0);
-  entry();ctx.resetWhatsNew633();
-  assert.equal(items.length,0);
-  entry();state.session={user:'B'};items[0].close();
-  assert.equal(writes.length,0);
-  state.session=null;ctx.showWhatsNew633(false);
-  assert.equal(items.length,0);
-});
-
-test('storage failure suppresses repeats in the same tab, unsupported modal never blocks the home',()=>{
+test('logout clears a visible dialog, the next account can still open it manually',async()=>{
   const o=setup();
-  o.ctx.storageSet=()=>false;
-  o.entry();o.items[0].close();o.entry();assert.equal(o.items.length,0);
-  o.top.onclick();assert.equal(o.items.length,1);
-  const unsupported=setup();
-  unsupported.dialogs[0].showModal=null;
-  unsupported.entry();
-  assert.equal(unsupported.items.length,0);
-  const broken=setup();
-  broken.dialogs[0].showModal=()=>{throw Error('not ready');};
-  broken.entry();
+  o.top.onclick();
+  o.ctx.resetWhatsNew633();
+  assert.equal(o.items.length,0);
+  assert.equal(o.state.whatsNew633,null);
+  await o.entry('B');
+  assert.equal(o.items.length,0);
+  o.top.onclick();
+  assert.equal(o.items.length,1);
+});
+
+test('unsupported or broken modals never block the home and a failed open can be retried',async()=>{
+  const unsupported=setup('6.33.0',false);
+  await unsupported.entry();
+  assert.equal(unsupported.top.onclick,undefined);
+  assert.equal(unsupported.dialogs.length,0);
+  const broken=setup(),dialog=broken.dialogs[0],show=dialog.showModal;
+  dialog.showModal=()=>{throw Error('not ready');};
+  broken.top.onclick();
   assert.equal(broken.items.length,0);
-  assert.equal(broken.writes.length,0);
+  assert.equal(broken.state.whatsNew633,null);
+  dialog.showModal=show;
+  broken.top.onclick();
+  assert.equal(broken.items.length,1);
 });
 
 test('the PWA observes a single stable dialog for native Back and later reopens',()=>{
-  const {dialogs,entry,top,items}=setup();
+  const {dialogs,top,items}=setup();
   assert.equal(dialogs.length,1);
-  entry();
+  top.onclick();
   const d=dialogs[0],old=d.onclose;
   assert.equal(items[0],d);
   d.close();
@@ -151,22 +162,4 @@ test('the PWA observes a single stable dialog for native Back and later reopens'
   assert.equal(d.open,true);
   assert.equal(dialogs.length,1);
   assert.equal(d.parts.ul.rows.length,notes.length);
-});
-
-test('the private badge survives a skipped popup and clears only for the current account and release',()=>{
-  const o=setup();
-  o.ctx.location.hash='#conversation=example';
-  o.ctx.refreshNewsBadge635();o.entry();
-  assert.equal(o.badge.hidden,false);
-  assert.equal(o.items.length,0);
-  assert.equal(o.writes.length,0);
-  o.top.onclick();o.items[0].close();
-  o.ctx.refreshNewsBadge635();
-  assert.equal(o.badge.hidden,true);
-  o.ctx.resetWhatsNew633();
-  o.state.session.user='B';o.ctx.refreshNewsBadge635();
-  assert.equal(o.badge.hidden,false);
-  o.ctx.resetWhatsNew633();assert.equal(o.badge.hidden,true);
-  const upgrade=setup(o.store,'6.35.0');
-  upgrade.ctx.refreshNewsBadge635();assert.equal(upgrade.badge.hidden,false);
 });

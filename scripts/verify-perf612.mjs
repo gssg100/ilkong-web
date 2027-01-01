@@ -18,8 +18,7 @@ function methods(file,names){
   }).join('\n');
 }
 const code=[
-  methods('app','enterAppImmediately checkForUpdates'),
-  methods('modules/home','refreshHomeAgenda'),
+  methods('app','enterAppImmediately checkForUpdates refreshHomeSummaryChecklist'),
   methods('modules/preparation','loadPreparationPlan'),
   methods('modules/experience','latestCareEntry fetchCareType updateCareHome'),
   methods('modules/duo','duoNode duoButton openShift'),
@@ -57,8 +56,8 @@ function fixture(){
   const c=vm.createContext({
     window:{scrollY:0},document:{createElement:node},navigator:{onLine:true},el,state,
     Date:{now:()=>now,parse:Date.parse},setTimeout(fn,ms){timers.set(ms,fn);return ms;},clearTimeout(ms){timers.delete(ms);},
-    hide(){},show(){},refreshNewsBadge635(){},renderSessionInfo(){},activateTab(){},renderHomeSummary(){},renderHomeRecord(){},
-    scheduleCareFlush(){},startAutoRefresh(){},renderHomeAgenda(){},errorMessage:()=> 'error',
+    hide(){},show(){},renderSessionInfo(){},activateTab(){},renderHomeSummary(){},renderHomeRecord(){},
+    scheduleCareFlush(){},startAutoRefresh(){},errorMessage:()=> 'error',
     preparationState:{owner:'a',planSeq:0},preparationOwner:()=>state.session.token,
     callApi:invoke,pagedRequest:invoke,unwrap:v=>v,currentUserId:()=> 'a',today:()=> '2026-12-25',
     careNow:()=> '10:00',openOverlaySheet(){},reactionButton:(_,label,fn)=>Object.assign(node(),{textContent:label,onclick:fn}),
@@ -72,36 +71,32 @@ function fixture(){
   const all=name=>calls.filter(x=>x.name===name);
   return {c,el,state,marked,empty,all,timers,advance:ms=>{now+=ms;},plans:()=>all('apiGetPreparationPlanV500'),search:()=>all('search_posts')};
 }
-test('agenda starts with the first known revision, joins matching loads and retries on request',async()=>{
-  const f=fixture(),{c}=f;
+test('the home shortcut reads checklist counts without loading a schedule, even across revisions',async()=>{
+  const f=fixture(),{c,state}=f;
   c.enterAppImmediately({});
+  c.refreshHomeSummaryChecklist();
+  assert.equal(f.all('apiGetChecklistV320').length,1);
+  f.all('apiGetChecklistV320')[0].resolve({items:[{id:'one'}]});await tick();
+  state.revision='v2';
+  c.refreshHomeSummaryChecklist();
+  assert.equal(state.homeSummaryChecklist[0].id,'one');
+  assert.equal(f.all('apiGetChecklistV320').length,1);
   assert.equal(f.plans().length,0);
-  const first=c.refreshHomeAgenda();
-  assert.equal(c.refreshHomeAgenda(),first);
-  f.plans()[0].resolve(plan(1));await first;
-  c.refreshHomeAgenda();assert.equal(f.plans().length,1);
-  const forced=c.refreshHomeAgenda(true);f.plans()[1].reject(Error());await forced;
+});
+test('manual planning still loads, retries a failure and discards late data after an account change',async()=>{
+  const f=fixture(),{c,state}=f;
+  const first=c.loadPreparationPlan();f.plans()[0].reject(Error());await first;
   assert.ok(c.preparationState.planError);
-  const retry=c.refreshHomeAgenda(true);f.plans()[2].resolve(plan(2));await retry;
+  const retry=c.loadPreparationPlan();f.plans()[1].resolve(plan(2));await retry;
   assert.equal(c.preparationState.plan.version,2);
   assert.equal(c.preparationState.planError,'');
+  const late=c.loadPreparationPlan();state.session={token:'b'};
+  f.plans()[2].resolve(plan(3));await late;
+  assert.equal(c.preparationState.plan.version,2);
 });
-test('a newer home revision while the snapshot agenda loads is checked once, unless the session changed',async()=>{
-  for(const switched of [true,false]){
-    const f=fixture(),{c,state}=f;
-    const first=c.refreshHomeAgenda();state.revision='v2';
-    const pending=[c.refreshHomeAgenda(),c.refreshHomeAgenda()];
-    if(switched)state.session={token:'b'};
-    f.plans()[0].resolve(plan(1));await first;await tick();
-    assert.equal(f.plans().length,switched?1:2);
-    if(!switched)f.plans()[1].resolve(plan(2));
-    await Promise.all(pending);
-    assert.equal(c.preparationState.plan?.version,switched?undefined:2);
-  }
-});
-test('shift joins home searches and pending agenda, presenting entries before the handover arrives',async()=>{
+test('shift joins home searches and a pending manual plan request, presenting entries before the handover arrives',async()=>{
   const f=fixture(),{c,el}=f;
-  c.refreshHomeAgenda();const initial=c.updateCareHome(true);
+  c.loadPreparationPlan();const initial=c.updateCareHome(true);
   const pending=c.openShift();
   assert.equal(f.plans().length,1);assert.equal(f.search().length,3);
   const post={title:'[육아] 수유',recordDate:'2026-12-25',body:'09:20 sample',id:'p'};

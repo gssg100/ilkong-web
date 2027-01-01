@@ -93,7 +93,7 @@ test('shortcut preferences are account-scoped and invalid stored values cannot b
   const stored = { ilkong_shortcuts_v1_JISU: JSON.stringify({ home: 'health', favorites: ['health', 'health', 'unknown', 'notes', 'kick', 'memories'] }) };
   const c = run(prefFunctions, { currentUserId: () => user, storageGet: key => stored[key] });
   assert.equal(c.shortcutPreferences().home, 'health');
-  assert.deepEqual(Array.from(c.shortcutPreferences().favorites), ['health', 'notes', 'kick']);
+  assert.deepEqual(Array.from(c.shortcutPreferences().favorites), ['health', 'notes', 'memories']);
   user = 'HAKONG';
   assert.equal(c.shortcutPreferences().home, 'checklist');
   stored.ilkong_shortcuts_v1_HAKONG = '{broken';
@@ -134,14 +134,14 @@ test('shortcut editor enforces three favorites while allowing removal and replac
   });
   c.renderShortcutSettings();
   const labels = nodes.shortcutChoices.children;
-  const kick = labels[3].children[0], notes = labels[1].children[0];
-  kick.checked = true; kick.events.change.call(kick);
-  assert.equal(kick.checked, false);
+  const shift = labels[3].children[0], notes = labels[1].children[0];
+  shift.checked = true; shift.events.change.call(shift);
+  assert.equal(shift.checked, false);
   assert.equal(saves, 0);
   assert.match(toasts[0], /최대 3개/);
   notes.checked = false; notes.events.change.call(notes);
-  kick.checked = true; kick.events.change.call(kick);
-  assert.deepEqual(prefs.favorites, ['health', 'checklist', 'kick']);
+  shift.checked = true; shift.events.change.call(shift);
+  assert.deepEqual(prefs.favorites, ['health', 'checklist', 'shift']);
   assert.equal(prefs.home, 'checklist');
   assert.equal(saves, 2);
 });
@@ -153,13 +153,14 @@ test('favorite shortcuts return to More while a home shortcut opens directly', (
     shortcutPreferences: () => ({ home: 'health' }),
     openHealthSheet: () => { opened.push('health'); delete state.sheetReturn.healthSheet; },
     openCheckupNotes: () => opened.push('notes'), openChecklist: () => opened.push('checklist'),
-    openKickCounter: () => opened.push('kick'), openMemories: () => opened.push('memories'),
+    openMemories: () => opened.push('memories'),
   });
   c.openShortcut('health', true);
   assert.equal(state.sheetReturn.healthSheet, 'moreSheet');
   c.openHomeShortcut();
   assert.equal(state.sheetReturn.healthSheet, undefined);
   c.openShortcut('unknown', true);
+  c.openShortcut('kick', true);
   assert.deepEqual(opened, ['health', 'health']);
 });
 
@@ -168,7 +169,7 @@ test('the chosen home card retains checklist counts or displays its selected des
   let selected = 'checklist';
   const state = { homeSummaryChecklist: [{ prepState:'planned',priority:'essential',timing:'before',content:'준비 항목' }, { prepState:'ready',priority:'essential',timing:'before' }, {prepState:'planned',priority:'optional',timing:'after'}] };
   const c = run(['shortcutOptions', 'renderHomeSummary'], {
-    state, el, text, currentUserId:()=> 'A', storageGet:()=>null, shortcutPreferences: () => ({ home: selected }), renderHomeAgenda() {}, renderHomeRecord() {},
+    state, el, text, currentUserId:()=> 'A', storageGet:()=>null, shortcutPreferences: () => ({ home: selected }), today:()=> '2027-01-01', renderHomeMonth() {}, renderHomeRecord() {},
     formatKoreanDate: date => date,
   });
   vm.runInContext(readFileSync(new URL('../src/modules/preparation.js',import.meta.url),'utf8'),c);
@@ -181,22 +182,17 @@ test('the chosen home card retains checklist counts or displays its selected des
   assert.match(nodes.summaryChecklistDesc.textContent, /체중/);
 });
 
-test('home combines dated tasks, checkups and service days and retains only applicable entries after birth', () => {
-  const c=run(['calendarDay','preparationServiceDates','homeAgendaEntries'], {Date});
-  const plan={data:{tasks:[
-    {id:'done',title:'완료',dueDate:'2026-11-29',done:true},
-    {id:'invalid',title:'미정',dueDate:'2026-02-30'},
-    {id:'late',title:'남은 일',dueDate:'2026-11-27',owner:'아빠',certainty:'confirmed'},
-    {id:'today',title:'오늘 할 일',dueDate:'2026-11-29',owner:'함께',certainty:'conditional'}
-  ],serviceStart:'2026-11-27',serviceDays:4,excludedDates:['2026-11-30'],dateCertainty:'estimated'}};
-  const pregnancy={phase:'PREGNANCY',valid:true,checkupDate:'2026-11-30'};
-  const entries=c.homeAgendaEntries(pregnancy,plan,'2026-11-29');
-  assert.deepEqual(Array.from(entries,x=>[x.kind,x.id,x.date]),[
-    ['tasks','late','2026-11-27'],['tasks','today','2026-11-29'],['checkup',undefined,'2026-11-30'],['care',undefined,'2026-12-01']
-  ]);
-  assert.equal(entries[1].detail,'함께 · 조건부');
-  assert.equal(entries[3].detail,'예상 일정');
-  assert.deepEqual(Array.from(c.homeAgendaEntries({...pregnancy,phase:'BORN'},plan,'2026-11-29'),x=>x.kind),['tasks','tasks','care']);
+test('tasks stay available through the chosen shortcut and More without loading a home agenda', () => {
+  const state = {sheetReturn:{}}, opened = [], more = node();
+  const c = run(['shortcutOptions','openShortcut','openHomeShortcut'], {
+    state, el:()=>more, hide, shortcutPreferences:()=>({home:'tasks'}), openChecklist:tab=>opened.push(tab),
+  });
+  c.openHomeShortcut();
+  assert.deepEqual(opened,['tasks']);
+  assert.equal(state.sheetReturn.checklist,undefined);
+  c.openShortcut('tasks',true);
+  assert.deepEqual(opened,['tasks','tasks']);
+  assert.equal(state.sheetReturn.checklist,'moreSheet');
 });
 test('home only marks confirmed records as shared and prioritizes local drafts and queued uploads', () => {
   const nodes={},el=id=>nodes[id]||=node();

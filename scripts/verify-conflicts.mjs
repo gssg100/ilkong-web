@@ -62,7 +62,7 @@ function world(){
     storageGet:k=>store.has(k)?store.get(k):null,storageSet:(k,v)=>{if(c.full)return false;store.set(k,v);return true;},storageRemove:k=>store.delete(k),removeDeviceDraft:k=>{store.delete(k);return true;},
     document:{createElement:node,querySelectorAll:()=>[]},reactionButton:(cls,label,run)=>Object.assign(node(),{textContent:label,run}),
     toast:v=>toasts.push(v),confirm:()=>true,uuid:()=>'id-'+(++uid),today:()=>'2026-12-22',calendarDay:d=>Date.parse(d+'T12:00:00Z')/86400000,toKst:()=>new Date('2026-12-22T06:20:00Z'),
-    formatKoreanDate:d=>d,openOverlaySheet(){},closeOverlaySheet(){},renderWeightChart(){},renderHomeAgenda(){},renderLaborResume(){},shortcutPreferences:()=>({}),updateCareHome(){},loadHome:async()=>{},
+    formatKoreanDate:d=>d,openOverlaySheet(){},closeOverlaySheet(){},renderWeightChart(){},renderLaborResume(){},shortcutPreferences:()=>({}),updateCareHome(){},loadHome:async()=>{},
     escapeHtml:String,unwrap:v=>v,errorMessage:e=>e.message,setTimeout:(f,ms)=>{timers.push([f,ms]);return timers.length;},clearTimeout(){},Date,Math,Set,Option:function(v){this.value=v;},
     callApi(name,args){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});requests.push({name,args,resolve,reject});return promise;}});
   for(const file of ['merge','checkup','duo','preparation','nursery'])vm.runInContext(read('modules/'+file+'.js'),c);

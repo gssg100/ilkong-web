@@ -12,20 +12,14 @@ function run(names,context){
   }
   return env;
 }
-test('the 10th tap survives later taps, undo and session restoration',()=>{
-  let now=60000, raw;
-  const state={kick:{count:0}};
-  const c=run(['kickTap','kickUndo','persistKickSession','loadKickSession','kickMinutes','buildKickBody'],{
-    state,Date:{now:()=>now},formatClock:String,toast(){},navigator:{},renderKickCounter(){},
-    kickStorageKey:()=>'key',storageGet:()=>raw,storageSet:(_,v)=>{raw=v}
-  });
-  for(let i=0;i<10;i++){now=60000+Math.round(i*480000/9);c.kickTap();}
-  now=780000;c.kickTap();state.kick=c.loadKickSession();
-  assert.match(c.buildKickBody(state.kick),/12분[^]*10회까지 8분/);
-  c.kickUndo();assert.equal(state.kick.lastTapAt,540000);
-  c.kickUndo();assert.equal(c.kickMinutes(state.kick),0);
-  c.kickTap();assert.equal(c.kickMinutes(state.kick),12);
-  assert.equal(c.kickMinutes({count:11,lastTapAt:now,startAt:60000}),0);
+test('retiring the counter leaves historical categories, health changes and the labor timer available',()=>{
+  assert.doesNotMatch(html,/quickKick|openKickMore|kickCounter|kickStorageKey|openKickCounter|saveKickRecord|kickTap/);
+  assert.match(html,/<option value="CAT:태동">👣 태동<\/option>/);
+  assert.match(html,/<option>태동<\/option>/);
+  assert.match(html,/kickTenMinutes:'태동 시간'/);
+  assert.match(html,/id="laborTap" class="labor-tap"/);
+  assert.match(html,/id="homeLabor"/);
+  assert.match(html,/id="openLaborMore"/);
 });
 test('shared checklist shows a held decision without recommending it as complete',()=>{
   const nodes={};
@@ -36,10 +30,12 @@ test('shared checklist shows a held decision without recommending it as complete
   c.renderPreparationHomeSummary([i,{...i,prepState:'planned',content:'먼저 준비'}]);
   assert.equal(nodes.summaryChecklistDesc.value,'먼저 준비 · 구매 보류 1개');
 });
-test('account-scoped inbox never offers another account’s health, note or counter keys',()=>{
-  const keys=['ilkong_health_drafts_A','ilkong_checkup_draft_B_2026-11-12','ilkong_checkup_draft_A_2026-12-12','ilkong_kick_v290_B'];
-  const c=run(['scopedDraftKeys'],{window:{localStorage:{length:keys.length,key:i=>keys[i]}},hasLocalDraft:k=>keys.includes(k)});
+test('legacy counter drafts are private and available only for explicit device cleanup',()=>{
+  const keys=['ilkong_health_drafts_A','ilkong_checkup_draft_B_2026-11-12','ilkong_checkup_draft_A_2026-12-12','ilkong_kick_v290_B','ilkong_kick_v290_A'];
+  const c=run(['scopedDraftKeys','logoutDraftKeys'],{window:{localStorage:{length:keys.length,key:i=>keys[i]}},hasLocalDraft:k=>keys.includes(k)});
   assert.deepEqual([...c.scopedDraftKeys('A')],[keys[0],keys[2]]);
+  assert.deepEqual([...c.logoutDraftKeys('A')],[keys[0],keys[2],keys[4]]);
+  assert.deepEqual([...c.logoutDraftKeys('B')],[keys[1],keys[3]]);
 });
 test('same-week birth corrections never rewrite earlier scheduled questions',()=>{
   const state={home:{app:{pregnancy:{phase:'BORN',birthDate:'2027-01-19'},birthEvents:[{birth:'2027-01-02',on:'2027-01-02'},{birth:'2027-01-19',on:'2027-01-20'}]}}};

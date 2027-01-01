@@ -68,7 +68,7 @@ test('a home card is counted on screen, never while hidden, in another tab or be
 test('later folds this month for this user and leaves the next account independent',()=>{
   const f=fixture();
   f.later.onclick();
-  assert.equal(f.el('homeAllTasks').focused,true);
+  assert.equal(f.el('questionsHome645').focused,true);
   f.render();assert.ok(f.card.hidden);
   f.state.owner='B';f.render();assert.equal(f.card.hidden,false);
   f.state.owner='A';f.render();assert.ok(f.card.hidden);
@@ -96,10 +96,10 @@ test('if storage and visibility tracking are unavailable, later still folds the 
 });
 test('the home invitation stays in home-only shortcuts, independently of the month entry menu',()=>{
   const html=readFileSync(new URL('../src/index.template.html',import.meta.url),'utf8');
-  const updates=html.slice(html.indexOf('id="homeUpdates"'),html.indexOf('id="homeSummary"'));
+  const updates=html.slice(html.indexOf('id="homeUpdates"'),html.indexOf('id="views645"'));
   assert.match(updates,/id="homeMonthCard" class="hidden"/);
   assert.match(updates,/id="homeMonthOpen" type="button" aria-haspopup="dialog"/);
   assert.match(updates,/id="homeMonthLater"/);
   assert.match(html,/id="monthMore"/);
-  assert.match(source,/renderHomeMonth\(date\);/);
+  assert.match(app,/renderHomeMonth\(today\(\)\);/);
 });

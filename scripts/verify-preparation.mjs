@@ -13,7 +13,7 @@ function node(tag='div'){
 function fixture(){
   const nodes={},el=id=>nodes[id]||=(node()),requests=[],toasts=[],state={session:{token:'a'},home:{app:{pregnancy:{}}}};let uid=0;
   const c=vm.createContext({state,el,Promise,Date,Number,String,Array,Object,JSON,Set,isFinite,navigator:{},document:{createElement:node,querySelectorAll:()=>[],querySelector:()=>null},
-    text:(n,s)=>n.textContent=s,hide:n=>n.classList.toggle('hidden',true),show:n=>n.classList.toggle('hidden',false),escapeHtml:s=>String(s).replaceAll('<','&lt;'),openOverlaySheet(){},renderHomeSummary(){},renderHomeAgenda(){},confirm:()=>true,toast:s=>toasts.push(s),uuid:()=> 'op-'+(++uid),errorMessage:e=>e.message,unwrap:r=>r,
+    text:(n,s)=>n.textContent=s,hide:n=>n.classList.toggle('hidden',true),show:n=>n.classList.toggle('hidden',false),escapeHtml:s=>String(s).replaceAll('<','&lt;'),openOverlaySheet(){},renderHomeSummary(){},confirm:()=>true,toast:s=>toasts.push(s),uuid:()=> 'op-'+(++uid),errorMessage:e=>e.message,unwrap:r=>r,
     callApi(name,args){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});requests.push({name,args,resolve,reject});return promise;}});
   vm.runInContext(source,c);c.preparationOwner();return {c,state,el,requests,toasts};
 }

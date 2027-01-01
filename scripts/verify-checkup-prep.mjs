@@ -37,10 +37,12 @@ async function open(f,notes=[existing]){
   await new Promise(resolve=>setImmediate(resolve));
 }
 test('home opens preparation directly and results/history start collapsed',()=>{
-  assert.ok(html.includes("el('summaryCheckup').addEventListener('click',openCheckupNotes)"));
+  assert.ok(html.includes("el('homeNotes').onclick=function(){openCheckupNotes();}"));
+  assert.ok(html.includes("el('openCheckupNotes').addEventListener('click',openCheckupNotes)"));
   assert.match(html,/<details id="noteResultDetails" class="note-details">/);
   assert.match(html,/<details id="noteHistory" class="note-details">/);
   assert.ok(html.includes('일정과 노트는 따로 저장해'));
+  assert.doesNotMatch(html,/홈 화면 위에 D-day|날짜를 정해두면 홈에서도/);
 });
 test('initial load blocks saves and reuses the existing scheduled note including all result fields',async()=>{
   const f=fixture();f.c.openCheckupNotes();assert.equal(f.el('saveCheckupNote').disabled,true);

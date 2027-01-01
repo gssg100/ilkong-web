@@ -208,7 +208,7 @@
         var pregnancy=state.home&&state.home.app&&state.home.app.pregnancy||{};
         var date=pregnancy.valid!==false&&pregnancy.checkupDate||'';
         noteState.scheduleBase=date;noteState.scheduleFailed=false;el('noteScheduleDate').value=date;
-        text(el('noteScheduleStatus'),date?'다음 검진 · '+formatKoreanDate(date):'예정된 검진이 없어. 날짜를 정해두면 홈에서도 볼 수 있어.');
+        text(el('noteScheduleStatus'),date?'다음 검진 · '+formatKoreanDate(date):'예정된 검진이 없어. 다음 검진일을 정하면 여기에 저장해 줘.');
         if(typeof targetDate==='string'&&isFinite(calendarDay(targetDate))){
           if(noteState.busy)return;
           if(noteFormDirty()&&el('noteDate').value!==targetDate){
@@ -241,7 +241,6 @@
         el('noteScheduleSave').disabled=!!(state.checkupBusy||noteState.busy||noteState.loading);
         el('noteScheduleDate').disabled=!!(state.checkupBusy||noteState.busy||noteState.loading);
         Array.prototype.forEach.call(el('noteList').querySelectorAll('button'),function(button){button.disabled=locked;});
-        if(typeof syncFetalQuestionDate==='function')syncFetalQuestionDate();
       }
       function changeNoteDate(){
         if(noteState.busy||noteState.loading||!noteState.loaded||state.checkupBusy) return;
@@ -257,7 +256,6 @@
       }
       function loadCheckupNotes(){
         if(!state.session||noteState.busy||state.checkupBusy) return Promise.resolve(false);
-        if(typeof updateCheckHint626==='function')updateCheckHint626(false);
         var token=state.session.token,seq=++noteState.seq,hadLoaded=noteState.loaded,scheduleInput=el('noteScheduleDate').value;
         noteState.loading=true;noteState.error='';renderNoteFormState();
         if(typeof renderFetalReport==='function')renderFetalReport(null);
@@ -275,7 +273,7 @@
           if(!state.checkupBusy&&el('noteScheduleDate').value===scheduleInput){
             var next=data&&data.nextCheckupDate>=today()?data.nextCheckupDate:'';
             noteState.scheduleBase=next;el('noteScheduleDate').value=next;
-            text(el('noteScheduleStatus'),next?'다음 검진 · '+formatKoreanDate(next):'예정된 검진이 없어. 날짜를 정해두면 홈에서도 볼 수 있어.');
+            text(el('noteScheduleStatus'),next?'다음 검진 · '+formatKoreanDate(next):'예정된 검진이 없어. 다음 검진일을 정하면 여기에 저장해 줘.');
           }
           renderNoteList(noteState.notes);renderWeightChart(noteState.notes);renderNoteFormState();return true;
         }).catch(function(error){
@@ -303,7 +301,6 @@
       function renderNoteList(notes){
         var list=el('noteList');list.innerHTML='';
         if(typeof renderFetalReport==='function')renderFetalReport(notes);
-        if(typeof updateCheckHint626==='function')updateCheckHint626(!!notes);
         if(notes===null){list.innerHTML='<div class="comment-empty">지난 검진노트를 불러오는 중…</div>';return;}
         if(!notes.length){list.innerHTML='<div class="comment-empty">저장한 노트가 여기에 모여. 질문만 먼저 남겨도 좋아 🏥</div>';return;}
         notes.forEach(function(note){

@@ -239,9 +239,7 @@
 
       var SUPABASE_DIRECT_FUNCTIONS={
         apiYearV618:true,apiExpenseMonthV618:true,apiExpenseChangeV618:true,
-        apiFetalAIStatusV626:true,apiFetalExplainV626:true,
-        apiCareAIStatusV626:true,apiCareExplainV626:true,apiCareSeriesV648:true,
-        apiGrowthReportV628:true,apiGrowthExplainV628:true,apiGrowthExplainV630:true,
+        apiCareSeriesV648:true,apiGrowthReportV628:true,
         apiMonthV670:true,apiSaveMonthV670:true,apiCommentPinV660:true,apiSeePostsV680:true,apiNoteFaultV681:true,apiVisibleMarksV681:true,apiFamilyActivityV630:true,apiConversationV630:true,apiConfirmHandoverV630:true,
         apiSaveChecklistItemV500:true,apiGetPreparationPlanV500:true,apiSavePreparationPlanV500:true,
         apiCheckUpdatesV240:true,apiGetCapsulesV310:true,apiGetCheckupNotesV310:true,apiGetChecklistV320:true,
@@ -267,10 +265,8 @@
           // 재시도할 수 없으므로, 결과가 불명확하면 로그인 화면에서 확인하게 한다.
           if(name==='apiChangePinV320') return send();
           if(name==='apiNoteFaultV681') return send();
-          if(name==='apiFetalExplainV626') return send();
-          if(name==='apiCareExplainV626') return send();
           if(name==='apiCareSeriesV648') return send();
-          if(name==='apiGrowthReportV628'||name==='apiGrowthExplainV628'||name==='apiGrowthExplainV630') return send();
+          if(name==='apiGrowthReportV628') return send();
           // 직접 저장은 요청번호/인자 해시로 멱등 처리된다. 그래서 게이트웨이·일시 네트워크
           // 오류만 한 번 재시도해도 같은 기록이 두 번 생기지 않는다.
           return send().catch(function(error){
@@ -290,6 +286,8 @@
         });
       }
       function dispatchApi(name,args,timeout){
+        // Reject retired explanation requests even when an older transport is selected.
+        if(/^api(?:Care|Fetal|Growth)(?:Explain|AIStatus)V/.test(name))return Promise.reject(new Error('종료된 기능이야.'));
         // 로그인도 Supabase를 운영 원본으로 쓴다. Edge 내부에서 아직 이관 전 PIN만
         // GAS로 검증·이관하므로 브라우저가 평소에 레거시 브리지를 열 필요가 없다.
         if(name==='apiLoginV221'){
@@ -305,15 +303,9 @@
             throw error;
           });
         }
-        if(name==='apiCareSeriesV648'||name==='apiGrowthReportV628'||name==='apiGrowthExplainV628'||name==='apiGrowthExplainV630'){
+        if(name==='apiCareSeriesV648'||name==='apiGrowthReportV628'){
           if(!SUPABASE_PRIMARY_WRITE_CUTOVER||!SUPABASE_DIRECT_ROLLOUT||!SUPABASE_DIRECT_FUNCTIONS[name]){
             return Promise.reject(new Error('지금은 성장 보고서를 열 수 없어.'));
-          }
-          return callSupabaseDirect(name,args,timeout);
-        }
-        if(name==='apiFetalExplainV626'||name==='apiFetalAIStatusV626'||name==='apiCareAIStatusV626'||name==='apiCareExplainV626'){
-          if(!SUPABASE_PRIMARY_WRITE_CUTOVER||!SUPABASE_DIRECT_ROLLOUT||!SUPABASE_DIRECT_FUNCTIONS[name]){
-            return Promise.reject(new Error('지금은 AI 해설을 사용할 수 없어.'));
           }
           return callSupabaseDirect(name,args,timeout);
         }

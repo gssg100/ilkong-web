@@ -84,7 +84,7 @@ const properties=[
   'onerror','matchMedia','imageCount','failed','entries',
   'viewerSequence','verification','tripBaseline','toLocaleString','taskChanging',
   'selectedUser','restorePoint','restoreFilters','refreshPromise','pushLocalError',
-  'lastTapAt','hasOwnProperty','fillStyle','draftSaveTimer','rangeTo',
+  'hasOwnProperty','fillStyle','draftSaveTimer','rangeTo',
   'lastPlanErrorCode','imageBatchSupport','dueDate',
   'message','title','status','items','children',
   'newsJob','expiring','height','homeSnapshotPersistChain','careHome',
@@ -113,7 +113,7 @@ const properties=[
   'width','total','stickerSource','ready','code',
   'post','isTypeSupported','valid','every','favorite',
   'setSelectionRange','multiUntil','weekGuideOpen','touched','rows',
-  'priorToJisu','finishSticker','weight','posted','offset',
+  'priorToJisu','finishSticker','weight','offset',
   'labor','floor','toFixed','style','sourceUrl',
   'photos','operation','limit','keys','fromCharCode',
   'bottom','bodySaved','plan','name','fetal',
@@ -131,7 +131,7 @@ const properties=[
   'stickerScope','stickerRaw','lastIndexOf','unavailable','transaction','tasks',
   'startDist','splice','shotDay','setProperty','series','seenJob','scrollY','scale',
   'session','querySelectorAll','token','version','pendingCleanup629','draft629',
-  'lastMark631','whatsNew633','validate638','temporary','renewedSession','choice'
+  'lastMark631','whatsNew633','temporary','renewedSession','choice'
 ];
 const letters='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // Use a second letter for additional frequent names, keeping existing aliases stable.
@@ -219,13 +219,13 @@ const helpers=[
   'yearIsActive','validClientRequestId','guideActive626','scheduleCareFlush','renderMoodChoices',
   'renderCareQueue','renderBirthPlan','writeThreadDraft','renderLaborTimer','photoTargetReady',
   'reportFresh628','renderPreviews','pastActive','isPhotoDay','hasComposerContent','findPost',
-  'context638','searchHighlightedHtml','formatOperationalTime','fillHealthFormForDate',
+  'searchHighlightedHtml','formatOperationalTime','fillHealthFormForDate',
   'renderPreparationCareForm','renderChecklist','fingerprintHome','overlayOpen','askDraftExit',
   'stopLapsePlay','monthDraftKey','markPushIssue','clearCompositionWatchdog','weeklyQuestion',
-  'updateEngagement','reportReady628','renderPastRows','pendingSaveKey','noteForDate',
-  'persistentImageKey','persistKickSession','observeImage','noteFormData','pendingSnapshot',
+  'updateEngagement','renderPastRows','pendingSaveKey','noteForDate',
+  'persistentImageKey','observeImage','noteFormData','pendingSnapshot',
   'reloadRecords','openMonth','renderCheckupSettings','configureComposerMode','renderReplyTarget',
-  'renderLaborResume','renderKickCounter','recordSearchQuery','renderLoadMore','openAIGuide626',
+  'renderLaborResume','recordSearchQuery','renderLoadMore',
   'completedLabor','checklistMoney','openWeeklyAnswer','careQueueKey','setViewerRecordMode',
   'rememberImageMemory','persistLaborSession','viewReport628','reactionQuote','monthCanLeave'
 ];

@@ -95,18 +95,21 @@ test('composer reset clears the restored flag along with media when the owner ch
   assert.equal(state.pendingSaveStatus,'');
   assert.equal(state.images.length,0);
 });
-test('write and growth actions preserve the current page and ignore a repeated choice',()=>{
+test('write preserves the current page and ignores repeated choices and the retired growth action',()=>{
   const state={activeTab:'question',session:{}},calls=[];
   let hidden=true;
   const c=vm.createContext({state,el:()=>({classList:{contains:()=>hidden}}),hide:()=>{hidden=true;},
-    openOverlaySheet:id=>{calls.push(id);hidden=false;},renderHomeRecord(){},openAIGuide626:more=>calls.push(more),
+    openOverlaySheet:id=>{calls.push(id);hidden=false;},renderHomeRecord(){},
     document:{querySelector:()=>({focus(){calls.push('focus');}})}});
   vm.runInContext(source('activateTab')+'\n'+source('chooseWrite645'),c);
   c.activateTab('write');
   c.chooseWrite645(()=>calls.push('photo'));
   c.chooseWrite645(()=>calls.push('duplicate'));
+  assert.deepEqual(calls,['write645','focus','photo']);
   c.activateTab('growth');
+  assert.equal(state.activeTab,'question');
+  assert.equal(hidden,true);
   state.expiring=true;c.activateTab('write');
-  assert.deepEqual(calls,['write645','focus','photo',false]);
+  assert.deepEqual(calls,['write645','focus','photo']);
   assert.equal(state.activeTab,'question');
 });
