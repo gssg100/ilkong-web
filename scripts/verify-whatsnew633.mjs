@@ -38,7 +38,7 @@ function setup(version='6.33.0',supported=true){
     restorePendingSave:async()=>false,resumeWriting(){},renderOutbox(){},scheduleCareFlush(){},
     hide(){},show(){},renderSessionInfo(){},activateTab(){},renderHomeSummary(){},renderHomeRecord(){},startAutoRefresh(){},
     adoptRenewedSession(){},homeForToday:v=>v,fingerprintHome:v=>v.revision,today:()=>'2026-12-27',PAGE_SIZE:20,
-    refreshNews(){},renderDateFreshness(){},renderWeekGuide(){},renderMilestone(){},renderWeeklyPrompt(){},
+    refreshNews(){},renderDateFreshness(){},syncHeroToggle652(){},renderWeekGuide(){},renderMilestone(){},renderWeeklyPrompt(){},
     renderDailyTip(){},renderPregProgress(){},renderTripBanner(){},renderTripSegment(){},refreshHomeSummaryChecklist(){},
     persistHomeSnapshot(){},setTimeout(){},pushWidgetState(){},renderPosts(){},renderLoadMore(){},syncRecords(){},followReactionLink(){}
   });

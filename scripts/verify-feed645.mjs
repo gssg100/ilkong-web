@@ -34,6 +34,7 @@ function sample(){
   const c=vm.createContext({
     state,document:{createElement:element},restoreThread(){},renderQuickReactions(){},recordSearchQuery(){return '';},
     setCommentValue(n,s){n.value=s;},insertButton:element,renderReplyTarget(){},focusTextEntryForDesktop(){},
+    currentUserId:()=> 'me',suggestReplies(){},
     attachStickerDraft(){c.editors++;},editors:0,
     renderCommentList(list,post){list.last=post.comments;},
     reactionButton(name,label,click){return Object.assign(element(),{className:name,label,click});}
@@ -95,21 +96,14 @@ test('composer reset clears the restored flag along with media when the owner ch
   assert.equal(state.pendingSaveStatus,'');
   assert.equal(state.images.length,0);
 });
-test('write preserves the current page and ignores repeated choices and the retired growth action',()=>{
-  const state={activeTab:'question',session:{}},calls=[];
-  let hidden=true;
-  const c=vm.createContext({state,el:()=>({classList:{contains:()=>hidden}}),hide:()=>{hidden=true;},
-    openOverlaySheet:id=>{calls.push(id);hidden=false;},renderHomeRecord(){},
-    document:{querySelector:()=>({focus(){calls.push('focus');}})}});
-  vm.runInContext(source('activateTab')+'\n'+source('chooseWrite645'),c);
+test('write opens the composer over the current page and ignores the retired growth action',()=>{
+  const state={activeTab:'question',session:{}},calls=[],tab={};
+  const c=vm.createContext({state,openHomeComposer:source=>calls.push(source),document:{querySelector:()=>tab}});
+  vm.runInContext(source('activateTab'),c);
   c.activateTab('write');
-  c.chooseWrite645(()=>calls.push('photo'));
-  c.chooseWrite645(()=>calls.push('duplicate'));
-  assert.deepEqual(calls,['write645','focus','photo']);
+  assert.equal(calls.length,1);assert.equal(calls[0],tab,'focus returns to the tab');
   c.activateTab('growth');
   assert.equal(state.activeTab,'question');
-  assert.equal(hidden,true);
   state.expiring=true;c.activateTab('write');
-  assert.deepEqual(calls,['write645','focus','photo']);
-  assert.equal(state.activeTab,'question');
+  assert.equal(calls.length,1);assert.equal(state.activeTab,'question');
 });

@@ -220,6 +220,7 @@
         el('normalBodyField').classList.toggle('hidden',!!match);
         el('answerField').classList.toggle('hidden',!match);
         el('answerBody').value=match?match[2]:'';
+        if(typeof renderWish652==='function')renderWish652();
         el('answerBody').readOnly=!!composerDraftLocked();
         el('detachQuestion').classList.toggle('hidden',state.composerMode==='edit'||!!composerDraftLocked());
       }

@@ -398,7 +398,7 @@
       }
       function updateThreadHeader(card,post){
         var fresh=postCard(post,true);
-        fresh.querySelector('.post-actions').remove();
+        fresh.querySelector('.post-menu652').remove();
         var jump=fresh.querySelector('.search-comment-jump');
         if(jump)jump.onclick=function(){revealSearchComments(card);};
         card.querySelector('.post-head').replaceWith(fresh.querySelector('.post-head'));
@@ -412,7 +412,7 @@
         if(!panel.firstChild)return;
         var old=panel.querySelector('.suggestions'),open=old&&old.open;
         if(old)old.remove();
-        if(post.title==='오늘 한 줄 체크인'&&post.authorId!==currentUserId()){
+        if(post.authorId!==currentUserId()){
           suggestReplies(post,panel);
           var examples=panel.querySelector('.suggestions');
           if(examples){examples.open=!!open;panel.querySelector('.reply-target').after(examples);}

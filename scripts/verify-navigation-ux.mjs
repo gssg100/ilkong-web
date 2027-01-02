@@ -83,7 +83,7 @@ test('home updates are hidden on record/question tabs and restored when returnin
   const c = run(['activateTab'], {
     state,
     document: { querySelectorAll: () => tabs },
-    el(id) { return classes[id] ||= { classList: { hidden: false, toggle(name, hidden) { if (name === 'hidden') this.hidden = hidden; } } }; },
+    el(id) { return classes[id] ||= { dataset: {}, classList: { hidden: false, toggle(name, hidden) { if (name === 'hidden') this.hidden = hidden; } } }; },
     openGuidebook() { throw new Error('should not open guide'); },
     openOverlaySheet() { throw new Error('should not open sheet'); },
     syncSegUI() {}, syncLibraryView() {}, renderQuestionHead() {}, ensureAllPostsForLibrary() {}, renderPosts() {},
@@ -255,7 +255,7 @@ test('switching tabs restores the last reading position; reselecting clears it',
   const c = run(['activateTab', 'scrollFeedTop'], {
     state,
     document: { querySelectorAll: () => tabs },
-    el(id) { return elements[id] ||= { classList: { toggle() {} } }; },
+    el(id) { return elements[id] ||= { dataset: {}, classList: { toggle() {} } }; },
     captureFeedView: () => ({ scrollY: y }),
     restoreFeedView: (view, tab) => restored.push({ tab, y: view.scrollY }),
     syncSegUI() {}, syncLibraryView() {}, renderQuestionHead() {}, ensureAllPostsForLibrary() {},

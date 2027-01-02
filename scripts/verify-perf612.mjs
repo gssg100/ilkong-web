@@ -20,7 +20,7 @@ function methods(file,names){
 const code=[
   methods('app','enterAppImmediately checkForUpdates refreshHomeSummaryChecklist'),
   methods('modules/preparation','loadPreparationPlan'),
-  methods('modules/experience','latestCareEntry fetchCareType updateCareHome'),
+  methods('modules/experience','latestCareEntry careInfo652 fetchCareType updateCareHome'),
   methods('modules/duo','duoNode duoButton openShift'),
   methods('modules/stickers','newsPreview'),
   methods('modules/newposts','newPosts holdFeed loadNewPostPhoto paintNewPosts'),

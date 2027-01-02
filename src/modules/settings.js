@@ -335,15 +335,13 @@
         ['checkupSave','checkupClear','checkupDateInput'].forEach(function(id){if(el(id))el(id).disabled=false;});
         hide(el('settings'));
         hide(el('composer'));
-        hide(el('checkin'));hide(el('write645'));
+        hide(el('checkin'));hide(el('careQuick'));state.careQuick=null;
         hide(el('toast'));
         hide(el('laborTimer'));
         stopLaborTimer();
         state.labor=null;
         resetNursery();state.homeSummaryChecklistError=false;state.checklistSerial=(state.checklistSerial||0)+1;
         hide(el('feedMore'));
-        var extras=el('homeExtras');
-        if(extras&&extras.parentNode===el('feed'))el('homeUpdates').appendChild(extras);
         el('feed').innerHTML='';
         text(el('feedStatus'),'최신 기록을 불러오는 중이야…');
         show(el('feedStatus'));
@@ -396,7 +394,7 @@
         delete el('libraryActiveFilters').dataset.labels;el('toggleLibraryFilters').setAttribute('aria-label','검색 필터');
         el('rangeFrom').value=''; el('rangeTo').value=''; el('libraryPeriodType').value='all';
         hide(el('monthFilterField')); hide(el('rangeFilterFields')); hide(el('libraryFilterPanel')); hide(el('libraryActiveFilters')); hide(el('rangeWarning'));
-        text(el('libraryActiveFilters'),''); text(el('rangeWarning'),''); text(el('toggleLibraryFilters'),'필터');
+        text(el('libraryActiveFilters'),''); text(el('rangeWarning'),''); text(el('toggleLibraryFilters'),'조건');
         el('toggleLibraryFilters').setAttribute('aria-expanded','false');
         el('rangeFrom').removeAttribute('aria-invalid'); el('rangeTo').removeAttribute('aria-invalid');
         el('favoriteShortcuts').innerHTML=''; el('shortcutChoices').innerHTML='';

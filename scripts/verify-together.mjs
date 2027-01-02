@@ -132,7 +132,7 @@ test('no comment receipt writes, while post visibility and explicit handover rem
 test('home actions keep their order above incoming news and never take private shortcut space',()=>{
   const html=readFileSync(new URL('../src/index.template.html',import.meta.url),'utf8');
   const at=id=>html.indexOf('id="'+id+'"');
-  const ids=['openNews','pregActions','openNursery','homeShift','quickWrite','quickPhoto','quickLine','sharedQueue','homeHandover','partnerNew','summaryChecklist'];
+  const ids=['openNews','pregActions','summaryChecklist','openNursery','homeShift','quickWrite','quickPhoto','quickLine','sharedQueue','homeHandover','partnerNew'];
   ids.forEach((id,i)=>assert.ok(at(id)>=0&&(!i||at(id)>at(ids[i-1])),id));
   for(const id of ['newsShortcuts','unreadNews','keptNews','laterNews','nextNews'])assert.equal(at(id),-1);
   const menu=html.slice(at('newsFilter'),at('refreshNews'));

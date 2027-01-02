@@ -19,7 +19,7 @@ const guideCode=[
 test('AI dialogs and commands are retired while the guide, birth settings and care charts remain reachable',()=>{
   assert.doesNotMatch(html,/data-tab="growth"|aiHome626|aiDate635|aiMore626|aiSheet626|aiCheckHint626|careAI624|fetalAI|reportSend628|reportConsent628|성장·AI|AI 해설/);
   assert.doesNotMatch(app,/include modules\/(?:aiguide|careai)\.js|openAIGuide626|bindAIGuide626|renderAIEntry626|resetAIGuide626/);
-  for(const id of ['guideHome645','guideMore645'])assert.ok(html.includes('id="'+id+'" aria-haspopup="dialog" aria-controls="guidebook"'));
+  for(const id of ['guideHome645','guideMore645'])assert.match(html,new RegExp('id="'+id+'"[^>]*aria-haspopup="dialog" aria-controls="guidebook"'));
   for(const id of ['openGrowth623','openLife623'])assert.match(html,new RegExp('id="'+id+'"[^>]*aria-controls="carePanel623"'));
   assert.match(html,/data-page="dates"[^>]*>[\s\S]*id="birthStatus" tabindex="-1"[\s\S]*id="birthDateInput" type="date"/);
 });

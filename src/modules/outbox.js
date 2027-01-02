@@ -180,7 +180,7 @@
         if(state.settingsGroup==='drafts'&&el('familyDrafts').open&&!el('settings').classList.contains('hidden'))renderDraftInbox();
         root.replaceChildren();
         var rows;
-        try{rows=sharedWaiting();}catch(error){text(el('queueTitle'),'대기 목록을 읽지 못했어. 기기 저장 공간을 확인해 줘.');show(box);return;}
+        try{rows=sharedWaiting().filter(function(row){return !careHeld652(row);});}catch(error){text(el('queueTitle'),'대기 목록을 읽지 못했어. 기기 저장 공간을 확인해 줘.');show(box);return;}
         var damaged=typeof careQueueDamaged==='function'&&careQueueDamaged();
         box.classList.toggle('hidden',!rows.length&&!damaged);
         renderOfflineBanner();

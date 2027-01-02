@@ -34,10 +34,11 @@
         el('pregActions').classList.toggle('hidden',!p||born);
         updateCareHome(born,false);
         if(typeof careSync623==='function'&&state.nursery)careSync623(false);
+        el('homeShift').classList.toggle('hidden',!born);
         var button=el('openNursery');
-        var queued=state.session?readCareQueue():[];
+        var queued=state.session?readCareQueue().filter(function(row){return !careHeld652(row);}):[];
         button.classList.toggle('hidden',!born&&!readNursery()&&!queued.length);
-        text(button,queued.length?'돌봄 · '+queueDisplay(queued,state.careFlush).label+'　›':readNursery()?'육아 초안 이어 쓰기　›':'수유 · 기저귀 · 수면 · 인수인계　›');
+        text(button,queued.length?'돌봄 · '+queueDisplay(queued,state.careFlush).label+'　›':readNursery()?'육아 초안 이어 쓰기 ›':'육아 기록 ›');
         var retry=el('retryItems');
         retry.classList.toggle('hidden',!state.homeSummaryChecklistError||shortcutPreferences().home!=='checklist');
         if(state.homeSummaryChecklistError){
@@ -48,10 +49,10 @@
       }
       // 아기가 태어나면 임신 때만 쓰는 메뉴를 한곳에 모은다. 출생일을 취소하면 원래 자리로 돌아간다.
       var MORE_LAYOUT={
-        pregnancy:{moreCareGrid:['openCheckupNotes','openChecklist','openLaborMore','openBirthPlanMore'],
-          morePrintGrid:['openCapsule','openTimelapse','openBook'],rareGrid:['openHealthMore','nurseryMore','shiftMore'],pregArchiveGrid:[]},
-        born:{moreCareGrid:['nurseryMore','shiftMore','openHealthMore','openCheckupNotes','openChecklist'],
-          morePrintGrid:['openCapsule','openBook'],rareGrid:[],pregArchiveGrid:['openLaborMore','openTimelapse','openBirthPlanMore']}
+        pregnancy:{moreCareGrid:['openCheckupNotes','openChecklist','openLaborMore','openBirthPlanMore','openHealthMore'],
+          moreMemoryGrid:['openTimelapse'],rareGrid:['nurseryMore','shiftMore','reportMore652'],pregArchiveGrid:[]},
+        born:{moreCareGrid:['nurseryMore','shiftMore','reportMore652','openHealthMore','openCheckupNotes','openChecklist'],
+          moreMemoryGrid:[],rareGrid:[],pregArchiveGrid:['openLaborMore','openBirthPlanMore','openTimelapse']}
       };
       function renderPhaseMenus(p){
         if(!p||p.valid===false)return;
@@ -60,15 +61,17 @@
         archive.dataset.phase=born?'born':'pregnancy';
         var layout=MORE_LAYOUT[archive.dataset.phase];
         Object.keys(layout).forEach(function(grid){layout[grid].forEach(function(id){el(grid).appendChild(el(id));});});
+        el('reportMore652').classList.toggle('hidden',!born);
         archive.classList.toggle('hidden',!born);
         el('rareSection').classList.toggle('hidden',born);
-        text(el('keepsakes647'),born?'편지 · 책':'편지 · 책 · 배 타임랩스');
-        text(el('moreGroup0'),born?'돌봄 · 건강':'검진 · 출산 준비');
+        text(el('openChecklist'),born?'산후 준비':'출산 준비');
+        text(el('moreGroup0'),born?'아기와 엄마':'검진과 출산 준비');
       }
       function resetNursery(){
         if(typeof resetReport628==='function')resetReport628();
         if(typeof careHide623==='function')careHide623();
         el('moreSheet').querySelectorAll('details[open]').forEach(function(panel){panel.open=false;});
+        hide(el('careQuick'));state.careQuick=null;
         renderPhaseMenus({phase:'PREGNANCY'});
         clearTimeout(state.careFlushTimer);state.careFlush=null;state.careFlushFailures=0;el('careQueue').replaceChildren();hide(el('careQueue'));
         state.nursery=null;hide(el('nursery'));hide(el('resumeLabor'));hide(el('openNursery'));
@@ -259,6 +262,12 @@
       }
       // 전송 대기열. 계정마다 따로 두고, 요청 번호와 받은 글 번호를 남겨 어느 단계에서 끊겨도 같은 기록으로 이어 보낸다.
       function careQueueKey(){return 'ilkong_care_queue_v672_'+currentUserId();}
+      var HOLD652=6000;
+      // 되돌릴 수 있는 동안만 전송을 미룬다. 기기 시계가 바뀌어도 오래 묶어 두지 않는다.
+      function careHeld652(row){
+        var left=row&&row.hold?row.hold-Date.now():0;
+        return left>0&&left<=HOLD652;
+      }
       function readCareQueue(key,strict){
         try{
           var raw=storageGet(key||careQueueKey(),true),rows=raw==null?[]:JSON.parse(raw);
@@ -280,11 +289,11 @@
         if(!rows.some(function(row){return row.id===id;}))return false;
         return writeCareQueue(key,rows.map(function(row){return row.id===id?Object.assign({},row,change):row;}).filter(function(row){return row.id!==id||change!==null;}));
       }
-      function queueCare(payload,draft){
+      function queueCare(payload,draft,hold){
         var key=careQueueKey(),rows;
         try{rows=readCareQueue(key,true);}catch(error){return false;}
         if(rows.some(function(row){return row.id===payload.requestId;}))return true;
-        rows.push({id:payload.requestId,type:payload.title.slice(5),payload:payload,draft:Object.assign({},draft,{pending:null}),at:new Date().toISOString(),postId:'',error:''});
+        rows.push({id:payload.requestId,type:payload.title.slice(5),payload:payload,draft:Object.assign({},draft,{pending:null}),at:new Date().toISOString(),postId:'',error:'',hold:hold||0});
         return writeCareQueue(key,rows);
       }
       // v6.7.1까지는 실패한 기록이 입력칸을 잠근 채 초안에 남았다. 같은 요청 번호로 한 번만 옮긴다.
@@ -310,12 +319,16 @@
         var owner=state.session.token,job=state.careFlush;
         if(job&&job.owner===owner)return job.promise;
         moveOldCare();
-        var key=careQueueKey(),sent=0,shared=typeof sharedWaiting==='function';
+        var key=careQueueKey(),sent=0,quick=0,shared=typeof sharedWaiting==='function';
         function pending(){
-          return (shared?sharedWaiting():readCareQueue(key)).find(function(item){return !item.error;});
+          return (shared?sharedWaiting():readCareQueue(key)).find(function(item){return !item.error&&!careHeld652(item);});
+        }
+        function later(){
+          var held=readCareQueue(key).filter(careHeld652);
+          if(held.length)scheduleCareFlush(Math.max(200,Math.min.apply(null,held.map(function(row){return row.hold;}))-Date.now()+100));
         }
         clearTimeout(state.careFlushTimer);
-        try{if(!pending()){renderCareQueue();return Promise.resolve('idle');}}
+        try{if(!pending()){later();renderCareQueue();return Promise.resolve('idle');}}
         catch(error){renderCareQueue();return Promise.resolve('waiting');}
         if(navigator.onLine===false){renderCareQueue();return Promise.resolve('offline');}
         job=state.careFlush={owner:owner};
@@ -349,7 +362,7 @@
             if(response===null||!current())return 'stopped';
             unwrap(response);
             if(!patchCareRow(key,row.id,null))return 'waiting';
-            sent++;state.careFlushFailures=0;
+            sent++;if(row.hold)quick++;state.careFlushFailures=0;
             return next();
           },function(error){
             var code=error&&error.code||'';
@@ -368,7 +381,7 @@
           }
           if(sent){
             state.careHome=null;state.recordsStale=true;
-            toast('대기 중이던 '+sent+'건을 공유했어.');
+            if(sent>quick)toast('대기 중이던 '+(sent-quick)+'건을 공유했어.');
             if(state.nursery&&careCurrent(state.nursery)&&!el('nursery').classList.contains('hidden')){
               reloadCareDay(state.nursery);
               loadCare(state.nursery,false);
@@ -376,6 +389,7 @@
             }
             loadHome({source:'care',force:true}).catch(function(){toast('공유는 완료됐어. 홈을 다시 불러와 줘.');});
           }
+          if(result==='done')later();
           renderCareQueue();
           return result;
         });
@@ -441,6 +455,7 @@
           if(view.waiting){var retry=reactionButton('secondary','지금 보내기',function(){flushCareQueue();});retry.disabled=busy||navigator.onLine===false;root.appendChild(retry);}
         }
         renderFamilyActions(state.home&&state.home.app&&state.home.app.pregnancy);
+        if(typeof renderCareHome652==='function')renderCareHome652();
       }
       function saveCare(){
         var c=state.nursery;if(!c||!careCurrent(c)||Date.now()-(c.savedAt||0)<900)return;
@@ -728,6 +743,7 @@
         el('homeNotes').onclick=function(){openCheckupNotes();};
         el('retryItems').onclick=function(){refreshHomeSummaryChecklist(true);};
         el('openNursery').onclick=el('nurseryMore').onclick=openNursery;
+        el('reportMore652').onclick=function(){openNursery('',true);careOpen623('growth');};
         el('careClose').onclick=function(){closeFamilyEditor('nursery');};el('careSave').onclick=saveCare;
         el('careFilter').onchange=function(){loadCare(state.nursery,false);};
         el('careRefresh').onclick=function(){

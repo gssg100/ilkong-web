@@ -85,7 +85,7 @@ test('queued stickers have a readable preview without changing queued text or or
   }
   const list=node(),nodes={queueList:list,sharedQueue:node(),queueTitle:node()};
   const ctx=vm.createContext({document:{createElement:node},el:id=>nodes[id],state:{},
-    currentUserId:()=>1,sharedWaiting:()=>waiting,careQueueLabels:()=>new Map(),renderOfflineBanner(){},
+    currentUserId:()=>1,careHeld652:()=>false,sharedWaiting:()=>waiting,careQueueLabels:()=>new Map(),renderOfflineBanner(){},
     text:(el,s)=>{el.textContent=s;},navigator:{onLine:false},reactionButton:()=>node()});
   const read=name=>readFileSync(new URL('../src/modules/'+name+'.js',import.meta.url),'utf8');
   const outbox=read('outbox').match(/^      function renderOutbox\(\)\{[^]*?^      }/m);

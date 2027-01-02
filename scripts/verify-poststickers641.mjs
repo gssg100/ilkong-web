@@ -13,7 +13,7 @@ const fn=(source,name)=>{
 };
 const code=[
   ...['stickers','poststickers','library','year','reactions'].map(name=>read('modules/'+name)),
-  ...['escapeHtml','titleForDisplay','postCard','filteredPosts','buildPrintableBook'].map(name=>fn(app,name)),
+  ...['escapeHtml','titleForDisplay','favoriteText652','whenLabel652','postCard','filteredPosts','buildPrintableBook'].map(name=>fn(app,name)),
   app.match(/^      function htmlEscape\(.+$/m)[0],
   fn(photos,'toggleViewerRecord'),fn(photos,'setViewerRecordMode')
 ].join('\n');

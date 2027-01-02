@@ -100,7 +100,7 @@
             button.className+=' bean-scene';
             drawBeans(button,scene,true);
           }
-          if(!scene)button.append(comment?'공감':'이 글에 공감');
+          if(!scene)button.append('공감');
           button.setAttribute('aria-haspopup','dialog');
           button.setAttribute('aria-pressed',String(!!mine));
           var label=scene?(scene.title?scene.title+' · ':'')+scene.beans.map(function(b){return b.owner+' · '+b.label;}).join(', '):'';

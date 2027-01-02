@@ -31,10 +31,11 @@ function setup(){
     text:(node,value)=>node.textContent=value,saveDraft:()=>saved.push(state.selectedMood),
     markComposerMutation:noop,composerDraftLocked:()=>false,today:()=>'2026-12-30',
     formatKoreanDate:v=>v,checkinRetryDay:()=>'',clockTime:noop,localDateString:noop,
-    recordSearchQuery:noop,titleForDisplay:noop,isTripPost:()=>false,searchCommentSummaryHtml:()=>''
+    calendarDay:()=>NaN,recordSearchQuery:noop,titleForDisplay:noop,isTripPost:()=>false,searchCommentSummaryHtml:()=>''
   });
   vm.runInContext(page.match(/var moodLabels=.*?;/)[0],c);
-  for(const name of ['bindComposerMood','renderMoodChoices','selectMood','renderCheckinChoices',
+  vm.runInContext(page.match(/var WISH652=.*?;/)[0],c);
+  for(const name of ['bindComposerMood','wish652','renderWish652','favoriteText652','whenLabel652','renderMoodChoices','selectMood','renderCheckinChoices',
     'renderCheckinDay','renderComposerDateHint','postCard','escapeHtml','filteredPosts']){
     const body=page.match(new RegExp('^      function '+name+'\\([^]*?^      }','m'));
     assert.ok(body,name);vm.runInContext(body[0],c);
@@ -44,7 +45,7 @@ function setup(){
 }
 test('mood summary follows the body and comes before photos, with matching check-in names',()=>{
   const c=setup();
-  assert.match(page,/id="normalBodyField"[^]*?<\/div>\s*<details id="moodField"[^>]*>\s*<summary id="moodSummary">[^]*?<\/details>\s*<div id="photoField"/);
+  assert.match(page,/id="normalBodyField"[^]*?<\/div>\s*<details id="moodField"[^>]* open>\s*<summary id="moodSummary">[^]*?<\/details>\s*<div id="wishField652"[^]*?<\/div><\/div>\s*<div id="photoField"/);
   assert.match(page,/id="moodChoices"[^>]*aria-labelledby="moodLabel" aria-describedby="moodHint"/);
   assert.deepEqual(c.composer.map(b=>b.textContent),display);
   assert.deepEqual(c.checkin.map(b=>b.textContent),display.slice(0,4));
@@ -55,11 +56,9 @@ test('one mood at a time, tap again to clear, no change to the body or check-in'
   c.state.checkinMood='😴';c.renderCheckinChoices();
   c.el('postBody').value='가상 글';
   for(const [i,button] of c.composer.entries()){
-    c.el('moodField').open=true;
     button.click();
     assert.equal(c.state.selectedMood,display[i].split(' ')[0]);
     assert.equal(c.el('moodValue').textContent,display[i]);
-    assert.equal(c.el('moodField').open,false);
     assert.equal(c.el('moodSummary').focused,true);
     assert.deepEqual(c.composer.map(b=>b.attrs['aria-pressed']),display.map((v,n)=>String(n===i)));
   }
@@ -99,4 +98,16 @@ test('post badges show words but mood filters and saved values still use the ori
   }
   assert.ok(c.postCard({mood:'<old>'},true).innerHTML.includes('&lt;old&gt;'));
   assert.ok(c.postCard({mood:'constructor'},true).innerHTML.includes('>constructor</span>'));
+});
+test('a wish is the first line of the body, replaces itself and leaves the rest of the text alone',()=>{
+  const c=setup(),field=c.el('postBody');field.maxLength=60;field.value='오늘은 길었다\n내일 봐';
+  c.state.compositionTarget=null;c.isImeComposing=()=>false;c.scheduleDraftSave=()=>c.saved.push(field.value);c.toast=m=>c.note=m;
+  vm.runInContext(page.match(/^      function chooseWish652\([^]*?^      }/m)[0],c);
+  const pick=label=>c.chooseWish652({textContent:label});
+  pick('안아 줘');assert.equal(field.value,'지금 내 마음 · 안아 줘\n오늘은 길었다\n내일 봐');assert.equal(c.wish652(),'안아 줘');
+  pick('들어줬으면 해');assert.equal(field.value,'지금 내 마음 · 들어줬으면 해\n오늘은 길었다\n내일 봐');
+  pick('들어줬으면 해');assert.equal(field.value,'오늘은 길었다\n내일 봐');
+  assert.equal(c.saved.length,3);
+  field.value='가'.repeat(55);pick('안아 줘');assert.equal(field.value,'가'.repeat(55));assert.match(c.note,/글자 수/);
+  c.state.saving=true;field.value='';pick('안아 줘');assert.equal(field.value,'');
 });

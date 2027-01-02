@@ -20,6 +20,10 @@
           return p.title==='[육아] '+type&&/^\d{4}-\d{2}-\d{2}$/.test(p.recordDate)&&/^([01]\d|2[0-3]):[0-5]\d/.test(p.body);
         }).sort(function(a,b){return (b.recordDate+b.body.slice(0,5)).localeCompare(a.recordDate+a.body.slice(0,5));})[0];
       }
+      function careInfo652(body){
+        var info=String(body||'').split('\n')[0].slice(5).replace(/^\s*·\s*/,'').trim();
+        return /^(분유|모유|혼합|이유식|소변|대변|둘 다|교체)?(?:(?:^|\s·\s)\d+(?:\.\d+)?(?:mL|g|분))?$/.test(info)?info:'';
+      }
       function updateCareHome(born,force){
         el('homeCareLast').classList.toggle('hidden',!born);
         if(!born||!state.session){
@@ -31,10 +35,10 @@
         if(!force&&prev&&prev.token===token&&prev.revision===revision&&prev.day===today()&&(prev.busy||Date.now()-prev.at<60000))return;
         if(typeof syncEmptyCare==='function')syncEmptyCare(false);
         var model=state.careHome={token:token,revision:revision,day:today(),started:Date.now(),busy:true};
-        var types=['수유','기저귀','수면'],root=el('careLastRows');
-        if(!prev||prev.token!==token)root.replaceChildren();
+        var types=['수유','기저귀','수면'];
+        if(prev&&prev.token===token)model.rows=prev.rows;
         el('careHomeRefresh').disabled=true;
-        text(el('careLastStatus'),'최근 돌봄을 확인하는 중…');
+        if(typeof renderCareHome652==='function')renderCareHome652();
         // The library sorts by date and posting time. Compare the actual event
         // clock in the post body, including earlier entries added out of order.
         // 교대 화면과 공유하는 값에는 시각과 표시용 정보만 남긴다.
@@ -43,24 +47,15 @@
           return fetchCareType(type,function(){return state.careHome===model;},0,null,null,function(revision,p){
             model.checked[type]={revision:revision,id:p?p.id:null};
           }).then(function(p){
-            return p?{id:p.id,body:p.body.slice(0,5),recordDate:p.recordDate,authorId:p.authorId,authorName:p.authorName}:null;
+            return p?{id:p.id,body:p.body.slice(0,5),info:careInfo652(p.body),recordDate:p.recordDate,authorId:p.authorId,authorName:p.authorName}:null;
           }).catch(function(){return false;});
         });
         return Promise.all(model.requests).then(function(results){
           if(state.careHome!==model||!state.session||state.session.token!==token)return;
           model.busy=false;model.at=Date.now();model.clock=careNow();model.failed=results.includes(false);
-          root.replaceChildren();
-          results.forEach(function(p,i){
-            var button=document.createElement('button'),label=document.createElement('span'),time=document.createElement('strong'),who=document.createElement('small');
-            button.type='button';label.textContent=types[i];
-            time.textContent=p?p.body.slice(0,5):p===false?'확인 실패':'기록 없음';
-            who.textContent=p?(p.recordDate===today()?'오늘':p.recordDate.slice(5))+' · '+(p.authorId===currentUserId()?'나':p.authorName||'가족'):'';
-            button.append(label,time,who);
-            button.onclick=function(){openNursery(types[i]);};
-            root.appendChild(button);
-          });
+          model.rows=results;
           el('careHomeRefresh').disabled=false;
-          text(el('careLastStatus'),model.failed?'일부 기록 확인 실패 · 다시 확인해 줘.':model.clock+' 확인 (KST)');
+          if(typeof renderCareHome652==='function')renderCareHome652();
           if(typeof syncEmptyCare==='function')syncEmptyCare(results.every(function(p){return p===null;}));
         });
       }

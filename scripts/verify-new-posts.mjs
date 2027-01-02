@@ -168,7 +168,7 @@ test('rarely used menus move down but stay reachable, and a saved choice is kept
   const home=template.slice(template.indexOf('id="heroSection"'),template.indexOf('id="views645"'));
   assert.ok(!home.includes('건강 기록'));for(const id of ['quickPhoto','homeNotes','homeLabor','partnerNew'])assert.ok(home.includes('id="'+id+'"'),id);
   const rare=template.slice(template.indexOf('id="rareGrid"'),template.indexOf('id="pregArchive"'));
-  assert.ok(rare.includes('openHealthMore')&&rare.includes('nurseryMore')&&rare.includes('shiftMore'));
+  assert.ok(rare.includes('nurseryMore')&&rare.includes('shiftMore'));
   const memories=template.slice(template.indexOf('id="moreMemoryGrid"'),template.indexOf('id="moreGroup2"'));
   for(const id of ['openMemories','monthMore','yearMoreMenu','openCapsule','openBook'])assert.ok(memories.includes('id="'+id+'"'),id);
   const c=vm.createContext({shortcutOptions:()=>['health','notes','checklist','memories'].map(key=>({key}))});
@@ -178,10 +178,10 @@ test('rarely used menus move down but stay reachable, and a saved choice is kept
   assert.equal(c.normalizeShortcutPreferences({home:'health',favorites:[]}).home,'health');
 });
 
-test('More starts with saved shortcuts and keeps questions, phase tools and settings in order',()=>{
+test('More keeps every tool unfolded and questions, phase tools and settings in order',()=>{
   const menu=template.split('id="moreSheet"')[1].split('id="guidebook"')[0];
   assert.doesNotMatch(menu,/aiMore626|aiSheet626|성장·AI/);
-  const ids=['favoriteShortcuts','questionsMore645','guideMore645','moreCareGrid','rareGrid','pregArchiveGrid','moreMemoryGrid','morePrintGrid','expenseMore','openTrip','openSettingsMore'];
+  const ids=['openSettingsMore','weeklyPrompt','questionsMore645','guideMore645','favoriteShortcuts','moreCareGrid','moreMemoryGrid','expenseMore','openTrip','rareGrid','pregArchiveGrid','homeShortcutSelect'];
   let prev=-1;
   for(const id of ids){
     const pos=menu.indexOf('id="'+id+'"');
@@ -189,6 +189,5 @@ test('More starts with saved shortcuts and keeps questions, phase tools and sett
     assert.equal(menu.split('id="'+id+'"').length,2,id);
   }
   const direct=menu.replace(/<details[^>]*>[^]*?<\/details>/g,'');
-  for(const id of ['questionsMore645','guideMore645','monthMore','yearMoreMenu','openSettingsMore'])assert.ok(direct.includes('id="'+id+'"'),id);
-  for(const id of ['openBook','openCapsule','openTimelapse'])assert.ok(!direct.includes('id="'+id+'"'),id);
+  for(const id of ['questionsMore645','guideMore645','monthMore','yearMoreMenu','openSettingsMore','openBook','openCapsule','openTimelapse','openHealthMore','nurseryMore'])assert.ok(direct.includes('id="'+id+'"'),id+' is visible without unfolding');
 });

@@ -68,23 +68,26 @@ test('draft month and date ranges never intersect or change the applied period b
 });
 
 test('filter badge counts applied conditions except search, and each chip is removable', () => {
-  const nodes = { viewFilter: { options: [{ value:'PHOTO', textContent: '사진 있는 기록만' }] }, toggleLibraryFilters: node(), libraryActiveFilters: node(),libraryResetNow:node() };
+  const nodes = { viewFilter: { options: [{ value:'PHOTO', textContent: '사진 있는 기록만' }] }, toggleLibraryFilters: node(), libraryActiveFilters: node(),libraryResetNow:node(),libraryMonth652:node() };
   const state = { searchQuery: '여행', catFilter: 'PHOTO', rangeFrom: '2026-10-01', rangeTo: '2026-10-26' };
-  const removed=[];
-  const c = run(['renderLibraryFilterSummary'], { state, document: { createElement:()=>node() }, removeLibraryFilter:key=>removed.push(key),el: id => nodes[id], text });
+  const removed=[],results=node();
+  const c = run(['renderLibraryFilterSummary'], { state, document: { createElement:()=>node(),querySelector:()=>results }, removeLibraryFilter:key=>removed.push(key),el: id => nodes[id], text });
   c.renderLibraryFilterSummary();
-  assert.equal(nodes.toggleLibraryFilters.textContent, '필터 2');
+  assert.equal(nodes.toggleLibraryFilters.textContent, '조건 2');
   assert.deepEqual(nodes.libraryActiveFilters.children.map(child=>child.textContent), ['“여행”','2026-10-01 ~ 2026-10-26','사진 있는 기록만']);
   nodes.libraryActiveFilters.children.forEach(child=>child.events.click());
   assert.deepEqual(removed,['query','period','category']);
   state.catFilter = '';
   c.renderLibraryFilterSummary();
-  assert.equal(nodes.toggleLibraryFilters.textContent,'필터 1');
+  assert.equal(nodes.toggleLibraryFilters.textContent,'조건 1');
   assert.deepEqual(nodes.libraryActiveFilters.children.map(child=>child.textContent), ['“여행”','2026-10-01 ~ 2026-10-26']);
   state.searchQuery=state.rangeFrom=state.rangeTo='';
   c.renderLibraryFilterSummary();
   assert.equal(nodes.libraryActiveFilters.classList.hidden, true);
-  assert.equal(nodes.toggleLibraryFilters.textContent, '필터');
+  assert.equal(nodes.libraryMonth652.textContent,'전체 기간 ▾');
+  state.monthFilter='2026-11';c.renderLibraryFilterSummary();assert.equal(nodes.libraryMonth652.textContent,'2026년 11월 ▾');
+  state.monthFilter='';c.renderLibraryFilterSummary();
+  assert.equal(nodes.toggleLibraryFilters.textContent, '조건');
 });
 
 const prefFunctions = ['shortcutOptions', 'normalizeShortcutPreferences', 'shortcutPreferences'];
@@ -169,7 +172,7 @@ test('the chosen home card retains checklist counts or displays its selected des
   let selected = 'checklist';
   const state = { homeSummaryChecklist: [{ prepState:'planned',priority:'essential',timing:'before',content:'준비 항목' }, { prepState:'ready',priority:'essential',timing:'before' }, {prepState:'planned',priority:'optional',timing:'after'}] };
   const c = run(['shortcutOptions', 'renderHomeSummary'], {
-    state, el, text, currentUserId:()=> 'A', storageGet:()=>null, shortcutPreferences: () => ({ home: selected }), today:()=> '2027-01-01', renderHomeMonth() {}, renderHomeRecord() {},
+    state, el, text, currentUserId:()=> 'A', storageGet:()=>null, shortcutPreferences: () => ({ home: selected }), today:()=> '2027-01-01', renderHomeMonth() {}, renderHomeRecord() {}, placeShortcut652() {},
     formatKoreanDate: date => date,
   });
   vm.runInContext(readFileSync(new URL('../src/modules/preparation.js',import.meta.url),'utf8'),c);
@@ -177,7 +180,6 @@ test('the chosen home card retains checklist counts or displays its selected des
   assert.equal(nodes.summaryChecklistTitle.textContent, '출산 전 필수 1/2');
   selected = 'health';
   c.renderHomeSummary({});
-  assert.equal(nodes.summaryShortcutIcon.textContent, '🩺');
   assert.equal(nodes.summaryChecklistTitle.textContent, '엄마 건강 기록');
   assert.match(nodes.summaryChecklistDesc.textContent, /체중/);
 });
@@ -194,7 +196,7 @@ test('tasks stay available through the chosen shortcut and More without loading 
   assert.deepEqual(opened,['tasks','tasks']);
   assert.equal(state.sheetReturn.checklist,'moreSheet');
 });
-test('home only marks confirmed records as shared and prioritizes local drafts and queued uploads', () => {
+test('home stays quiet when nothing is pending and prioritizes local drafts and queued uploads', () => {
   const nodes={},el=id=>nodes[id]||=node();
   const state={session:{},homeRecordPublished:'',homeFromSnapshot:true};
   let draft=false,checkin=false;
@@ -205,7 +207,7 @@ test('home only marks confirmed records as shared and prioritizes local drafts a
   });
   c.renderHomeRecord(); assert.equal(el('homeRecordStatus').textContent,'');
   state.homeFromSnapshot=false;
-  c.renderHomeRecord(); assert.match(el('homeRecordStatus').textContent,/상대도 볼 수 있어/);
+  c.renderHomeRecord(); assert.equal(el('homeRecordStatus').textContent,'');assert.equal(el('quickLine').classList.hidden,true);
   draft=true;
   c.renderHomeRecord(); assert.equal(el('quickWrite').textContent,'이어서 쓰기');
   assert.match(el('homeRecordStatus').textContent,/아직 공유 전/);
@@ -214,14 +216,14 @@ test('home only marks confirmed records as shared and prioritizes local drafts a
   state.offlineFlushBusy=true;
   c.renderHomeRecord(); assert.equal(el('quickWrite').disabled,true);
   state.offlineFlushBusy=false;state.offlineQueued=false;draft=false;checkin=true;
-  c.renderHomeRecord();assert.equal(el('quickWrite').textContent,'기록 남기기');
-  assert.equal(el('quickLine').textContent,'한 줄 계속');
+  c.renderHomeRecord();assert.equal(el('quickWrite').textContent,'오늘은 어땠어?');
+  assert.equal(el('quickLine').classList.hidden,false);
   let opened='';
   c.openComposer=()=>{opened='post';};
   c.openHomeComposer();assert.equal(opened,'post');
   draft=true;c.renderHomeRecord();
   assert.equal(el('quickWrite').textContent,'이어서 쓰기');
-  assert.equal(el('quickLine').textContent,'한 줄 계속');
+  assert.equal(el('quickLine').classList.hidden,false);
 });
 test('light and dark theme key text combinations meet 4.5:1 contrast', () => {
   const css = html.split('<style>')[1].split('</style>')[0];

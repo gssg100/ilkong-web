@@ -46,39 +46,31 @@ test('previous month uses the Korean day, including new year and leap February',
   assert.deepEqual(f.opened,['2026-12','2028-02']);
   assert.equal(f.store.size,1);
 });
-test('a home card is counted on screen, never while hidden, in another tab or behind a dialog',()=>{
-  const f=fixture(),obs=f.observers[0];
-  assert.equal(obs.target,f.card);
-  f.c.document.hidden=true;obs.report(1);f.c.document.hidden=false;
-  f.state.activeTab='records';obs.report(1);f.state.activeTab='home';
-  f.state.overlay=true;obs.report(1);f.state.overlay=false;
-  obs.report(0.2);assert.equal(f.store.size,0);
+test('the card stays in More until it is opened or folded, and never counts itself as seen',()=>{
+  const f=fixture();
+  for(const tab of ['records','home']){f.state.activeTab=tab;f.render();}
+  assert.equal(f.observers.length,0);assert.equal(f.store.size,0);
   assert.equal(fixture(f.store).card.hidden,false);
-  obs.report(0.75);
-  assert.equal(obs.disconnected,true);
-  f.render();
-  assert.equal(f.card.hidden,false);
-  assert.equal(f.observers.length,1);
+  f.open.onclick();
+  assert.equal(f.card.hidden,true);
   assert.deepEqual([...f.store.values()],['2026-12']);
   assert.equal(fixture(f.store).card.hidden,true);
   f.state.loginAttemptGeneration++;f.render();
   assert.equal(f.card.hidden,true);
-  assert.deepEqual(f.opened,[]);
 });
 test('later folds this month for this user and leaves the next account independent',()=>{
   const f=fixture();
   f.later.onclick();
-  assert.equal(f.el('questionsHome645').focused,true);
+  assert.equal(f.el('openMemories').focused,true);
   f.render();assert.ok(f.card.hidden);
   f.state.owner='B';f.render();assert.equal(f.card.hidden,false);
   f.state.owner='A';f.render();assert.ok(f.card.hidden);
   f.time('2027-01-31T15:00:00Z');f.render();assert.equal(f.card.hidden,false);
   assert.deepEqual(f.opened,[]);
 });
-test('a stale observer or button cannot act for another account or month',()=>{
+test('a stale button cannot act for another account or month',()=>{
   const f=fixture(),oldOpen=f.open.onclick,oldLater=f.later.onclick;
-  f.state.owner='B';oldOpen();f.render();oldLater();f.observers[0].report(1);
-  assert.ok(f.observers[0].disconnected);
+  f.state.owner='B';oldOpen();f.render();oldLater();
   assert.equal(f.store.size,0);
   f.time('2027-02-02T12:01:00Z');f.open.onclick();
   assert.equal(f.label.textContent,'2027년 1월 · 우리의 한 달');
@@ -94,9 +86,9 @@ test('if storage and visibility tracking are unavailable, later still folds the 
   assert.equal(f.card.hidden,true);
   assert.equal(f.store.size,0);
 });
-test('the home invitation stays in home-only shortcuts, independently of the month entry menu',()=>{
+test('the monthly invitation lives beside the month entry in More',()=>{
   const html=readFileSync(new URL('../src/index.template.html',import.meta.url),'utf8');
-  const updates=html.slice(html.indexOf('id="homeUpdates"'),html.indexOf('id="views645"'));
+  const updates=html.slice(html.indexOf('id="moreGroup1"'),html.indexOf('id="moreGroup2"'));
   assert.match(updates,/id="homeMonthCard" class="hidden"/);
   assert.match(updates,/id="homeMonthOpen" type="button" aria-haspopup="dialog"/);
   assert.match(updates,/id="homeMonthLater"/);

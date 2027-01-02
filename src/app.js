@@ -4,17 +4,22 @@
 
       // The inline VERSION literal also identifies the OTA screen to older Android shells.
       // All visible release information and both change histories use one metadata record.
-      var VERSION = '6.51.0';
+      var VERSION = '6.52.0';
       var RELEASE_INFO = {
         version: VERSION,
-        date: '2027-01-01',
+        date: '2027-01-02',
         timezone: 'Asia/Seoul',
         notes: [
+          '홈 맨 위에서 수유, 기저귀, 수면이 몇 시간 지났는지 바로 보여요. 누르면 두 번 만에 남고, 5초 안에는 되돌릴 수 있어요.',
+          '글쓰기 한곳에서 기분과 지금 바라는 것까지 함께 남겨요. 모든 화면을 홈과 같은 초록으로 맞췄어요.',
+          '질문, 지난달 돌아보기와 나머지 도구는 더보기에 펼쳐 모았어요. 글의 수정과 삭제는 점 세 개를 누르면 나와요.'
+        ],
+        history: [
+          {version:'6.51.0',date:'2027-01-01',notes:[
           '홈에서 일정을 뺐어요. 일정과 할 일은 더보기의 출산 준비에서 볼 수 있어요.',
           '성장 AI 해설과 태동 세기를 없앴어요. 저장한 기록과 성장곡선은 그대로 볼 수 있어요.',
           '이제 바뀐 점은 화면 위쪽의 제목이나 버전을 누를 때만 열려요.'
-        ],
-        history: [
+          ]},
           {version:'6.50.0',date:'2027-01-01',notes:[
           '글과 댓글 아래 가운데에 일콩이 스티커를 크게 보여요. 이름은 그림 바로 밑에 있어요.',
           '스티커를 여러 개 넣으면 순서대로 나란히 모여요. 일반 이모지는 글 안에 그대로 남아요.',
@@ -574,10 +579,15 @@
         for(var i=0;i<userButtons.length;i++) userButtons[i].addEventListener('click',selectUser);
         el('loginButton').addEventListener('click',login);
         el('pin').addEventListener('keydown',function(e){ if(e.key==='Enter') login(); });
+        document.addEventListener('click',function(e){
+          document.querySelectorAll('.post-menu652[open]').forEach(function(menu){if(!menu.contains(e.target)||e.target.closest('.post-actions'))menu.open=false;});
+        });
         el('heroToggle').addEventListener('click',function(){ setHeroExpanded(!state.heroExpanded,true); });
         el('quickWrite').addEventListener('click',openHomeComposer);
         el('quickPhoto').onclick=pickHomePhotos;
         el('allNewPosts').onclick=function(){openNews('fresh');};
+        el('wishChoices652').querySelectorAll('button').forEach(function(b){b.onclick=function(){chooseWish652(b);};});
+        el('postBody').addEventListener('input',renderWish652);
         el('openCheckin').addEventListener('click',function(){
           hide(el('composer')); openCheckin(true);
         });
@@ -593,27 +603,11 @@
         bindNursery();
         bindReport628();
         bindDuo();
-        el('babyPhoto').onclick=openMemories;
-        el('babyItems').onclick=function(){openChecklist('items');preparationState.filter='after';renderChecklist(preparationState.items);};
-        el('babyCustomize').onclick=function(){
-          activateTab('more');
-          var menu=el('homeShortcutSelect');
-          menu.closest('details').open=true;
-          setTimeout(function(){if(!el('moreSheet').classList.contains('hidden'))menu.focus();},0);
-        };
         el('moreSheet').addEventListener('click',function(e){
           var target=e.target.closest('button');
           if(target)state.moreChoice=target;
         },true);
         el('summaryChecklist').addEventListener('click',openHomeShortcut);
-        el('compactHome637').onchange=function(){
-          var id=currentUserId();
-          if(!id||!storageSet('ilkong_compact637_'+id,this.checked?'1':'0')){
-            this.checked=!this.checked;
-            toast('이 기기에 홈 설정을 저장하지 못했어.');return;
-          }
-          el('homeUpdates').classList.toggle('compact637',this.checked);
-        };
         el('homeShortcutSelect').addEventListener('change',function(){
           var prefs=shortcutPreferences();
           if(!saveShortcutPreferences(this.value,prefs.favorites)) this.value=prefs.home;
@@ -768,6 +762,7 @@
         el('makeBook').addEventListener('click',makeBookAction);
         el('weeklyPrompt').addEventListener('click',function(){
           if(this.__ilkongQuestion!==weeklyQuestion()){ refreshDateContext(); return; }
+          if(!el('moreSheet').classList.contains('hidden'))closeOverlaySheet('moreSheet');
           if(this.__ilkongQuestion) openWeeklyAnswer(this.__ilkongQuestion,null,false,this);
         });
         el('openChecklist').addEventListener('click',openChecklist);
@@ -848,18 +843,15 @@
           this.focus({preventScroll:true});
           activateTab(this.getAttribute('data-tab'));
         });
-        el('closeWrite645').onclick=function(){closeOverlaySheet('write645');};
-        el('write645').onclick=function(e){if(e.target===this)closeOverlaySheet('write645');};
-        el('writePost645').onclick=function(){chooseWrite645(openHomeComposer);};
-        el('writePhoto645').onclick=function(){chooseWrite645(pickHomePhotos);};
-        el('writeLine645').onclick=function(){chooseWrite645(openCheckin);};
-        el('questionsHome645').onclick=el('questionsMore645').onclick=el('pastQuestions645').onclick=openQuestions646;
+        bindCareQuick();
+        el('questionsMore645').onclick=el('pastQuestions645').onclick=openQuestions646;
         el('guideHome645').onclick=function(){this.focus({preventScroll:true});openGuidebook();};
         el('guideMore645').onclick=function(){hide(el('moreSheet'));openGuidebook();state.sheetReturn.guidebook='moreSheet';};
         el('toTop').addEventListener('click',function(){ try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(scrollErr){ window.scrollTo(0,0); } });
         window.addEventListener('scroll',function(){ var on=(window.scrollY||0)>500&&!el('appPage').classList.contains('hidden')&&!overlayOpen(); el('toTop').classList.toggle('show',on); },{passive:true});
         var segButtons=document.querySelectorAll('#recordsSeg .seg');
         for(var si=0;si<segButtons.length;si++) segButtons[si].addEventListener('click',function(){ selectRecordSegment(this.getAttribute('data-seg')); });
+        el('libraryMonth652').onclick=openLibraryMonth652;
         el('closeMore').addEventListener('click',function(){ closeOverlaySheet('moreSheet'); });
         el('moreSheet').addEventListener('click',function(e){ if(e.target===el('moreSheet')) closeOverlaySheet('moreSheet'); });
         el('openSettingsMore').addEventListener('click',function(){ hide(el('moreSheet')); openSettings(); state.sheetReturn.settings='moreSheet'; });
@@ -933,6 +925,11 @@
         state.heroExpanded=storageGet(HERO_DENSITY_KEY)==='expanded';
         setHeroExpanded(state.heroExpanded,false);
       }
+      // 접힌 줄에서도 남은 날을 읽을 수 있게 한다.
+      function syncHeroToggle652(){
+        var p=state.home&&state.home.app&&state.home.app.pregnancy,days=p&&p.phase!=='BORN'&&p.dueDate?calendarDay(p.dueDate)-calendarDay(today()):NaN;
+        text(el('heroToggle'),state.heroExpanded?'오늘 정보 접기':days>0?'만나기까지 '+days+'일':'오늘 정보');
+      }
       function setHeroExpanded(expanded,persist){
         state.heroExpanded=!!expanded;
         var hero=el('heroSection'), details=el('heroDetails'), toggle=el('heroToggle');
@@ -940,7 +937,7 @@
         if(details) details.setAttribute('aria-hidden',state.heroExpanded?'false':'true');
         if(toggle){
           toggle.setAttribute('aria-expanded',state.heroExpanded?'true':'false');
-          text(toggle,state.heroExpanded?'오늘 정보 접기':'오늘 정보 보기');
+          syncHeroToggle652();
         }
         if(persist) storageSet(HERO_DENSITY_KEY,state.heroExpanded?'expanded':'compact');
       }
@@ -1508,7 +1505,7 @@
           text(el('ddayText'),'실제 출생일을 확인하면 생후 일수가 표시돼.');
         }else if(phase==='BORN'&&(pregnancy&&pregnancy.birthDate)){
           if(!isFinite(ageDays)) ageDays=daysSince(pregnancy.birthDate);
-          text(el('pregnancyText'),isFinite(ageDays)?(ageDays===0?'오늘 일콩을 만났어 💛':'일콩 생후 '+ageDays+'일'):'일콩과 함께하는 오늘');
+          text(el('pregnancyText'),isFinite(ageDays)?(ageDays===0?'오늘 일콩을 만났어 💛':'일콩이 온 지 '+ageDays+'일'):'일콩과 함께하는 오늘');
           text(el('ddayText'),'실제 출생일 '+formatKoreanDate(pregnancy.birthDate)+'부터 함께한 시간을 기록하고 있어.');
         }else if(pregnancy&&pregnancy.valid!==false&&isFinite(week)&&isFinite(day)&&isFinite(dday)){
           text(el('pregnancyText'),'임신 '+week+'주 '+day+'일');
@@ -1517,6 +1514,7 @@
           text(el('pregnancyText'),'일콩과 함께하는 오늘');
           text(el('ddayText'),'임신 정보를 불러오면 이곳에 주수와 예정일이 표시돼.');
         }
+        syncHeroToggle652();
         renderWeekGuide(pregnancy);
         renderMilestone(pregnancy);
         renderWeeklyPrompt();
@@ -1583,6 +1581,17 @@
         return normalizeShortcutPreferences(prefs);
       }
 
+      function customShortcuts652(){
+        var user=currentUserId();
+        return !!(user&&storageGet('ilkong_shortcuts_v1_'+user.toUpperCase()));
+      }
+      // 임신 중에는 세 번째 도구 자리, 출생 후에는 직접 고른 바로가기만 돌봄 아래에 둔다.
+      function placeShortcut652(born){
+        var button=el('summaryChecklist'),home=born?document.querySelector('.home-pair629'):el('pregActions');
+        if(button.parentNode!==home)home.insertBefore(button,born?home.firstChild:null);
+        button.classList.toggle('hidden',!!born&&!customShortcuts652());
+      }
+
       function saveShortcutPreferences(home,favorites){
         var user=currentUserId();
         if(!user) return false;
@@ -1621,17 +1630,12 @@
         if(!box) return;
         box.innerHTML='';
         var prefs=shortcutPreferences(), options=shortcutOptions();
-        var targets={shift:'shiftMore',month:'monthMore',health:'openHealthMore',notes:'openCheckupNotes',checklist:'openChecklist',memories:'openMemories'};
-        Object.keys(targets).forEach(function(key){
-          el(targets[key]).classList.toggle('hidden',prefs.favorites.indexOf(key)>=0);
-        });
-        if(!prefs.favorites.length){
-          var note=document.createElement('p'); note.textContent='바로가기 편집에서 자주 쓰는 메뉴를 골라 줘.'; box.appendChild(note);
-        }
+        // 직접 고른 사람에게만 따로 보여 준다. 전체 메뉴는 아래에 모두 있다.
+        el('favoriteSection652').classList.toggle('hidden',!customShortcuts652()||!prefs.favorites.length);
         prefs.favorites.forEach(function(key){
           var item=options.filter(function(option){ return option.key===key; })[0];
           var button=document.createElement('button'); button.type='button'; button.className='more-item';
-          button.innerHTML='<span aria-hidden="true">'+item.icon+'</span>'+escapeHtml(item.title);
+          button.textContent=item.title;
           button.addEventListener('click',function(){ openShortcut(key,true); });
           box.appendChild(button);
         });
@@ -1686,20 +1690,16 @@
 
       function renderHomeSummary(pregnancy){
         if(!el('homeUpdates')) return;
-        var compact=storageGet('ilkong_compact637_'+currentUserId())==='1';
-        el('compactHome637').checked=compact;
-        el('homeUpdates').classList.toggle('compact637',compact);
         renderHomeMonth(today());
         if(typeof renderFamilyActions==='function')renderFamilyActions(pregnancy);
         if(typeof renderPhaseMenus==='function')renderPhaseMenus(pregnancy);
-        if(el('babyActions'))el('babyActions').classList.toggle('hidden',!(pregnancy&&pregnancy.phase==='BORN'));
         renderHomeRecord();
         var born=pregnancy&&pregnancy.phase==='BORN';
-        text(el('guideHome645'),born?'돌봄 안내':'이번 주 가이드');
+        text(el('guideHome645'),born?'돌봄 안내':'이번 주 가이드');el('guideHome645').classList.toggle('hidden',!!born);
         text(el('guideMore645'),born?'돌봄 안내':'이번 주 가이드');
         var shortcut=shortcutPreferences().home;
         var item=shortcutOptions().filter(function(option){ return option.key===shortcut; })[0];
-        text(el('summaryShortcutIcon'),item.icon);
+        placeShortcut652(born);
         if(shortcut!=='checklist'){
           text(el('summaryChecklistTitle'),item.title);
           text(el('summaryChecklistDesc'),item.description);
@@ -1892,7 +1892,7 @@
         else m={e:'🌱',t:'아직 기록이 없어',s:'＋ 버튼으로 우리 셋의 첫 기록을 남겨봐'};
         var hasLibraryFilter=state.activeTab==='records'&&!!(state.recordFavorite||state.recordTrip||state.searchQuery||state.catFilter||state.monthFilter||state.rangeFrom||state.rangeTo||(state.recordSegment&&state.recordSegment!=='ALL'));
         return '<div class="empty-state"><div class="empty-emoji">'+m.e+'</div><strong>'+m.t+'</strong><span>'+m.s+'</span>'
-          +(hasLibraryFilter?'<button id="resetEmptyFilters" class="secondary empty-reset" type="button">필터 지우고 전체 보기</button>':'')+'</div>';
+          +(hasLibraryFilter?'<button id="resetEmptyFilters" class="secondary empty-reset" type="button">조건 지우고 전체 보기</button>':'')+'</div>';
       }
       function renderPosts(posts,options){
         options=options||{};
@@ -1905,9 +1905,6 @@
         }
         if(state.pendingFeedRenderTimer){ clearTimeout(state.pendingFeedRenderTimer); state.pendingFeedRenderTimer=null; }
         state.pendingFeedRender=null;
-        // Keep the original shortcut nodes and their event listeners across feed rebuilds.
-        var extras=el('homeExtras');
-        if(extras&&extras.parentNode!==el('homeUpdates'))el('homeUpdates').appendChild(extras);
         if(state.activeTab==='records'||state.activeTab==='question') return renderPagedFeed();
         var feed=el('feed');
         captureLoadedImageSources(feed);
@@ -1931,10 +1928,10 @@
         var lastGroup=null;
         for(var i=0;i<visible.length;i++){
           var g=feedGroupLabel(visible[i].recordDate);
+          // 홈의 최근 글에는 카드마다 날짜가 있어 달이 바뀔 때만 구분한다.
+          if(state.activeTab==='home'&&/^(오늘|어제|이번 주)$/.test(g))g='';
           if(g&&g!==lastGroup){ var head=document.createElement('div'); head.className='feed-daygroup'; head.textContent=g; feed.appendChild(head); lastGroup=g; }
-          var first=i===0;
           i=appendHomeGroup(feed,visible,i,opened);
-          if(first&&extras&&state.activeTab==='home')feed.appendChild(extras);
         }
         return true;
       }
@@ -2100,7 +2097,7 @@
       function overlayOpen(){
         if(state.whatsNew633&&state.whatsNew633.open)return true;
         if(!el('reportSheet628').classList.contains('hidden'))return true;
-        return !!state.discussion||!el('write645').classList.contains('hidden')||!el('shiftSheet').classList.contains('hidden')||!el('monthSheet').classList.contains('hidden')||!el('yearSheet').classList.contains('hidden')||!el('expenseSheet').classList.contains('hidden')||!el('pairSheet').classList.contains('hidden')||!el('newsSheet').classList.contains('hidden')||el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
+        return !!state.discussion||!el('careQuick').classList.contains('hidden')||!el('shiftSheet').classList.contains('hidden')||!el('monthSheet').classList.contains('hidden')||!el('yearSheet').classList.contains('hidden')||!el('expenseSheet').classList.contains('hidden')||!el('pairSheet').classList.contains('hidden')||!el('newsSheet').classList.contains('hidden')||el('reactionPicker').open||!el('composer').classList.contains('hidden')||!el('checkin').classList.contains('hidden')||!el('settings').classList.contains('hidden')||!el('photoViewer').classList.contains('hidden')||!el('nursery').classList.contains('hidden')||!el('laborTimer').classList.contains('hidden')||!el('healthSheet').classList.contains('hidden')||!el('birthPlanSheet').classList.contains('hidden')||!el('capsule').classList.contains('hidden')||!el('checkupNotes').classList.contains('hidden')||!el('bookMaker').classList.contains('hidden')||!el('lapseViewer').classList.contains('hidden')||!el('checklist').classList.contains('hidden')||!el('guidebook').classList.contains('hidden')||!el('moreSheet').classList.contains('hidden')||!el('tripSheet').classList.contains('hidden');
       }
 
       function shouldPauseAutoRefresh(){
@@ -2231,18 +2228,27 @@
         return normalizedTitle===legacyAutoTitle?'':normalizedTitle;
       }
 
+      function favoriteText652(on){return on?'★ 즐겨찾기 해제':'☆ 즐겨찾기';}
+      function whenLabel652(date,time){
+        var day=calendarDay(date);
+        if(!isFinite(day))return [date,time].filter(Boolean).join(' · ');
+        var diff=calendarDay(today())-day,clock=/^(\d\d):(\d\d)$/.exec(time||''),d=new Date(day*86400000);
+        var label=diff===0?'오늘':diff===1?'어제':(date.slice(0,4)===today().slice(0,4)?'':date.slice(0,4)+'년 ')+(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일';
+        if(clock)return label+(diff>1?'':' '+(Number(clock[1])<12?'오전':'오후')+' '+(Number(clock[1])%12||12)+':'+clock[2]);
+        return label+(time?' · '+time:'');
+      }
       function postCard(post,headerOnly){
         var card=document.createElement('article');
         card.className='post';
         card.setAttribute('data-post-id',String(post.id||''));
-        var emoji=post.authorId==='HAKONG'?'🌼':'🌿';
+        var flower=post.authorId==='HAKONG',initial=Array.from(String(post.authorName||'').trim())[0]||(flower?'하':'지');
         var date=post.recordDate||'';
         // v3.2.1: 쓴 시각을 함께 보여준다. 기록일과 실제 쓴 날이 다르면 날짜까지 붙여 헷갈리지 않게 한다.
         var writtenClock=clockTime(post.createdAt);
         var writtenDate=localDateString(post.createdAt);
         var timeText='';
         if(writtenClock){
-          if(writtenDate&&date&&writtenDate!==date) timeText=Number(writtenDate.slice(5,7))+'/'+Number(writtenDate.slice(8,10))+' '+writtenClock+' 씀';
+          if(writtenDate&&date&&writtenDate!==date) timeText=Number(writtenDate.slice(5,7))+'월 '+Number(writtenDate.slice(8,10))+'일에 씀';
           else timeText=writtenClock;
         }
         var shownTitle=titleForDisplay(post.title,post.body);
@@ -2250,9 +2256,9 @@
         var titleHtml=shownTitle?'<h3>'+searchHighlightedHtml(shownTitle,searchQuery)+'</h3>':'';
         var bodyHtml=String(post.body||'').trim()?'<div class="post-text">'+postStickerMarkup(post,searchQuery)+'</div>':'';
         var mine=state.session&&state.session.user.id===post.authorId;
-        var actions='<div class="post-actions"><button class="post-action favorite'+(post.favorite?' active':'')+'" type="button" aria-pressed="'+(post.favorite?'true':'false')+'" aria-label="'+(post.favorite?'즐겨찾기 해제':'즐겨찾기에 담기')+'">'+(post.favorite?'★':'☆')+'</button>'+(mine?'<button class="post-action edit-post" type="button" aria-label="기록 수정">✎</button><button class="post-action delete-post" type="button" aria-label="기록 삭제">🗑</button>':'')+'</div>';
-        card.innerHTML='<div class="post-head"><div class="author"><div class="avatar">'+emoji+'</div><div class="meta"><strong>'+escapeHtml(post.authorName)+'</strong><span>'+escapeHtml(date)+(timeText?' · '+escapeHtml(timeText):'')+(post.edited?'<em class="edited">수정됨</em>':'')+'</span></div></div>'+actions+'</div>'+
-          '<div class="post-body"><div class="badges">'+(isTripPost(post)?'<span class="badge trip">✈️ '+escapeHtml((tripInfo()&&tripInfo().name)||'여행')+'</span>':'')+'<span class="badge">'+escapeHtml(post.category||'일상')+'</span>'+(post.mood?'<span class="badge">'+escapeHtml(moodLabels[post.mood]||post.mood)+'</span>':'')+'</div>'+titleHtml+searchCommentSummaryHtml(post,searchQuery)+bodyHtml+'</div>';
+        var actions='<details class="post-menu652"><summary aria-label="이 글의 메뉴"><span aria-hidden="true">⋯</span></summary><div class="post-actions"><button class="post-action favorite'+(post.favorite?' active':'')+'" type="button" aria-pressed="'+(post.favorite?'true':'false')+'">'+favoriteText652(post.favorite)+'</button>'+(mine?'<button class="post-action edit-post" type="button">수정</button><button class="post-action delete-post" type="button">삭제</button>':'')+'</div></details>';
+        card.innerHTML='<div class="post-head"><div class="author"><div class="avatar'+(flower?' flower':'')+'" aria-hidden="true">'+escapeHtml(initial)+'</div><div class="meta"><strong>'+escapeHtml(post.authorName)+'</strong><span title="'+escapeHtml(date)+'">'+escapeHtml(whenLabel652(date,timeText))+(post.edited?'<em class="edited">수정됨</em>':'')+'</span></div></div>'+actions+'</div>'+
+          '<div class="post-body"><div class="badges">'+(isTripPost(post)?'<span class="badge trip">✈️ '+escapeHtml((tripInfo()&&tripInfo().name)||'여행')+'</span>':'')+(post.category&&post.category!=='일상'?'<span class="badge">'+escapeHtml(post.category)+'</span>':'')+(post.mood?'<span class="badge">'+escapeHtml(moodLabels[post.mood]||post.mood)+'</span>':'')+'</div>'+titleHtml+searchCommentSummaryHtml(post,searchQuery)+bodyHtml+'</div>';
 
         if(headerOnly)return card;
         if(post.images&&post.images.length){
@@ -2354,7 +2360,7 @@
         var emoji=comment.authorId==='HAKONG'?'🌼':'🌿';
         var mention=isReply&&comment.replyToName?'<span class="reply-mention">@'+escapeHtml(comment.replyToName)+'</span>':'';
         var content=comment.deleted?'<div class="comment-deleted">삭제된 댓글이야.</div>':'<div class="comment-text">'+mention+(String(comment.content||'').includes('〔일콩·')?stickerMarkup(comment,searchQuery):searchHighlightedHtml(comment.content||'',searchQuery))+'</div>';
-        item.innerHTML='<div class="comment-avatar" aria-hidden="true">'+emoji+'</div><div class="comment-bubble"><div class="comment-meta"><strong>'+escapeHtml(comment.authorName||'')+'</strong><span>'+escapeHtml(shortDateTime(comment.createdAt))+'</span></div>'+content+'<div class="comment-actions"></div></div>';
+        item.innerHTML='<div class="comment-avatar'+(comment.authorId==='HAKONG'?' flower':'')+'" aria-hidden="true">'+escapeHtml(Array.from(String(comment.authorName||'').trim())[0]||emoji)+'</div><div class="comment-bubble"><div class="comment-meta"><strong>'+escapeHtml(comment.authorName||'')+'</strong><span>'+escapeHtml(shortDateTime(comment.createdAt))+'</span></div>'+content+'<div class="comment-actions"></div></div>';
         var actions=item.querySelector('.comment-actions');
         if(!comment.deleted){
           item.dataset.commentId=comment.id;
@@ -2507,7 +2513,7 @@
         renderCommentList(list,post);
         panel.appendChild(list);
         var replyTarget=document.createElement('div'); replyTarget.className='reply-target hidden'; panel.appendChild(replyTarget);
-        if(post.title==='오늘 한 줄 체크인'&&post.authorId!==currentUserId())suggestReplies(post,panel);
+        if(post.authorId!==currentUserId())suggestReplies(post,panel);
         var form=document.createElement('div');
         form.className='comment-form';
         var input=document.createElement('textarea');
@@ -2838,13 +2844,6 @@
       // @include modules/pastphotos.js
 
       // ===== v3.5.0 탭 UI =====
-      function chooseWrite645(action){
-        if(!state.session||state.expiring||state.logoutBusy||el('write645').classList.contains('hidden'))return;
-        hide(el('write645'));
-        document.querySelector('.tab[data-tab="write"]').focus({preventScroll:true});
-        action();
-      }
-
       function openQuestions646(){
         hide(el('moreSheet'));
         if(state.tabViews)delete state.tabViews.question;
@@ -2855,8 +2854,7 @@
       function activateTab(name){
         if(name==='write'){
           if(!state.session||state.expiring||state.logoutBusy)return;
-          openOverlaySheet('write645');
-          renderHomeRecord();
+          openHomeComposer(document.querySelector('.tab[data-tab="write"]'));
           return;
         }
         if(name==='guide'){ openGuidebook(); return; }
@@ -2880,6 +2878,7 @@
         }
         var isHome=name==='home', isRecords=name==='records', isQuestion=name==='question';
         var order=el('feedOrder'); if(order) order.classList.toggle('hidden',!isHome);
+        el('appPage').dataset.view=name;
         el('heroSection').classList.toggle('hidden',!isHome);
         el('quickBar').classList.toggle('hidden',!isHome);
         el('homeUpdates').classList.toggle('hidden',!isHome);
@@ -2980,7 +2979,16 @@
         if(key==='category')state.catFilter='';
         finishLibraryChange();
       }
+      function openLibraryMonth652(){
+        if(!state.recordFilterDraft)toggleLibraryFilters();
+        if(!state.recordFilterDraft)return;
+        if(el('libraryPeriodType').value==='all')setLibraryPeriod('month');
+        el(el('libraryPeriodType').value==='range'?'rangeFrom':'monthFilter').focus({preventScroll:true});
+        el('libraryFilterPanel').scrollIntoView({block:'nearest'});
+      }
       function renderLibraryFilterSummary(){
+        document.querySelector('.library-results').classList.toggle('filtered652',!!(state.searchQuery||state.recordFavorite||state.recordTrip||state.monthFilter||state.rangeFrom||state.rangeTo||state.catFilter||state.recordSegment&&state.recordSegment!=='ALL'));
+        text(el('libraryMonth652'),(state.monthFilter?Number(state.monthFilter.slice(0,4))+'년 '+Number(state.monthFilter.slice(5))+'월':state.rangeFrom||state.rangeTo?'기간 지정':'전체 기간')+' ▾');
         var button=el('toggleLibraryFilters'),summary=el('libraryActiveFilters'),labels=[];
         var seg=state.recordSegment,cat=state.catFilter;
         if(seg&&seg!=='ALL'){
@@ -3000,7 +3008,7 @@
         var identity=JSON.stringify(labels);
         if(summary.dataset.labels===identity)return;
         summary.dataset.labels=identity;
-        text(button,count?'필터 '+count:'필터');
+        text(button,count?'조건 '+count:'조건');
         button.setAttribute('aria-label',count?'검색 필터 '+count+'개 적용':'검색 필터');
         summary.replaceChildren();
         labels.forEach(function(pair){
@@ -3275,7 +3283,7 @@
         document.documentElement.setAttribute('data-theme',theme);
         try{
           var meta=document.querySelector('meta[name="theme-color"]');
-          if(meta) meta.setAttribute('content',theme==='dark'?'#201c18':'#f5efe6');
+          if(meta) meta.setAttribute('content',theme==='dark'?'#19231f':'#faf9f3');
         }catch(metaError){}
         var labels={system:'시스템 설정을 따라가는 중',light:'라이트 모드 사용 중 ☀️',dark:'다크 모드 사용 중 🌙'};
         if(el('themeStatus')) text(el('themeStatus'),labels[mode]||labels.system);
@@ -3442,6 +3450,7 @@
       // @include modules/home.js
       // @include modules/draftstatus.js
       // @include modules/nursery.js
+      // @include modules/carequick.js
       // @include modules/carepanel.js
       // @include modules/growth.js
       // @include modules/life.js
@@ -3867,7 +3876,7 @@
         if(!el('laborTimer').classList.contains('hidden')){ closeLaborTimer(); return true; }
         if(!el('healthSheet').classList.contains('hidden')){ closeFamilyEditor('healthSheet'); return true; }
         if(!el('birthPlanSheet').classList.contains('hidden')){ closeFamilyEditor('birthPlanSheet'); return true; }
-        var sheets=['checkin','write645','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
+        var sheets=['checkin','careQuick','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<sheets.length;i++){
           var id=sheets[i], node=el(id);
           if(!node||node.classList.contains('hidden')) continue;
@@ -3880,7 +3889,7 @@
       }
       function topOpenDialog(){
         if(!el('reportSheet628').classList.contains('hidden'))return el('reportSheet628');
-        var ids=['discussion','shiftSheet','monthSheet','yearSheet','expenseSheet','pairSheet','newsSheet','nursery','photoViewer','lapseViewer','composer','settings','laborTimer','healthSheet','birthPlanSheet','checkin','write645','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
+        var ids=['discussion','shiftSheet','monthSheet','yearSheet','expenseSheet','pairSheet','newsSheet','nursery','photoViewer','lapseViewer','composer','settings','laborTimer','healthSheet','birthPlanSheet','checkin','careQuick','moreSheet','guidebook','checklist','capsule','checkupNotes','bookMaker','tripSheet'];
         for(var i=0;i<ids.length;i++){
           var node=el(ids[i]);
           if(node&&!node.classList.contains('hidden')) return node;
@@ -5105,8 +5114,37 @@
         saveDraft();
       }
 
+      // 바라는 것은 글의 첫 줄로 남겨 초안, 전송 대기, 수정이 기존 글과 똑같이 동작한다.
+      var WISH652=/^지금 내 마음 · ([^\r\n]+)(?:\r?\n|$)/;
+      function wish652(){var m=WISH652.exec(el('postBody').value);return m?m[1]:'';}
+      function renderWish652(){
+        var box=el('wishChoices652'),now=wish652();
+        el('wishField652').classList.toggle('hidden',!!state.answerPrompt);
+        box.querySelectorAll('button').forEach(function(b){
+          var on=b.textContent===now;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));
+        });
+      }
+      function chooseWish652(button){
+        if(state.saving||state.composerClosing||state.answerPrompt||composerDraftLocked())return;
+        var field=el('postBody');
+        function apply(){
+          if(state.saving||state.composerClosing||state.answerPrompt||composerDraftLocked())return;
+          var old=wish652(),rest=field.value.replace(WISH652,''),line=old===button.textContent?'':'지금 내 마음 · '+button.textContent;
+          if(line.length+1+rest.length>field.maxLength){toast('입력할 수 있는 글자 수를 넘었어.');return;}
+          markComposerMutation();
+          field.value=line?line+'\n'+rest:rest;
+          renderWish652();scheduleDraftSave();
+        }
+        // 마지막 한글이 들어온 뒤에 첫 줄을 바꾼다.
+        if(isImeComposing(state.compositionTarget)){
+          (field.editor||field).blur();
+          setTimeout(function(){if(!isImeComposing(state.compositionTarget))apply();},190);return;
+        }
+        apply();
+      }
+
       function renderMoodChoices(){
-        el('moodField').open=false;
+        renderWish652();
         text(el('moodValue'),moodLabels[state.selectedMood]||state.selectedMood||'선택');
         var buttons=document.querySelectorAll('#moodChoices .mood-btn');
         for(var i=0;i<buttons.length;i++){
@@ -5146,10 +5184,9 @@
       function paintFavorite(postId,enabled,pop){
         var button=favoriteButtonFor(postId);
         if(!button) return;
-        button.textContent=enabled?'★':'☆';
+        button.textContent=favoriteText652(enabled);
         button.classList.toggle('active',!!enabled);
         button.setAttribute('aria-pressed',enabled?'true':'false');
-        button.setAttribute('aria-label',enabled?'즐겨찾기 해제':'즐겨찾기에 담기');
         if(pop){ button.classList.remove('pop'); void button.offsetWidth; button.classList.add('pop'); }
       }
       function setFavoriteAction(postId,enabled){

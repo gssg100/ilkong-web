@@ -16,7 +16,6 @@
         el('expenseMore').onclick=function(){hide(el('moreSheet'));openExpenses('','moreSheet');};
         el('yearClose').onclick=closeYear;el('yearRefresh').onclick=refreshYear;
         el('expenseClose').onclick=closeExpenses;el('expenseRefresh').onclick=refreshExpenses;
-        el('libraryCompose').onclick=openComposer;
         el('offlineOpen').onclick=function(){viewQueuedPost(firstQueuedPost());};
         el('restorePhotoSearch').onclick=restorePhotoSearch;
         el('shiftMore').onclick=function(){openShortcut('shift',true);};

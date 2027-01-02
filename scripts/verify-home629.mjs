@@ -70,16 +70,18 @@ test('cancelling replacement, failed writes and stale lists never overwrite save
   swap.children[1].click();
   assert.deepEqual([...c.shortcutPreferences().favorites],['month','tasks','shift']);
 });
-test('news stays in the header, the personal shortcut keeps its retry action, recurring items travel with first entry',()=>{
+test('news stays in the header, the shortcut is a pregnancy tool and becomes optional after birth',()=>{
   const header=html.slice(html.indexOf('<header class="topbar"'),html.indexOf('</header>'));
-  const actions=html.slice(html.indexOf('class="home-pair629"'),html.indexOf('id="homeExtras"'));
-  const extras=html.slice(html.indexOf('id="homeExtras"'),html.indexOf('id="views645"'));
-  assert.match(header,/versionText[\s\S]*openNews[\s\S]*settingsButton/);
-  assert.match(actions,/id="summaryChecklist"[\s\S]*id="retryItems"/);
-  assert.doesNotMatch(actions,/aiHome626|aiDate635/);
-  assert.doesNotMatch(extras,/summaryChecklist/);
-  assert.match(extras,/homeMonthCard[\s\S]*weeklyPrompt/);
-  assert.match(app,/first&&extras&&state.activeTab==='home'/);
+  assert.match(header,/pregnancyText[\s\S]*openNews[\s\S]*settingsButton/);
+  assert.match(html.slice(html.indexOf('id="pregActions"'),html.indexOf('id="homeCareLast"')),/id="summaryChecklist"/);
+  assert.match(html,/class="home-pair629">[^]*?id="retryItems"/);
+  const classes={},button={classList:{toggle:(k,v)=>classes[k]=v}};
+  const box=()=>({firstChild:null,insertBefore(n){n.parentNode=this;}}),pair=box(),tools=box();
+  let saved=null;
+  const c=load(['customShortcuts652','placeShortcut652'],{el:id=>id==='summaryChecklist'?button:tools,document:{querySelector:()=>pair},currentUserId:()=> 'a',storageGet:k=>k==='ilkong_shortcuts_v1_A'?saved:null});
+  c.placeShortcut652(false);assert.equal(button.parentNode,tools);assert.equal(classes.hidden,false);
+  c.placeShortcut652(true);assert.equal(button.parentNode,pair);assert.equal(classes.hidden,true);
+  saved='{}';c.placeShortcut652(true);assert.equal(classes.hidden,false,'a saved choice is kept');
 });
 test('shared outbox alone does not need the legacy banner, active offline draft stays accessible',()=>{
   const nodes={},el=id=>nodes[id]??=node(),state={offlineQueued:false,saving:false,offlineFlushBusy:false};
@@ -95,12 +97,11 @@ test('two tabs select pages while write and more open dialogs and guide remains 
   assert.equal(nav.match(/role="tab"/g).length,2);
   assert.equal(nav.match(/aria-haspopup="dialog"/g).length,2);
   assert.deepEqual(Array.from(nav.matchAll(/data-tab="(\w+)"/g),m=>m[1]),['home','records','write','more']);
-  for(const key of ['Home','More']){
-    assert.ok(html.includes('id="guide'+key+'645" aria-haspopup="dialog" aria-controls="guidebook"'));
-    assert.ok(html.includes('id="questions'+key+'645"'));
-  }
+  assert.match(html,/id="guideHome645" aria-haspopup="dialog" aria-controls="guidebook"/);
+  assert.match(html,/id="guideMore645"[^>]*aria-haspopup="dialog" aria-controls="guidebook"/);
+  assert.ok(html.includes('id="questionsMore645"'));
   assert.ok(html.includes('id="guidebook" class="overlay hidden" role="dialog"'));
-  for(const id of ['moreSheet','write645']){
+  for(const id of ['moreSheet','composer']){
     assert.ok(nav.includes('aria-controls="'+id+'"'));
     assert.ok(html.includes('id="'+id+'" class="overlay hidden" role="dialog"'));
   }
